@@ -107,19 +107,37 @@
       serviceConfig = { Type = "oneshot"; RemainAfterExit = true; };
       script = let occ = "${config.services.nextcloud.occ}/bin/nextcloud-occ"; in ''
         ${occ} app:enable files_external
-        if ! ${occ} files_external:list | ${pkgs.gnugrep}/bin/grep -q "${storagePath}"; then
-          ${occ} files_external:create "storage" local null::null \
-            --config datadir="${storagePath}"
-        fi
-        # Disco `data` como almacenamiento externo "data". helios (dentro) es R/W
-        # vía el grupo storage; el nivel superior (${dataPath}) es root:root, así
-        # que NextCloud lo lista pero no puede crear/borrar ahí. Eso protege
-        # services/ y postgresql/ de borrado (su contenido además queda bloqueado
-        # por sus propios permisos); sus nombres sí son visibles en el nivel superior.
-        if ! ${occ} files_external:list | ${pkgs.gnugrep}/bin/grep -qE "${dataPath}[ |]"; then
-          ${occ} files_external:create "data" local null::null \
-            --config datadir="${dataPath}"
-        fi
+
+        # Resuelve el ID de un mount externo por su PUNTO DE MONTAJE (columna "Mount Point"
+        # de files_external:list). Chequear por el datadir fallaba: la lista imprime la ruta
+        # con las barras escapadas (p. ej. "\/mnt\/data\/quipu"), así que el grep por la ruta
+        # sin escapar nunca coincidía y se creaba un mount duplicado en CADA rebuild.
+        mount_id() {
+          ${occ} files_external:list | ${pkgs.gawk}/bin/awk -F'|' -v p="/$1" '
+            { gsub(/^[ \t]+|[ \t]+$/, "", $2); gsub(/^[ \t]+|[ \t]+$/, "", $3);
+              if ($3 == p) { print $2; exit } }'
+        }
+
+        # Idempotente: crea el mount solo si no existe (por punto de montaje) y activa la
+        # detección de cambios externos (Syncthing) para que NextCloud indexe lo nuevo sin
+        # escaneo manual (filesystem_check_changes=0, el default, lo cachea).
+        ensure_mount() {  # $1 = punto de montaje, $2 = datadir en disco
+          if [ -z "$(mount_id "$1")" ]; then
+            ${occ} files_external:create "$1" local null::null --config datadir="$2"
+          fi
+          local id; id="$(mount_id "$1")"
+          if [ -n "$id" ]; then
+            ${occ} files_external:option "$id" filesystem_check_changes 1
+          fi
+        }
+
+        ensure_mount storage "${storagePath}"
+
+        # Disco `data` como almacenamiento externo "data". helios (dentro) es R/W vía el grupo
+        # storage; el nivel superior (${dataPath}) es root:root, así que NextCloud lo lista
+        # pero no puede crear/borrar ahí. Eso protege services/ y postgresql/ de borrado (su
+        # contenido además queda bloqueado por sus permisos); sus nombres sí son visibles.
+        ensure_mount data "${dataPath}"
       '';
     };
 
