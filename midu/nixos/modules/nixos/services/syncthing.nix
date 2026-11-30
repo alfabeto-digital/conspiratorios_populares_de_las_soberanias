@@ -15,6 +15,13 @@
       overrideDevices = false;
       overrideFolders = false;
       settings.gui.insecureSkipHostcheck = true;
+
+      # Ignorar permisos: Syncthing NO sincroniza ni fuerza los permisos del peer de origen
+      # (que llegaban como 0644 y le ganaban al UMask). Así los archivos nacen con el umask
+      # local (0664, escritura de grupo) + setgid (grupo `storage`), y NextCloud (grupo
+      # storage) puede modificarlos y borrarlos. Default para todas las carpetas, de modo
+      # que cualquier carpeta nueva (o cualquier `midu` replicada) lo herede.
+      settings.defaults.folder.ignorePerms = true;
     };
 
     # NextCloud (grupo storage) comparte R/W con Syncthing sobre ${dataPath}/helios.
