@@ -9,7 +9,6 @@
       enable          = true;
       user            = cfg.syncthing_username;
       group           = "storage";
-      dataDir         = "${dataPath}/helios";
       configDir       = "${servicesPath}/syncthing";
       guiAddress      = "127.0.0.1:${toString cfg.syncthing_port}";
       overrideDevices = false;
