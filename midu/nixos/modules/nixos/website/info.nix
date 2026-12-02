@@ -1,0 +1,60 @@
+{ inputs, self, ... }: {
+  # info.<dominio>: la base de conocimientos (Hugo + Hextra). Construida con el
+  # constructor genérico website/hugo.nix; los pasos a medida (contenido de la bóveda,
+  # páginas raíz, vendorizado, gen_structure, fuentes a /fonts) van en `preBuild`.
+  flake.nixosModules.info = { config, lib, pkgs, cfg, ... }:
+    let
+      # Mismo prefijo de host que usa caddy.nix para el túnel de Cloudflare.
+      h = name: if cfg.tunnel_type == "cloudflare" then "http://${name}" else name;
+
+      infoSite = self.lib.buildHugoSite pkgs {
+        name    = "info";
+        src     = "${self}/sites/info";
+        baseURL = "https://info.${cfg.domain}/";
+        themes  = [ { name = "hextra"; path = inputs.hextra; } ];
+        nativeBuildInputs = [ pkgs.perl pkgs.python3 ];
+        preBuild = ''
+          # Contenido: la base de conocimientos.
+          cp -r --no-preserve=mode ${inputs.knowledgebase}/. work/content/
+          # Páginas raíz (fuera de la bóveda): README = portada, ROADMAP, TREE.
+          cp --no-preserve=mode ${inputs.readme}  "work/content/_index.md"
+          cp --no-preserve=mode ${inputs.roadmap} "work/content/hoja_de_ruta.md"
+          cp --no-preserve=mode ${inputs.tree}    "work/content/árbol_del_repositorio.md"
+
+          # Librerías JS vendorizadas (Hextra las carga desde assets/js en vez del CDN).
+          mkdir -p work/assets/js
+          cp ${inputs.mermaidjs}    work/assets/js/mermaid.min.js
+          cp ${inputs.flexsearchjs} work/assets/js/flexsearch.bundle.min.js
+
+          # Íconos y visualizaciones como estáticos.
+          mkdir -p "work/static/lenguaje_común/visualizaciones"
+          cp -r --no-preserve=mode "${inputs.knowledgebase}/lenguaje_común/objetos_digitales" "work/static/lenguaje_común/"
+          cp --no-preserve=mode "${inputs.knowledgebase}/lenguaje_común/visualizaciones/"*.png "work/static/lenguaje_común/visualizaciones/" 2>/dev/null || true
+
+          # Grafo interactivo como estático.
+          mkdir -p work/static/graphify
+          cp --no-preserve=mode "${inputs.knowledgebase}/graphify/graph.html" "work/static/graphify/" 2>/dev/null || true
+
+          # Fuentes (Nerd Fonts + OpenDyslexic) servidas desde /fonts.
+          mkdir -p work/static/fonts
+          cp -r --no-preserve=mode work/assets/fonts/. work/static/fonts/
+
+          # Embeds de Obsidian ![[x.png|size]] -> ![](/x.png).
+          find work/content -name '*.md' -print0 \
+            | xargs -0 perl -0777 -pi -e 's{!\[\[\s*([^\[\]#|\\]+?\.png)[^\]]*\]\]}{![](/$1)}g'
+
+          # Estructura para Hextra: _index.md por sección + weight.
+          python3 ${self}/sites/info/gen_structure.py work/content
+        '';
+      };
+    in {
+      # Caddy sirve la ruta del store como archivos estáticos. Público (sin Authelia).
+      services.caddy.virtualHosts.${h "info.${cfg.domain}"} = {
+        extraConfig = ''
+          root * ${infoSite}
+          encode gzip
+          file_server
+        '';
+      };
+    };
+}
