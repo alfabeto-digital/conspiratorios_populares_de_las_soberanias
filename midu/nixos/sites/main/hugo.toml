@@ -1,0 +1,14 @@
+# Configuración del landing (dominio raíz). baseURL se sobreescribe en construcción con el
+# dominio real (--baseURL). El tema base alfabeto_digital aporta fuentes y paleta compartidas.
+baseURL      = "https://alfabeto.digital/"
+languageCode = "es"
+title        = "alfabeto.digital"
+theme        = ["alfabeto_digital"]
+
+# Permite HTML embebido en el contenido (páginas próximamente/buscar).
+[markup.goldmark.renderer]
+  unsafe = true
+
+[params]
+  tagline = "Conspiratorios populares de las soberanías"
+  github  = "https://github.com/alfabeto-digital/conspiratorios_populares_de_las_soberanias"

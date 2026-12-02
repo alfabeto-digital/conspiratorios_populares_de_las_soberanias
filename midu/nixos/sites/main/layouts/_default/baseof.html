@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="{{ .Site.LanguageCode | default "es" }}">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ if .IsHome }}{{ .Site.Title }}{{ else }}{{ with .Title }}{{ . }} · {{ end }}{{ .Site.Title }}{{ end }}</title>
+    {{/* Tokens compartidos del dominio (fuentes + paleta gruvbox) desde el tema base. */}}
+    {{ partial "alfabeto-head.html" . }}
+    {{ with resources.Get "css/main.css" }}{{ $c := . | minify | fingerprint }}<link rel="stylesheet" href="{{ $c.RelPermalink }}" integrity="{{ $c.Data.Integrity }}">{{ end }}
+  </head>
+  <body>
+    {{ partial "header.html" . }}
+
+    <main class="dynamic-content" id="dynamic-content">
+      {{ block "main" . }}{{ end }}
+    </main>
+
+    {{ partial "menu.html" . }}
+
+    {{ with resources.Get "js/menu.js" }}{{ $j := . | minify | fingerprint }}<script src="{{ $j.RelPermalink }}" defer></script>{{ end }}
+  </body>
+</html>

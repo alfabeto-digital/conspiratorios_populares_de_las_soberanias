@@ -24,15 +24,8 @@
           }
         '';
       in {
-        "${h cfg.domain}" = {
-          extraConfig = ''
-            root * /var/www/${cfg.domain}
-            handle /assets/library/* {
-              file_server browse
-            }
-            file_server
-          '';
-        };
+        # El dominio raíz (el landing) lo sirve website/main.nix desde el store.
+        # La biblioteca /assets/library se retiró (se comparte por Nextcloud).
 
         "${h "warden.${cfg.domain}"}" = {
           extraConfig = ''

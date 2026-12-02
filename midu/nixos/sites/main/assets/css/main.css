@@ -1,0 +1,176 @@
+/* ============================================================
+   Landing de alfabeto.digital. Las fuentes (--font-*) y la paleta gruvbox (--g-*, --gfg…)
+   vienen del tema base compartido alfabeto_digital (alfabeto-tokens.css). Aquí la estructura
+   del landing: fondo texturizado, paneles translúcidos, cabecera y menú flotante de íconos.
+   ============================================================ */
+
+body {
+  font-family: var(--font-body);
+  background: linear-gradient(0deg, #f9f5d7, #f9f5d7c5), url('/images/bg-texture.jpg');
+  background-size: cover;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+  color: var(--gfg);
+  min-height: 100vh;
+  margin: 0;
+  padding: 10px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---- Cabecera (título + tagline), también botón de vuelta al inicio ---- */
+.header {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(249, 245, 215, 0.45);
+  backdrop-filter: blur(3px);
+  border-radius: 15px;
+  box-shadow: 8px 8px 15px rgba(0, 0, 0, 0.2);
+  transition: box-shadow 0.3s ease;
+  user-select: none;
+}
+.header-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0.6rem 0;
+  text-decoration: none;
+  color: inherit;
+}
+.header h1 {
+  font-family: var(--font-h1);
+  font-size: 2rem;
+  color: var(--g-peach);
+  text-shadow: 3px 3px 5px rgba(0, 0, 0, 0.25);
+  font-weight: bold;
+  margin: 0;
+}
+.header h2 {
+  font-family: var(--font-body);
+  font-size: 1rem;
+  color: var(--gfg);
+  font-weight: normal;
+  margin: 0.25rem 0 0;
+}
+.header:hover {
+  box-shadow:
+    inset 8px 8px 15px rgba(0, 0, 0, 0.2),
+    inset -8px -8px 15px rgba(255, 255, 255, 0.6);
+}
+
+/* ---- Panel de contenido ---- */
+.dynamic-content {
+  flex: 1;
+  background: rgba(249, 245, 215, 0.4);
+  backdrop-filter: blur(3px);
+  border-radius: 15px;
+  box-shadow: 8px 8px 15px rgba(0, 0, 0, 0.2);
+  margin: 10px 0;
+  overflow-y: auto;
+  transition: box-shadow 0.3s ease;
+}
+.page-content { padding: 1.5rem; }
+.landing-animation { width: 100%; height: 100%; min-height: 60vh; }
+
+/* ---- Menú flotante ---- */
+#floating-menu {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: fixed;
+  bottom: 30px;
+  right: 30px;
+  z-index: 1000;
+  pointer-events: none;
+}
+.menu-button {
+  width: 60px;
+  height: 60px;
+  background: rgba(249, 245, 215, 0.95);
+  border-radius: 50%;
+  box-shadow: 8px 8px 15px rgba(0, 0, 0, 0.2);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.2s ease;
+  pointer-events: auto;
+  user-select: none;
+}
+.menu-button:hover { transform: scale(1.05); }
+.menu-button:active { transform: scale(0.95); }
+.menu-button .icon { color: var(--g-peach); font-size: 32px; }
+
+.expanded-menu {
+  position: fixed;
+  bottom: 16px;
+  right: 16px;
+  left: auto;
+  width: 95vw;
+  max-width: 500px;
+  border-radius: 15px;
+  padding: 15px;
+  transform: scale(0);
+  opacity: 0;
+  transition: all 0.3s ease;
+  z-index: 1001;
+}
+.expanded-menu.active { transform: scale(1); opacity: 1; }
+
+.navbar {
+  display: flex;
+  justify-content: space-evenly;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.icon-box {
+  width: 60px;
+  height: 60px;
+  background: rgba(249, 245, 215, 0.95);
+  border-radius: 50%;
+  box-shadow:
+    4px 4px 8px rgba(0, 0, 0, 0.2),
+    -4px -4px 8px rgba(255, 255, 255, 0.6);
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+.icon-box:hover {
+  transform: scale(1.05);
+  box-shadow:
+    6px 6px 10px rgba(0, 0, 0, 0.2),
+    -6px -6px 10px rgba(255, 255, 255, 0.6);
+}
+.icon-box:active {
+  transform: scale(0.95);
+  box-shadow:
+    inset 4px 4px 8px rgba(0, 0, 0, 0.2),
+    inset -4px -4px 8px rgba(255, 255, 255, 0.6);
+}
+.icon-box .icon {
+  font-family: var(--font-body);
+  font-size: 28px;
+  color: var(--gfg);
+  transition: color 0.2s ease, transform 0.2s ease;
+  user-select: none;
+}
+.icon-box:hover .icon { color: var(--g-peach); }
+.icon-box-home .icon { color: var(--g-peach); }
+
+@media (max-width: 768px) {
+  .expanded-menu { width: calc(100% - 40px); right: 20px; left: 20px; }
+}
+
+/* ---- Tipografía de las páginas de contenido (próximamente, buscar) ---- */
+.page-content h1 { font-family: var(--font-h1); color: var(--g-peach); margin-top: 0; }
+.page-content a { color: var(--g-peach); }
+.coming-soon { max-width: 46rem; margin: 0 auto; text-align: center; padding: 2rem 1rem; }
+.coming-soon__eyebrow { color: var(--gmuted); letter-spacing: 0.1em; margin: 0; }
+.coming-soon__footer { color: var(--gmuted); margin-top: 3rem; font-size: 0.85rem; }
