@@ -11,7 +11,10 @@
         name    = "info";
         src     = "${self}/sites/info";
         baseURL = "https://info.${cfg.domain}/";
-        themes  = [ { name = "hextra"; path = inputs.hextra; } ];
+        themes  = [
+          { name = "alfabeto_digital"; path = "${self}/themes/alfabeto_digital"; }
+          { name = "hextra";           path = inputs.hextra; }
+        ];
         nativeBuildInputs = [ pkgs.perl pkgs.python3 ];
         preBuild = ''
           # Contenido: la base de conocimientos.
@@ -35,9 +38,8 @@
           mkdir -p work/static/graphify
           cp --no-preserve=mode "${inputs.knowledgebase}/graphify/graph.html" "work/static/graphify/" 2>/dev/null || true
 
-          # Fuentes (Nerd Fonts + OpenDyslexic) servidas desde /fonts.
-          mkdir -p work/static/fonts
-          cp -r --no-preserve=mode work/assets/fonts/. work/static/fonts/
+          # Las fuentes (Nerd Fonts + OpenDyslexic) ahora las sirve el tema base
+          # alfabeto_digital desde su static/fonts (/fonts), así que ya no se copian aquí.
 
           # Embeds de Obsidian ![[x.png|size]] -> ![](/x.png).
           find work/content -name '*.md' -print0 \

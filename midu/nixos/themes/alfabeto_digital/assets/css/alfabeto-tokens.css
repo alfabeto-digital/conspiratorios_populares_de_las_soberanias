@@ -1,0 +1,120 @@
+/* ============================================================
+   Tokens de diseño de alfabeto.digital — tema base compartido `alfabeto_digital`.
+   Fuentes, paleta gruvbox (claro/oscuro) y tipografía base. Lo consumen AMBOS sitios
+   del dominio (info y main) a través del partial `alfabeto-head.html`.
+   Códigos exactos y criterios en la skill identidad.visual.alfabeto.digital.
+   Modo oscuro: la clase .dark en <html> → html[class~="dark"].
+   ============================================================ */
+
+/* ------------------------------------------------------------
+   1. Tipografías (Nerd Fonts, servidas desde /fonts)
+   ------------------------------------------------------------ */
+@font-face {
+  font-family: "ShureTechMono Nerd Font";
+  src: url("/fonts/ShareTechMono/ShureTechMonoNerdFont-Regular.ttf") format("truetype");
+  font-weight: normal; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "ProFont IIx Nerd Font";
+  src: url("/fonts/ProFont/ProFontIIxNerdFontMono-Regular.ttf") format("truetype");
+  font-weight: normal; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "GohuFont 14 Nerd Font";
+  src: url("/fonts/Gohu/GohuFont14NerdFont-Regular.ttf") format("truetype");
+  font-weight: normal; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "DepartureMono Nerd Font";
+  src: url("/fonts/DepartureMono/DepartureMonoNerdFont-Regular.otf") format("opentype");
+  font-weight: normal; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "DaddyTimeMono Nerd Font";
+  src: url("/fonts/DaddyTimeMono/DaddyTimeMonoNerdFont-Regular.ttf") format("truetype");
+  font-weight: normal; font-style: normal; font-display: swap;
+}
+/* OpenDyslexic: modo accesibilidad (reemplaza el texto del cuerpo). */
+@font-face {
+  font-family: "OpenDyslexic";
+  src: url("/fonts/OpenDyslexic/OpenDyslexicNerdFont-Regular.otf") format("opentype");
+  font-weight: normal; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "OpenDyslexic";
+  src: url("/fonts/OpenDyslexic/OpenDyslexicNerdFont-Bold.otf") format("opentype");
+  font-weight: bold; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "OpenDyslexic";
+  src: url("/fonts/OpenDyslexic/OpenDyslexicNerdFont-Italic.otf") format("opentype");
+  font-weight: normal; font-style: italic; font-display: swap;
+}
+@font-face {
+  font-family: "OpenDyslexic";
+  src: url("/fonts/OpenDyslexic/OpenDyslexicNerdFont-BoldItalic.otf") format("opentype");
+  font-weight: bold; font-style: italic; font-display: swap;
+}
+
+/* El glifo ¿ (U+00BF) viene dibujado en ESPEJO en DaddyTimeMono, DepartureMono y ShureTechMono,
+   y falta en GohuFont. ProFont IIx dibuja bien los cuatro signos, así que enrutamos ¿ ? ¡ ! a
+   ProFont para esos rangos (unicode-range); el resto del texto conserva su fuente. */
+@font-face {
+  font-family: "MarcasEs";
+  src: url("/fonts/ProFont/ProFontIIxNerdFontMono-Regular.ttf") format("truetype");
+  unicode-range: U+0021, U+003F, U+00A1, U+00BF;
+  font-weight: normal; font-style: normal; font-display: swap;
+}
+
+:root {
+  --font-body: "MarcasEs", "ShureTechMono Nerd Font", ui-monospace, monospace;
+  --font-mono: "ProFont IIx Nerd Font", ui-monospace, monospace;
+  --font-ui:   "MarcasEs", "GohuFont 14 Nerd Font", ui-monospace, monospace;
+  --font-h1:   "MarcasEs", "DepartureMono Nerd Font", "ShureTechMono Nerd Font", ui-monospace, monospace;
+  --font-h:    "MarcasEs", "DaddyTimeMono Nerd Font", "ShureTechMono Nerd Font", ui-monospace, monospace;
+  /* Tokens de fuente de Tailwind v4 (por si alguna utilidad los usa). */
+  --font-sans: var(--font-body);
+  --default-font-family: var(--font-body);
+}
+
+html, body { font-family: var(--font-body); }
+code, pre, kbd, samp, tt,
+.hextra-code-block, .highlight, pre code { font-family: var(--font-mono); }
+
+/* ------------------------------------------------------------
+   2. Superficies y texto gruvbox (valores exactos de la bóveda)
+   ------------------------------------------------------------ */
+:root {
+  --gbg:       #f9f5d7;  /* base */
+  --gbg1:      #f2e5bc;  /* surface0: tarjetas, código en línea, menús */
+  --gcontrast: #ece1c4;  /* mantle: fondo de contraste (barra lateral) */
+  --gborder:   #d6c4a1;  /* surface2 */
+  --gfg:       #282828;  /* text */
+  --gmuted:    #665c54;  /* subtext0 */
+}
+html[class~="dark"] {
+  --gbg:       #282828;
+  --gbg1:      #32302f;
+  --gcontrast: #1d2021;  /* mantle / bg0_h */
+  --gborder:   #504945;
+  --gfg:       #fbf1c7;
+  --gmuted:    #bdae93;
+}
+
+/* Acentos gruvbox para títulos, énfasis y callouts (idénticos en claro y oscuro). */
+:root {
+  --g-peach:    #d65d0e;  /* H1, acento primario */
+  --g-yellow:   #d79921;  /* H3, resaltado */
+  --g-teal:     #66981a;  /* H2, negrita */
+  --g-blue:     #458588;  /* H4 */
+  --g-maroon:   #cc311d;  /* cursiva */
+  --g-red:      #cc241d;
+  --g-mauve:    #b16286;
+  --g-sapphire: #1a8598;
+  --g-orange:   #af3a03;
+}
+
+/* ------------------------------------------------------------
+   3. Base del cuerpo
+   ------------------------------------------------------------ */
+body { background-color: var(--gbg); color: var(--gfg); }

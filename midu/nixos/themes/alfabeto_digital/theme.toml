@@ -1,0 +1,9 @@
+name = "alfabeto_digital"
+license = "MIT"
+min_version = "0.120.0"
+
+# Tema base del dominio alfabeto.digital: aporta los tokens de diseño compartidos
+# (fuentes Nerd Font, paleta gruvbox, tipografía base) y las fuentes servidas desde
+# /fonts. No trae layouts propios: se compone bajo el tema de cada sitio
+#   info  -> theme = ["alfabeto_digital", "hextra"]   (Hextra gobierna las vistas de docs)
+#   main  -> theme = ["alfabeto_digital"]             (layouts propios del landing)

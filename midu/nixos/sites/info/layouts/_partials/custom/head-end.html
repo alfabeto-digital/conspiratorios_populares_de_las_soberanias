@@ -1,3 +1,8 @@
+{{- /* Tokens de diseño compartidos del dominio (fuentes, paleta gruvbox, tipografía base),
+       provistos por el tema base alfabeto_digital. Se cargan al final del <head>, después del
+       bundle de Hextra, para que las reglas base ganen igual que antes lo hacía custom.css. */ -}}
+{{- partial "alfabeto-head.html" . -}}
+
 {{- /* Modo accesibilidad OpenDyslexic: aplica la clase antes del primer pintado
        para evitar el parpadeo. El botón que la alterna vive en custom/footer.html. */ -}}
 <script>

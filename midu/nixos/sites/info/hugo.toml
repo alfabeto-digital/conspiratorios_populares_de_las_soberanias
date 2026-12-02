@@ -4,7 +4,10 @@
 baseURL      = "https://info.alfabeto.digital/"
 languageCode = "es"
 title        = "Base de conocimientos"
-theme        = "hextra"
+# Composición de temas: el tema base del dominio (fuentes, paleta, tipografía, servidas
+# vía su partial alfabeto-head) va primero; Hextra gobierna las vistas de la base de
+# conocimientos. El orden importa: alfabeto_digital puede sobreescribir a Hextra.
+theme        = ["alfabeto_digital", "hextra"]
 
 # No publicar como páginas: fuentes de Obsidian/Python, cache de graphify y notas de
 # desarrollo. Las imágenes (.png) no se tocan aquí; se sirven como estáticos.

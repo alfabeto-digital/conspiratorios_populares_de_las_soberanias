@@ -1,0 +1,7 @@
+{{- /* Carga los tokens de diseño compartidos del dominio (fuentes, paleta gruvbox,
+       tipografía base). Lo invocan info (desde custom/head-end.html) y main (desde su
+       baseof), de modo que ambos sitios compartan una sola fuente de verdad visual. */ -}}
+{{- with resources.Get "css/alfabeto-tokens.css" -}}
+  {{- $css := . | minify | fingerprint -}}
+  <link rel="stylesheet" href="{{ $css.RelPermalink }}" integrity="{{ $css.Data.Integrity }}">
+{{- end -}}
