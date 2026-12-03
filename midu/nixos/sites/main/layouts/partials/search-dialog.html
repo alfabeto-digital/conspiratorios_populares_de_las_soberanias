@@ -1,0 +1,25 @@
+{{- /* Modal de búsqueda (al estilo del de info). <dialog> nativo: ESC y click-fuera cierran.
+       Lo controla search.js, alimentado por search-data.js (window.hextraSearch). */ -}}
+<dialog id="search-dialog" class="search-dialog" aria-label="Buscar en la base de conocimientos">
+  <div class="search-box">
+    <div class="search-input-row">
+      <span class="search-icon" aria-hidden="true">&#xe68f;</span>
+      <input
+        id="search-input"
+        class="search-input"
+        type="search"
+        role="combobox"
+        autocomplete="off"
+        autocorrect="off"
+        autocapitalize="off"
+        spellcheck="false"
+        placeholder="buscar en la base de conocimientos…"
+        aria-label="buscar"
+        aria-controls="search-results"
+      >
+      <button type="button" class="search-esc" data-search-close aria-label="cerrar">ESC</button>
+    </div>
+    <ul id="search-results" class="search-results" role="listbox" aria-label="resultados"></ul>
+    <div id="search-empty" class="search-empty" hidden>sin resultados.</div>
+  </div>
+</dialog>

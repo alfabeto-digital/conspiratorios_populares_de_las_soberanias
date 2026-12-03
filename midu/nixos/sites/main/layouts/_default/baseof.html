@@ -16,7 +16,12 @@
     </main>
 
     {{ partial "menu.html" . }}
+    {{ partial "search-dialog.html" . }}
 
     {{ with resources.Get "js/menu.js" }}{{ $j := . | minify | fingerprint }}<script src="{{ $j.RelPermalink }}" defer></script>{{ end }}
+    {{/* Buscador: librería FlexSearch (vendorizada por website/main.nix) + data-plane + UI. */}}
+    {{ with resources.Get "js/flexsearch.bundle.min.js" }}<script src="{{ .RelPermalink }}" defer></script>{{ end }}
+    {{ with resources.Get "js/search-data.js" }}{{ $j := . | minify | fingerprint }}<script src="{{ $j.RelPermalink }}" defer></script>{{ end }}
+    {{ with resources.Get "js/search.js" }}{{ $j := . | minify | fingerprint }}<script src="{{ $j.RelPermalink }}" defer></script>{{ end }}
   </body>
 </html>
