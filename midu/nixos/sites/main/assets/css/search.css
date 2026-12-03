@@ -16,7 +16,7 @@
   overflow: hidden;
   background: #fff;                    /* bg-white */
   border: 1px solid #e5e7eb;           /* border + gray-200 (gris claro de Hextra, no el tan gruvbox) */
-  color: #282828;                      /* gray-900 */
+  color: #111827;                      /* gray-900 */
   position: fixed;
   top: max(1rem, calc(50% - 250px));
   left: 50%;
@@ -64,24 +64,26 @@
   padding-left: 1rem; padding-right: 1rem;
   border-bottom: 1px solid #f3f4f6;    /* gray-100 (gris claro de Hextra) */
 }
-.hextra-search-input-icon { height: 1.25rem; width: 1.25rem; flex-shrink: 0; color: #bdae93; }  /* gray-400 */
+.hextra-search-input-icon { height: 1.25rem; width: 1.25rem; flex-shrink: 0; color: #9ca3af; }  /* gray-400 */
 .hextra-search-input {
   flex-grow: 1; height: 3rem; background: transparent;
   padding-top: 0.75rem; padding-bottom: 0.75rem;
-  font-size: 1rem; color: #282828; border: 0; font-family: var(--font-body);
+  font-size: 1rem; color: #111827; border: 0; font-family: var(--font-body);  /* gray-900 */
 }
-.hextra-search-input::placeholder { color: #bdae93; }
+.hextra-search-input::placeholder { color: #9ca3af; }  /* gray-400 */
 .hextra-search-input:focus, .hextra-search-input:focus-visible { outline: none; box-shadow: none; }
 .hextra-search-input::-webkit-search-cancel-button { display: none; }
 
+/* ESC: igual que Hextra (hx:font-mono = pila monoespaciada del sistema, no ProFont; text-[10px]). */
 .hextra-search-input-kbd {
   display: inline-flex; align-items: center; user-select: none;
   border-radius: 0.125rem; border: 1px solid #e5e7eb; background: #fff;
   padding-left: 0.375rem; padding-right: 0.375rem;
-  font-family: var(--font-mono); font-size: 10px; font-weight: 500; color: #928374;  /* gray-500 */
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  font-size: 10px; font-weight: 500; color: #6b7280;  /* gray-500 */
   cursor: pointer; transition: color 0.15s, border-color 0.15s;
 }
-.hextra-search-input-kbd:hover { color: #282828; border-color: #d1d5db; }
+.hextra-search-input-kbd:hover { color: #111827; border-color: #d1d5db; }  /* gray-900 */
 
 /* Results viewport (altura animada) */
 .hextra-search-results-viewport { overflow: hidden; max-height: 0; transition: max-height 200ms cubic-bezier(0.16, 1, 0.3, 1); }
@@ -94,18 +96,18 @@
 .hextra-search-results > li > a {
   position: relative; display: flex; flex-direction: column; gap: 0.125rem;
   border-radius: 0.5rem; padding: 0.5rem 0.625rem; font-size: 0.875rem;
-  cursor: pointer; text-decoration: none; color: #32302f;  /* gray-800 */
+  cursor: pointer; text-decoration: none; color: #1f2937;  /* gray-800 */
   z-index: 1;
 }
 .hextra-search-results > li > a[aria-selected="true"] {
   background: color-mix(in srgb, #d65d0e 12%, #fff);  /* primary-100/80 */
-  color: #282828;
+  color: #111827;  /* gray-900 */
 }
-.hextra-search-crumb { display: flex; align-items: center; gap: 0.125rem; font-size: 0.75rem; color: #665c54; line-height: 1rem; }  /* gray-600 */
-.hextra-search-crumb-separator { height: 0.875rem; width: 0.875rem; flex-shrink: 0; color: #bdae93; }
+.hextra-search-crumb { display: flex; align-items: center; gap: 0.125rem; font-size: 0.75rem; color: #4b5563; line-height: 1rem; }  /* gray-600 */
+.hextra-search-crumb-separator { height: 0.875rem; width: 0.875rem; flex-shrink: 0; color: #9ca3af; }  /* gray-400 */
 .hextra-search-title { font-size: 0.875rem; font-weight: 500; line-height: 1.25rem; }
 .hextra-search-excerpt {
-  font-size: 0.875rem; line-height: 1.25rem; color: #504945; overflow: hidden;  /* gray-700 */
+  font-size: 0.875rem; line-height: 1.25rem; color: #374151; overflow: hidden;  /* gray-700 */
   display: -webkit-box; -webkit-line-clamp: 1; line-clamp: 1; -webkit-box-orient: vertical;
 }
 .hextra-search-results > li.hextra-search-child > a > * { padding-inline-start: 1rem; }
@@ -113,7 +115,7 @@
   content: ""; position: absolute; inset-inline-start: 0.75rem; top: 0; bottom: 0; width: 1px; background: #e5e7eb;
 }
 .hextra-search-match { color: #d65d0e; font-weight: 600; }  /* primary-600 (peach) */
-.hextra-search-empty { padding: 2.5rem 0.75rem; text-align: center; font-size: 0.875rem; color: #928374; }
+.hextra-search-empty { padding: 2.5rem 0.75rem; text-align: center; font-size: 0.875rem; color: #6b7280; }  /* gray-500 */
 
 @media (max-width: 640px) {
   .hextra-search-dialog { top: 1rem; max-height: calc(100vh - 2rem); }
