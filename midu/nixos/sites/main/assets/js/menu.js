@@ -55,6 +55,7 @@ document.addEventListener("DOMContentLoaded", function () {
       var lb = themeBtn.querySelector(".settings-label");
       if (ic) ic.innerHTML = dark ? String.fromCharCode(0xf186) : String.fromCharCode(0xf522); // luna (oscuro) / sol (claro)
       if (lb) lb.textContent = dark ? "Oscuro" : "Claro";
+      if (ic) centerGlyph(ic); // cambió el glifo (sol/luna): re-centrar la tinta en el slot
       themeBtn.setAttribute("aria-label", dark ? "cambiar a modo claro" : "cambiar a modo oscuro");
     }
   }
@@ -96,9 +97,10 @@ document.addEventListener("DOMContentLoaded", function () {
     } catch (e) {}
   }
   function centerAllGlyphs() {
-    // Solo los íconos circulares (disparadores y menú principal). Las píldoras de ajustes NO se
-    // auto-centran: llevan etiqueta al lado, y el translateX correría el glifo sobre el texto.
-    var icons = document.querySelectorAll("#floating-menu .icon, #floating-settings .icon, #expanded-menu .icon");
+    // Disparadores + menú principal + píldoras de ajustes. Las píldoras tienen slot fijo, así que el
+    // translateX ink-centra el glifo DENTRO del slot (la etiqueta va después de la caja del slot y no
+    // se mueve), igual que el engranaje -> los íconos quedan alineados en la misma vertical.
+    var icons = document.querySelectorAll("#floating-menu .icon, #floating-settings .icon, #expanded-menu .icon, .settings-item .icon");
     for (var i = 0; i < icons.length; i++) centerGlyph(icons[i]);
   }
   // Medir tras cargar las fuentes (si no, measureText usa la fuente de respaldo y da mal el cálculo).

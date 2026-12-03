@@ -244,9 +244,9 @@ body {
   white-space: nowrap;
   transition: transform 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 }
-/* Ícono con slot fijo (centrado), para separarlo de la etiqueta sin solaparse con cualquier glifo.
-   Estas píldoras se EXCLUYEN del auto-centrado por translateX de menu.js (ese translateX es para los
-   botones circulares; en una fila con etiqueta correría el glifo sobre el texto). */
+/* Ícono con slot fijo: separa de la etiqueta y da una caja estable. menu.js ink-centra el glifo
+   DENTRO de este slot (translateX), así la tinta cae en el centro del slot (x≈60, sobre el engranaje)
+   sin mover la etiqueta (que va tras la caja del slot). */
 .settings-item .icon {
   font-family: var(--font-ui);
   font-size: 26px;

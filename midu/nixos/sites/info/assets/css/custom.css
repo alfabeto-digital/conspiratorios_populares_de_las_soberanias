@@ -270,7 +270,7 @@ html.opendyslexic .content blockquote {
 .a11y-font-toggle {
   display: flex;
   align-items: center;
-  gap: 0.5em;
+  gap: 0.5rem;   /* igual que el gap-2 (8px) del selector de tema, para alinear el texto */
   width: 100%;
   padding: 0.25rem 0.5rem;
   font-family: var(--font-ui);
@@ -286,10 +286,11 @@ html.opendyslexic .content blockquote {
 /* Ícono de "lectura accesible" (glifo Nerd Font f29a, el mismo que en el main): algo más grande que
    el texto para que lea como ícono. */
 .a11y-font-toggle .a11y-icon {
-  font-size: 1.1rem; line-height: 1; flex-shrink: 0;
-  /* slot fijo (evita que el texto se monte) PERO con el glifo a la izquierda, no centrado, para que
-     quede alineado con el ícono del selector de tema ("Oscuro"), no corrido hacia la derecha. */
-  width: 1.4em; display: inline-flex; justify-content: flex-start;
+  /* Mismo tamaño y ancho que el ícono del selector de tema (SVG height=12): ancho 12px y el glifo a
+     ~0.85rem (algo menor, porque f29a es relleno y pesa más que la luna de contorno). Con el slot de
+     12px + gap 0.5rem, el texto queda a la misma distancia que "Oscuro". */
+  font-size: 0.85rem; line-height: 1; flex-shrink: 0;
+  width: 12px; display: inline-flex; align-items: center; justify-content: center;
 }
 .a11y-font-toggle:hover {
   color: var(--gfg);
