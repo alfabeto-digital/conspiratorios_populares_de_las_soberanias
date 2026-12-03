@@ -1,0 +1,16 @@
+{{- /* Menú de ajustes de visualización (abajo-izquierda), espejo del menú principal. El botón
+       despliega dos controles: modo claro/oscuro y lectura accesible (OpenDyslexic). Lo maneja
+       menu.js (abrir/cerrar + preferencias, persistidas en localStorage). Glifos: Nerd Font. */ -}}
+<div id="floating-settings">
+  <div class="menu-button" id="settings-button" role="button" tabindex="0" aria-label="ajustes de visualización" aria-haspopup="true" aria-controls="expanded-settings">
+    <span class="icon">&#xf013;</span>
+  </div>
+</div>
+<div id="expanded-settings-container">
+  <nav class="expanded-menu expanded-settings" id="expanded-settings" aria-label="ajustes de visualización">
+    <div class="navbar">
+      <button type="button" class="icon-box" data-theme-toggle aria-pressed="false" aria-label="cambiar a modo oscuro"><span class="icon">&#xf185;</span></button>
+      <button type="button" class="icon-box" data-a11y-toggle aria-pressed="false" aria-label="lectura accesible (OpenDyslexic)"><span class="icon">&#xf29a;</span></button>
+    </div>
+  </nav>
+</div>

@@ -5,20 +5,34 @@
    ============================================================ */
 
 /* Fondo de base para las zonas seguras (notch / barra de gestos) con viewport-fit=cover:
-   lo que quede fuera del body (insets) muestra el crema, no blanco/negro del navegador. */
-html { background-color: #f9f5d7; }
+   lo que quede fuera del body (insets) muestra la base gruvbox, no blanco/negro del navegador. */
+html { background-color: var(--gbg); }
 
-/* Vidrio (glassmorphism) en la escala gruvbox: el reflejo y el borde que antes eran blanco puro
-   (rgba(255,255,255,…), frío y fuera de paleta) pasan a un crema claro cálido, coherente con el
-   fondo. Mantienen el efecto de luz sobre el vidrio translúcido. */
+/* Vidrio (glassmorphism) en la escala gruvbox. El reflejo y el borde que antes eran blanco puro
+   (frío, fuera de paleta) son un crema claro cálido; las superficies y la sombra son tokens con
+   variante clara/oscura. El tema compartido ya voltea --gbg/--gfg/--gmuted en .dark. */
 :root {
-  --glass-hi:   rgba(255, 251, 224, 0.55);  /* reflejo del vidrio */
-  --glass-edge: rgba(255, 251, 224, 0.40);  /* borde claro del vidrio */
+  --glass-hi:     rgba(255, 251, 224, 0.55);  /* reflejo del vidrio */
+  --glass-edge:   rgba(255, 251, 224, 0.40);  /* borde claro del vidrio */
+  --glass-shadow: rgba(0, 0, 0, 0.20);        /* sombra de profundidad */
+  --panel-bg:     rgba(249, 245, 215, 0.42);  /* header + panel de contenido (vidrio translúcido) */
+  --btn-bg:       rgba(249, 245, 215, 0.95);  /* botones e íconos */
+  --page-grad:    linear-gradient(0deg, #f9f5d7, #f9f5d7c5);  /* velo sobre la textura del fondo */
+}
+/* Modo oscuro (gruvbox dark, identidad visual). La clase .dark en <html> la pone el botón de
+   ajustes (persistida en localStorage). mantle #1d2021, surface0 #32302f, base #282828. */
+html[class~="dark"] {
+  --glass-hi:     rgba(213, 196, 161, 0.10);
+  --glass-edge:   rgba(213, 196, 161, 0.16);
+  --glass-shadow: rgba(0, 0, 0, 0.45);
+  --panel-bg:     rgba(29, 32, 33, 0.42);
+  --btn-bg:       rgba(50, 48, 47, 0.92);
+  --page-grad:    linear-gradient(0deg, #282828, #282828c5);
 }
 
 body {
   font-family: var(--font-body);
-  background: linear-gradient(0deg, #f9f5d7, #f9f5d7c5), url('/images/bg-texture.jpg');
+  background: var(--page-grad), url('/images/bg-texture.jpg');
   background-size: cover;
   background-repeat: no-repeat;
   background-attachment: fixed;
@@ -43,11 +57,11 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(249, 245, 215, 0.45);
+  background: var(--panel-bg);
   backdrop-filter: blur(3px);
   border: 1px solid var(--glass-edge);
   border-radius: 15px;
-  box-shadow: 8px 8px 15px rgba(0, 0, 0, 0.2);
+  box-shadow: 8px 8px 15px var(--glass-shadow);
   transition: box-shadow 0.3s ease;
   -webkit-user-select: none;
   user-select: none;
@@ -79,7 +93,7 @@ body {
 }
 .header:hover {
   box-shadow:
-    inset 8px 8px 15px rgba(0, 0, 0, 0.2),
+    inset 8px 8px 15px var(--glass-shadow),
     inset -8px -8px 15px var(--glass-hi);
 }
 
@@ -88,10 +102,10 @@ body {
   flex: 1;
   display: flex;
   flex-direction: column;
-  background: rgba(249, 245, 215, 0.4);
+  background: var(--panel-bg);
   backdrop-filter: blur(3px);
   border-radius: 15px;
-  box-shadow: 8px 8px 15px rgba(0, 0, 0, 0.2);
+  box-shadow: 8px 8px 15px var(--glass-shadow);
   /* Solo margen superior de 10px (separación del header); los lados y el fondo ya tienen 10px por
      el padding del body, así el panel queda con un margen pequeño uniforme, igual al del header. */
   margin: 10px 0 0 0;
@@ -114,14 +128,25 @@ body {
   z-index: 1000;
   pointer-events: none;
 }
+/* Botón de ajustes de visualización: espejo del corazón, en la esquina opuesta (abajo-izquierda). */
+#floating-settings {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  position: fixed;
+  bottom: calc(30px + env(safe-area-inset-bottom));
+  left: 30px;
+  z-index: 1000;
+  pointer-events: none;
+}
 .menu-button {
   width: 60px;
   height: 60px;
   box-sizing: border-box;
-  background: rgba(249, 245, 215, 0.95);
+  background: var(--btn-bg);
   border: 1px solid var(--glass-edge);
   border-radius: 50%;
-  box-shadow: 8px 8px 15px rgba(0, 0, 0, 0.2);
+  box-shadow: 8px 8px 15px var(--glass-shadow);
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -137,7 +162,8 @@ body {
 /* Desktop: el menú se ancla a la esquina del botón flotante (corazón) y mide según su contenido.
    Con right:15px + padding:15px, el borde del último ícono cae a 30px del borde derecho y abajo,
    exactamente donde está el botón flotante (right:30 / bottom:30+safe, 60px). Así, al expandirse,
-   el 5º elemento ocupa el espacio original del corazón; la animación crece desde esa esquina. */
+   el 5º elemento ocupa el espacio original del corazón. Se despliega en HORIZONTAL (scaleX desde la
+   derecha): se abre de derecha a izquierda, como desplegando el menú desde el corazón. */
 .expanded-menu {
   position: fixed;
   bottom: calc(15px + env(safe-area-inset-bottom));
@@ -147,13 +173,21 @@ body {
   max-width: calc(100% - 30px);
   border-radius: 15px;
   padding: 15px;
-  transform: scale(0);
-  transform-origin: bottom right;
+  transform: scaleX(0);
+  transform-origin: right;
   opacity: 0;
-  transition: all 0.3s ease;
+  transition: transform 0.3s ease, opacity 0.3s ease;
   z-index: 1001;
 }
-.expanded-menu.active { transform: scale(1); opacity: 1; }
+.expanded-menu.active { transform: scaleX(1); opacity: 1; }
+
+/* Menú de ajustes (abajo-izquierda), espejo del menú principal: se despliega de izquierda a derecha
+   desde el botón de ajustes (scaleX desde la izquierda). El primer ícono cae donde está el botón. */
+.expanded-settings {
+  right: auto;
+  left: 15px;
+  transform-origin: left;
+}
 
 .navbar {
   display: flex;
@@ -165,11 +199,11 @@ body {
   width: 60px;
   height: 60px;
   box-sizing: border-box;
-  background: rgba(249, 245, 215, 0.95);
+  background: var(--btn-bg);
   border: 1px solid var(--glass-edge);
   border-radius: 50%;
   box-shadow:
-    4px 4px 8px rgba(0, 0, 0, 0.2),
+    4px 4px 8px var(--glass-shadow),
     -4px -4px 8px var(--glass-hi);
   cursor: pointer;
   transition: transform 0.2s ease, box-shadow 0.2s ease;
@@ -184,13 +218,13 @@ body {
 .icon-box:hover {
   transform: scale(1.05);
   box-shadow:
-    6px 6px 10px rgba(0, 0, 0, 0.2),
+    6px 6px 10px var(--glass-shadow),
     -6px -6px 10px var(--glass-hi);
 }
 .icon-box:active {
   transform: scale(0.95);
   box-shadow:
-    inset 4px 4px 8px rgba(0, 0, 0, 0.2),
+    inset 4px 4px 8px var(--glass-shadow),
     inset -4px -4px 8px var(--glass-hi);
 }
 .icon-box .icon {
@@ -204,19 +238,20 @@ body {
 .icon-box-home .icon { color: var(--g-peach); }
 
 @media (max-width: 768px) {
-  /* Móvil: el menú ocupa el ancho de la pantalla (margen pequeño de 10px, como el header), en la
-     misma línea que el botón flotante (bottom heredado). Los 5 íconos se reparten con space-between,
-     así el 3º (inicio/corazón) queda al centro y el 1º y 5º tocan los extremos. Padding lateral y
-     gap reducidos para que los 5 quepan en una fila hasta ~360px de ancho. Crece desde el centro. */
-  .expanded-menu {
+  /* Móvil: SOLO el menú principal ocupa el ancho de la pantalla (margen de 10px, como el header),
+     en la misma línea que el botón flotante. Los 5 íconos se reparten con space-between, así el 3º
+     (inicio/corazón) queda al centro y el 1º y 5º tocan los extremos. Padding lateral y gap reducidos
+     para que los 5 quepan en una fila hasta ~360px. Se despliega en horizontal desde el centro.
+     El menú de ajustes (solo 2 controles) mantiene su ancho de contenido, anclado abajo-izquierda. */
+  #expanded-menu {
     left: 10px;
     right: 10px;
     width: auto;
     max-width: none;
     padding: 15px 8px;
-    transform-origin: bottom center;
+    transform-origin: center;
   }
-  .navbar { justify-content: space-between; gap: 0; }
+  #expanded-menu .navbar { justify-content: space-between; gap: 0; }
 }
 
 /* ---- Tipografía de las páginas de contenido (próximamente, buscar) ---- */
@@ -225,5 +260,14 @@ body {
 .coming-soon { max-width: 46rem; margin: 0 auto; text-align: center; padding: 2rem 1rem; }
 .coming-soon__eyebrow { color: var(--gmuted); letter-spacing: 0.1em; margin: 0; }
 .coming-soon__footer { color: var(--gmuted); margin-top: 3rem; font-size: 0.85rem; }
+
+/* ---- Lectura accesible (OpenDyslexic) ---- */
+/* El botón de ajustes alterna la clase .opendyslexic en <html> (persistida en localStorage).
+   Reemplaza la fuente del cuerpo por OpenDyslexic (del tema compartido); los títulos (h1, h2) y los
+   íconos conservan su familia porque la declaran explícitamente, así que no heredan esta regla. */
+html.opendyslexic body {
+  font-family: "OpenDyslexic", var(--font-body) !important;
+  letter-spacing: 0.02em;
+}
 
 /* El modal de búsqueda vive en search.css (traducción del de Hextra, clases .hextra-search-*). */

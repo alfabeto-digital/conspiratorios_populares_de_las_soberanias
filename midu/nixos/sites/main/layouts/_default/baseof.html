@@ -7,6 +7,22 @@
          y la barra de gestos se vea transparente, como en info/Hextra. */}}
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#f9f5d7">
+    {{/* Restaura las preferencias de visualización (modo oscuro / lectura accesible) ANTES de pintar,
+         para evitar parpadeo. Sin preferencia guardada, el modo sigue al del sistema. menu.js luego
+         conecta los botones de ajustes. */}}
+    <script>
+      (function () {
+        var d = document.documentElement;
+        try {
+          var t = localStorage.getItem('theme');
+          var dark = t === 'dark' || (!t && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+          if (dark) d.classList.add('dark');
+          if (localStorage.getItem('a11yFont') === '1') d.classList.add('opendyslexic');
+          var m = document.querySelector('meta[name="theme-color"]');
+          if (m) m.setAttribute('content', dark ? '#282828' : '#f9f5d7');
+        } catch (e) {}
+      })();
+    </script>
     <title>{{ if .IsHome }}{{ .Site.Title }}{{ else }}{{ with .Title }}{{ . }} · {{ end }}{{ .Site.Title }}{{ end }}</title>
     {{/* Tokens compartidos del dominio (fuentes + paleta gruvbox) desde el tema base. */}}
     {{ partial "alfabeto-head.html" . }}
@@ -21,6 +37,7 @@
     </main>
 
     {{ partial "menu.html" . }}
+    {{ partial "settings-menu.html" . }}
     {{ partial "search-dialog.html" . }}
 
     {{ with resources.Get "js/menu.js" }}{{ $j := . | minify | fingerprint }}<script src="{{ $j.RelPermalink }}" defer></script>{{ end }}
