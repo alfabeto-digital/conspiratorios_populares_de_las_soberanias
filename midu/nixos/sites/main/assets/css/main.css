@@ -50,6 +50,20 @@ body {
   flex-direction: column;
 }
 
+/* Sin selección de texto ni resaltado azul al tocar en móvil: el header y los menús son controles,
+   no texto seleccionable. (En escritorio ya iba bien; en móvil el touch mostraba un recuadro azul
+   de selección.) tap-highlight-color transparent quita el flash azul; touch-callout none, el menú
+   contextual; user-select none, la selección. El contenido de las páginas sigue seleccionable. */
+.header, .header *,
+#floating-menu, #floating-menu *,
+#floating-settings, #floating-settings *,
+.expanded-menu, .expanded-menu * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
 /* ---- Cabecera (título + tagline), también botón de vuelta al inicio ---- */
 .header {
   width: 100%;
@@ -179,15 +193,61 @@ body {
 }
 /* El contenedor no captura clics (pointer-events:none): así el espacio vacío de la barra deja pasar
    el clic al documento y "clic fuera" cierra incluso entre los íconos. Solo los botones capturan. */
-.expanded-menu.active .icon-box { pointer-events: auto; }
+.expanded-menu.active .icon-box,
+.expanded-settings.active .settings-item { pointer-events: auto; }
 
 /* Menú principal: ocupa TODO el ancho para que el 1º ícono (lupa) caiga en la esquina del engranaje
    y el 5º (próximamente) en la del corazón; los 5 se reparten con space-between, con inicio al centro. */
 #expanded-menu { left: 15px; right: 15px; }
 #expanded-menu .navbar { justify-content: space-between; gap: 0; flex-wrap: nowrap; }
 
-/* Menú de ajustes: anclado abajo-izquierda; el 1º control (tema) cae en la esquina del engranaje. */
-.expanded-settings { left: 15px; right: auto; width: max-content; }
+/* Menú de ajustes: se abre HACIA ARRIBA. El engranaje NO cambia (queda visible); encima emergen dos
+   controles con etiqueta (tema claro/oscuro y lectura accesible), apilados en vertical y alineados
+   sobre el engranaje. Contenedor sin padding (transparente); ancla 10px por encima del botón. */
+.expanded-settings {
+  left: 30px;
+  right: auto;
+  bottom: calc(100px + env(safe-area-inset-bottom));
+  width: max-content;
+  padding: 0;
+}
+.expanded-settings .navbar {
+  flex-direction: column-reverse;   /* el 1º del DOM (tema) queda abajo, junto al engranaje */
+  align-items: flex-start;
+  gap: 12px;
+}
+/* Control del menú de ajustes: píldora de vidrio con ícono (alineado sobre el engranaje) + etiqueta. */
+.settings-item {
+  display: flex;
+  align-items: center;
+  height: 56px;
+  padding-right: 18px;
+  box-sizing: border-box;
+  background: var(--btn-bg);
+  border: 1px solid var(--glass-edge);
+  border-radius: 28px;
+  box-shadow: 4px 4px 8px var(--glass-shadow), -4px -4px 8px var(--glass-hi);
+  cursor: pointer;
+  color: var(--gfg);
+  font: inherit;
+  text-align: left;
+  white-space: nowrap;
+  transition: transform 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+.settings-item .icon {
+  font-family: var(--font-ui);
+  font-size: 26px;
+  width: 60px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: inherit;   /* hereda del botón: --gfg, peach en hover/activo */
+}
+.settings-label { font-family: var(--font-ui); font-size: 0.92rem; }
+.settings-item:hover { transform: scale(1.03); color: var(--g-peach); }
+.settings-item:active { transform: scale(0.97); }
+.settings-item[aria-pressed="true"] { color: var(--g-peach); }
 
 .navbar {
   display: flex;
@@ -196,21 +256,26 @@ body {
   flex-wrap: wrap;
 }
 
-/* Al activarse, los botones del medio MATERIALIZAN (glassmorphism: desenfoque->nitidez + escala),
+/* Menú principal: los botones del medio MATERIALIZAN (glassmorphism: desenfoque->nitidez + escala),
    y los de las esquinas (que sustituyen a un disparador) solo hacen cross-fade, para que se lea como
-   que el disparador "cambió de ícono". Stagger desde el centro/engranaje hacia afuera. */
-.expanded-menu.active .icon-box {
+   que el disparador "cambió de ícono". Stagger desde el centro hacia afuera. */
+#expanded-menu.active .icon-box {
   animation: menu-materialize 0.5s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
 #expanded-menu.active .icon-box:nth-child(1),
-#expanded-menu.active .icon-box:nth-child(5),
-.expanded-settings.active .icon-box:nth-child(1) {
+#expanded-menu.active .icon-box:nth-child(5) {
   animation: menu-cornerfade 0.2s ease backwards;
 }
 #expanded-menu.active .icon-box:nth-child(3) { animation-delay: 0.04s; }
 #expanded-menu.active .icon-box:nth-child(2),
 #expanded-menu.active .icon-box:nth-child(4) { animation-delay: 0.10s; }
-.expanded-settings.active .icon-box:nth-child(2) { animation-delay: 0.08s; }
+
+/* Menú de ajustes: los controles EMERGEN hacia ARRIBA (materializan con desplazamiento vertical),
+   empezando por el de abajo (tema), junto al engranaje. */
+.expanded-settings.active .settings-item {
+  animation: settings-materialize 0.45s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+.expanded-settings.active .settings-item:nth-child(2) { animation-delay: 0.08s; }
 
 @keyframes menu-materialize {
   from { opacity: 0; filter: blur(12px); transform: scale(0.55); }
@@ -220,8 +285,13 @@ body {
   from { opacity: 0; }
   to   { opacity: 1; }
 }
+@keyframes settings-materialize {
+  from { opacity: 0; filter: blur(10px); transform: translateY(14px) scale(0.92); }
+  to   { opacity: 1; filter: blur(0);    transform: translateY(0)    scale(1); }
+}
 @media (prefers-reduced-motion: reduce) {
-  .expanded-menu.active .icon-box { animation: menu-cornerfade 0.15s ease backwards; }
+  #expanded-menu.active .icon-box,
+  .expanded-settings.active .settings-item { animation: menu-cornerfade 0.15s ease backwards; }
 }
 .icon-box {
   width: 60px;

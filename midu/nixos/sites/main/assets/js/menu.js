@@ -22,8 +22,9 @@ document.addEventListener("DOMContentLoaded", function () {
     if (cfgMenu) cfgMenu.classList.toggle("active", state === "settings");
     // El corazón se oculta solo con el menú principal abierto (su esquina pasa a 'próximamente').
     if (navFloat) navFloat.classList.toggle("floating-hidden", state === "main");
-    // El engranaje se oculta con cualquiera de los dos: con main lo releva la lupa, con settings el tema.
-    if (cfgFloat) cfgFloat.classList.toggle("floating-hidden", state === "main" || state === "settings");
+    // El engranaje se oculta SOLO con el menú principal (la lupa lo releva). Con ajustes abierto el
+    // engranaje queda intacto y los controles emergen hacia arriba.
+    if (cfgFloat) cfgFloat.classList.toggle("floating-hidden", state === "main");
   }
   function set(next) { state = next; render(); }
 
@@ -51,9 +52,10 @@ document.addEventListener("DOMContentLoaded", function () {
     if (meta) meta.setAttribute("content", dark ? "#282828" : "#f9f5d7");
     if (themeBtn) {
       var ic = themeBtn.querySelector(".icon");
+      var lb = themeBtn.querySelector(".settings-label");
       if (ic) ic.innerHTML = dark ? "" : ""; // luna (oscuro) / sol (claro)
+      if (lb) lb.textContent = dark ? "Oscuro" : "Claro";
       themeBtn.setAttribute("aria-label", dark ? "cambiar a modo claro" : "cambiar a modo oscuro");
-      themeBtn.setAttribute("aria-pressed", dark ? "true" : "false");
     }
   }
   function syncA11y() {
