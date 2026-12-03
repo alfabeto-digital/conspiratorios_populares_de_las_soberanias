@@ -55,6 +55,7 @@ document.addEventListener("DOMContentLoaded", function () {
       var lb = themeBtn.querySelector(".settings-label");
       if (ic) ic.innerHTML = dark ? "" : ""; // luna (oscuro) / sol (claro)
       if (lb) lb.textContent = dark ? "Oscuro" : "Claro";
+      if (ic) centerGlyph(ic); // el glifo cambió (sol/luna): recalcular el centrado
       themeBtn.setAttribute("aria-label", dark ? "cambiar a modo claro" : "cambiar a modo oscuro");
     }
   }
@@ -72,6 +73,39 @@ document.addEventListener("DOMContentLoaded", function () {
     try { localStorage.setItem("a11yFont", on ? "1" : "0"); } catch (e) {}
     syncA11y();
   });
+
+  // ---- Centrado automático del glifo dentro de su botón ----
+  // Los glifos de Nerd Font tienen bearings asimétricos: su "tinta" no queda centrada en su caja de
+  // avance, así que justify-content:center centra la caja pero no el dibujo. Medimos la caja real del
+  // glifo (Canvas measureText -> actualBoundingBoxLeft/Right) y compensamos con translateX. Vale para
+  // cualquier glifo y cualquier tamaño (lee el font computado del propio elemento).
+  var _glyphCtx = null;
+  function centerGlyph(el) {
+    if (!el) return;
+    var g = (el.textContent || "").trim();
+    if (!g) return;
+    try {
+      var cs = getComputedStyle(el);
+      _glyphCtx = _glyphCtx || document.createElement("canvas").getContext("2d");
+      _glyphCtx.font = cs.fontWeight + " " + cs.fontSize + " " + cs.fontFamily;
+      var m = _glyphCtx.measureText(g);
+      var l = m.actualBoundingBoxLeft, r = m.actualBoundingBoxRight;
+      if (l == null || r == null) return;                 // navegador sin soporte: no tocar
+      if (l === 0 && r === 0 && m.width === 0) return;     // glifo ausente
+      var offset = m.width / 2 - (r - l) / 2;              // centrar la tinta en la caja de avance
+      el.style.transform = "translateX(" + offset.toFixed(2) + "px)";
+    } catch (e) {}
+  }
+  function centerAllGlyphs() {
+    var icons = document.querySelectorAll("#floating-menu .icon, #floating-settings .icon, .expanded-menu .icon");
+    for (var i = 0; i < icons.length; i++) centerGlyph(icons[i]);
+  }
+  // Medir tras cargar las fuentes (si no, measureText usa la fuente de respaldo y da mal el cálculo).
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(centerAllGlyphs);
+  } else {
+    setTimeout(centerAllGlyphs, 300);
+  }
 
   syncTheme();
   syncA11y();
