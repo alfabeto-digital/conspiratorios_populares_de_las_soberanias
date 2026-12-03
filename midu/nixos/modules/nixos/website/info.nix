@@ -53,7 +53,9 @@
           # Hextra publica el search-data.json fingerprinted (URL cambiante); copiamos esa
           # copia a /search-data.json. Se regenera en cada build, así el buscador del landing
           # se mantiene al día solo. El CORS lo pone el vhost de Caddy más abajo.
-          src=$(find public -name 'search-data*.json' | head -1)
+          # Hextra lo publica como "<lang>.search-data.min.<hash>.json" (prefijo de idioma),
+          # por eso el comodín inicial.
+          src=$(find public -name '*search-data*.json' | head -1)
           if [ -n "$src" ]; then cp "$src" public/search-data.json; fi
         '';
       };

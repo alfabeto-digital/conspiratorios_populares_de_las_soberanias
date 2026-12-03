@@ -8,7 +8,7 @@
     {{ partial "alfabeto-head.html" . }}
     {{ with resources.Get "css/main.css" }}{{ $c := . | minify | fingerprint }}<link rel="stylesheet" href="{{ $c.RelPermalink }}" integrity="{{ $c.Data.Integrity }}">{{ end }}
   </head>
-  <body>
+  <body{{ with .Params.body_class }} class="{{ . }}"{{ end }}>
     {{ partial "header.html" . }}
 
     <main class="dynamic-content" id="dynamic-content">

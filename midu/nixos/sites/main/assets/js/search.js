@@ -31,6 +31,14 @@
   var titles = {};
   var ready = false;
 
+  // El campo "data" del índice puede ser texto, lista u objeto de fragmentos; lo aplanamos a texto.
+  function textOf(d) {
+    if (typeof d === "string") return d;
+    if (Array.isArray(d)) return d.map(textOf).join(" ");
+    if (d && typeof d === "object") return Object.keys(d).map(function (k) { return textOf(d[k]); }).join(" ");
+    return "";
+  }
+
   estado.textContent = "cargando índice…";
   fetch(INFO + "/search-data.json")
     .then(function (r) {
@@ -41,7 +49,7 @@
       Object.keys(data).forEach(function (url) {
         var entry = data[url] || {};
         titles[url] = entry.title || url;
-        index.add({ id: url, title: entry.title || "", content: entry.data || "" });
+        index.add({ id: url, title: entry.title || "", content: textOf(entry.data) });
       });
       ready = true;
       estado.textContent = "";
