@@ -1,0 +1,12 @@
+{{ define "main" }}
+  <section class="buscador">
+    <h1>Buscar en la base de conocimientos</h1>
+    <input type="search" id="q" class="buscador__input" placeholder="buscar…" autocomplete="off" autofocus aria-label="buscar">
+    <p id="buscador-estado" class="buscador__estado" aria-live="polite"></p>
+    <ul id="resultados" class="buscador__resultados"></ul>
+  </section>
+
+  {{/* FlexSearch vendorizado (lo copia website/main.nix a assets/js) + el cliente. */}}
+  {{ with resources.Get "js/flexsearch.bundle.min.js" }}<script src="{{ .RelPermalink }}"></script>{{ end }}
+  {{ with resources.Get "js/search.js" }}{{ $j := . | minify | fingerprint }}<script src="{{ $j.RelPermalink }}"></script>{{ end }}
+{{ end }}

@@ -19,6 +19,7 @@
     , themes ? [ ]
     , nativeBuildInputs ? [ ]
     , preBuild ? ""
+    , postBuild ? ""
     }:
     pkgs.stdenv.mkDerivation {
       pname = "site-${name}";
@@ -41,6 +42,9 @@
 
         cd work
         hugo --minify --baseURL "${baseURL}" --destination public
+
+        # Ajustes sobre el sitio ya construido (p. ej. publicar un índice estable).
+        ${postBuild}
       '';
 
       installPhase = ''

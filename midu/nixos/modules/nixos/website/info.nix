@@ -48,6 +48,14 @@
           # Estructura para Hextra: _index.md por sección + weight.
           python3 ${self}/sites/info/gen_structure.py work/content
         '';
+        postBuild = ''
+          # Índice de búsqueda en una URL ESTABLE para consumidores externos (el landing):
+          # Hextra publica el search-data.json fingerprinted (URL cambiante); copiamos esa
+          # copia a /search-data.json. Se regenera en cada build, así el buscador del landing
+          # se mantiene al día solo. El CORS lo pone el vhost de Caddy más abajo.
+          src=$(find public -name 'search-data*.json' | head -1)
+          if [ -n "$src" ]; then cp "$src" public/search-data.json; fi
+        '';
       };
     in {
       # Caddy sirve la ruta del store como archivos estáticos. Público (sin Authelia).
@@ -55,6 +63,10 @@
         extraConfig = ''
           root * ${infoSite}
           encode gzip
+          # El índice de búsqueda estable lo consume el landing (otro subdominio): CORS + caché corta.
+          @searchdata path /search-data.json
+          header @searchdata Access-Control-Allow-Origin "https://${cfg.domain}"
+          header @searchdata Cache-Control "public, max-age=300"
           file_server
         '';
       };

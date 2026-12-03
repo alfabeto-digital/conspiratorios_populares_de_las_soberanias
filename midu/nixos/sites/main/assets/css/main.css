@@ -174,3 +174,24 @@ body {
 .coming-soon { max-width: 46rem; margin: 0 auto; text-align: center; padding: 2rem 1rem; }
 .coming-soon__eyebrow { color: var(--gmuted); letter-spacing: 0.1em; margin: 0; }
 .coming-soon__footer { color: var(--gmuted); margin-top: 3rem; font-size: 0.85rem; }
+
+/* ---- Buscador integrado ---- */
+.buscador { max-width: 46rem; margin: 0 auto; padding: 2rem 1rem; }
+.buscador h1 { font-family: var(--font-h1); color: var(--g-peach); margin-top: 0; }
+.buscador__input {
+  width: 100%;
+  box-sizing: border-box;
+  font-family: var(--font-body);
+  font-size: 1.1rem;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--gborder);
+  border-radius: 0.5rem;
+  background: var(--gbg1);
+  color: var(--gfg);
+}
+.buscador__input:focus { outline: 2px solid var(--g-peach); outline-offset: 1px; }
+.buscador__estado { color: var(--gmuted); margin: 0.6rem 0; }
+.buscador__resultados { list-style: none; padding: 0; margin: 0.5rem 0 0; }
+.buscador__resultados li { padding: 0.4rem 0; border-bottom: 1px solid var(--gborder); }
+.buscador__resultados a { color: var(--g-peach); text-decoration: none; }
+.buscador__resultados a:hover { text-decoration: underline; }
