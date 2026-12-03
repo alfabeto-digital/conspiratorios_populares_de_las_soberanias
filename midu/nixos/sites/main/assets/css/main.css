@@ -103,7 +103,7 @@ body {
 }
 .menu-button:hover { transform: scale(1.05); }
 .menu-button:active { transform: scale(0.95); }
-.menu-button .icon { color: var(--g-peach); font-size: 32px; }
+.menu-button .icon { font-family: var(--font-ui); color: var(--g-peach); font-size: 32px; }
 
 .expanded-menu {
   position: fixed;
@@ -159,7 +159,7 @@ body {
     inset -4px -4px 8px rgba(255, 255, 255, 0.6);
 }
 .icon-box .icon {
-  font-family: var(--font-body);
+  font-family: var(--font-ui);
   font-size: 28px;
   color: var(--gfg);
   transition: color 0.2s ease, transform 0.2s ease;
