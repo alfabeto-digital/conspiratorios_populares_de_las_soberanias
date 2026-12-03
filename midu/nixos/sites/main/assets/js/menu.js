@@ -1,56 +1,48 @@
-// Menús flotantes del landing. Derecha (corazón): navegación por íconos (enlaces reales; navegar
-// lo hace el navegador). Izquierda (ajustes): modo claro/oscuro y lectura accesible (OpenDyslexic).
-// Aquí solo abrir/cerrar y las preferencias de visualización (persistidas en localStorage). El
-// estado inicial (.dark / .opendyslexic) lo aplica un script en <head> para evitar parpadeo.
+// Menús flotantes del landing. Estados: "closed" | "main" (menú principal) | "settings" (ajustes).
+// - main abierto: ocupa todo el ancho; su 1º ícono (lupa) cae donde está el engranaje y el 5º
+//   (próximamente) donde está el corazón, así que ocultamos (desvanecemos) AMBOS disparadores y sus
+//   íconos de borde los relevan en el sitio -> se lee como que cambiaron de ícono.
+// - settings abierto: solo el engranaje se desvanece (lo releva el control de tema); el corazón queda.
+// Cerrar: clic fuera. Las preferencias (tema / lectura accesible) se persisten en localStorage; el
+// estado inicial lo aplica un script en <head> para evitar parpadeo.
 document.addEventListener("DOMContentLoaded", function () {
   var root = document.documentElement;
   var meta = document.querySelector('meta[name="theme-color"]');
 
-  // Cada menú es un trío { menu, button, floating }.
-  var nav = {
-    menu: document.getElementById("expanded-menu"),
-    button: document.getElementById("menu-button"),
-    floating: document.getElementById("floating-menu")
-  };
-  var cfg = {
-    menu: document.getElementById("expanded-settings"),
-    button: document.getElementById("settings-button"),
-    floating: document.getElementById("floating-settings")
-  };
+  var navMenu = document.getElementById("expanded-menu");
+  var navBtn = document.getElementById("menu-button");
+  var navFloat = document.getElementById("floating-menu");
+  var cfgMenu = document.getElementById("expanded-settings");
+  var cfgBtn = document.getElementById("settings-button");
+  var cfgFloat = document.getElementById("floating-settings");
 
-  function close(pair) {
-    if (!pair.menu) return;
-    pair.menu.classList.remove("active");
-    if (pair.floating) pair.floating.style.display = "flex";
+  var state = "closed"; // "closed" | "main" | "settings"
+  function render() {
+    if (navMenu) navMenu.classList.toggle("active", state === "main");
+    if (cfgMenu) cfgMenu.classList.toggle("active", state === "settings");
+    // El corazón se oculta solo con el menú principal abierto (su esquina pasa a 'próximamente').
+    if (navFloat) navFloat.classList.toggle("floating-hidden", state === "main");
+    // El engranaje se oculta con cualquiera de los dos: con main lo releva la lupa, con settings el tema.
+    if (cfgFloat) cfgFloat.classList.toggle("floating-hidden", state === "main" || state === "settings");
   }
-  function setOpen(pair, other, open) {
-    if (!pair.menu) return;
-    if (open) close(other); // abrir uno cierra el otro (en móvil comparten la franja inferior)
-    pair.menu.classList.toggle("active", open);
-    if (pair.floating) pair.floating.style.display = open ? "none" : "flex";
-  }
-  function wire(pair, other) {
-    if (!pair.button || !pair.menu) return;
-    pair.button.addEventListener("click", function (e) {
-      e.stopPropagation();
-      setOpen(pair, other, !pair.menu.classList.contains("active"));
+  function set(next) { state = next; render(); }
+
+  function toggleBtn(btn, target) {
+    if (!btn) return;
+    btn.addEventListener("click", function (e) { e.stopPropagation(); set(state === target ? "closed" : target); });
+    btn.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); set(state === target ? "closed" : target); }
     });
-    pair.button.addEventListener("keydown", function (e) {
-      if (e.key === "Enter" || e.key === " ") {
-        e.preventDefault();
-        setOpen(pair, other, !pair.menu.classList.contains("active"));
-      }
-    });
-    // Click dentro del menú no lo cierra (para alcanzar un ícono o alternar una preferencia).
-    pair.menu.addEventListener("click", function (e) { e.stopPropagation(); });
   }
-  wire(nav, cfg);
-  wire(cfg, nav);
+  toggleBtn(navBtn, "main");
+  toggleBtn(cfgBtn, "settings");
 
-  // Click fuera cierra ambos.
-  document.addEventListener("click", function () { close(nav); close(cfg); });
+  // Clic dentro de un menú no lo cierra (para alcanzar un ícono o alternar una preferencia); fuera, sí.
+  if (navMenu) navMenu.addEventListener("click", function (e) { e.stopPropagation(); });
+  if (cfgMenu) cfgMenu.addEventListener("click", function (e) { e.stopPropagation(); });
+  document.addEventListener("click", function () { set("closed"); });
 
-  // ---- Preferencias de visualización (botones del menú de ajustes) ----
+  // ---- Preferencias de visualización (controles del menú de ajustes) ----
   var themeBtn = document.querySelector("[data-theme-toggle]");
   var a11yBtn = document.querySelector("[data-a11y-toggle]");
 
@@ -81,4 +73,5 @@ document.addEventListener("DOMContentLoaded", function () {
 
   syncTheme();
   syncA11y();
+  render();
 });

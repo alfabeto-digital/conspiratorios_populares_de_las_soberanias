@@ -117,28 +117,27 @@ body {
 /* La animación llena todo el panel disponible (flex:1 dentro del contenedor en columna). */
 .landing-animation { flex: 1; width: 100%; min-height: 60vh; }
 
-/* ---- Menú flotante ---- */
-#floating-menu {
+/* ---- Botones flotantes (disparadores) ----
+   El corazón (derecha) abre el menú principal; el engranaje (izquierda) abre ajustes. Al abrir un
+   menú, el disparador NO desaparece: se desvanece (opacity) y el ícono del menú que ocupa su misma
+   posición aparece encima, de modo que se lee como un CAMBIO de ícono, no como que el botón se va. */
+#floating-menu, #floating-settings {
   display: flex;
   justify-content: center;
   align-items: center;
   position: fixed;
   bottom: calc(30px + env(safe-area-inset-bottom));
-  right: 30px;
   z-index: 1000;
   pointer-events: none;
+  transition: opacity 0.2s ease;
 }
-/* Botón de ajustes de visualización: espejo del corazón, en la esquina opuesta (abajo-izquierda). */
-#floating-settings {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  position: fixed;
-  bottom: calc(30px + env(safe-area-inset-bottom));
-  left: 30px;
-  z-index: 1000;
-  pointer-events: none;
-}
+#floating-menu { right: 30px; }
+#floating-settings { left: 30px; }
+/* Oculto (menú activo): se desvanece y deja de recibir clics; el ícono del menú encima (z mayor)
+   toma el relevo en la misma posición. */
+#floating-menu.floating-hidden, #floating-settings.floating-hidden { opacity: 0; }
+#floating-menu.floating-hidden .menu-button,
+#floating-settings.floating-hidden .menu-button { pointer-events: none; }
 .menu-button {
   width: 60px;
   height: 60px;
@@ -159,41 +158,70 @@ body {
 .menu-button:active { transform: scale(0.95); }
 .menu-button .icon { font-family: var(--font-ui); color: var(--g-peach); font-size: 32px; }
 
-/* Desktop: el menú se ancla a la esquina del botón flotante (corazón) y mide según su contenido.
-   Con right:15px + padding:15px, el borde del último ícono cae a 30px del borde derecho y abajo,
-   exactamente donde está el botón flotante (right:30 / bottom:30+safe, 60px). Así, al expandirse,
-   el 5º elemento ocupa el espacio original del corazón. Se despliega en HORIZONTAL (scaleX desde la
-   derecha): se abre de derecha a izquierda, como desplegando el menú desde el corazón. */
+/* Los menús NO se despliegan: sus botones EMERGEN (materializan). El contenedor solo controla
+   visibilidad; al cerrar se desvanece. Está anclado a la línea de los disparadores (bottom:15+safe,
+   padding:15 => cada ícono de borde cae en la esquina de 30px donde está su disparador). */
 .expanded-menu {
   position: fixed;
   bottom: calc(15px + env(safe-area-inset-bottom));
-  right: 15px;
-  left: auto;
-  width: max-content;
-  max-width: calc(100% - 30px);
-  border-radius: 15px;
   padding: 15px;
-  transform: scaleX(0);
-  transform-origin: right;
-  opacity: 0;
-  transition: transform 0.3s ease, opacity 0.3s ease;
+  border-radius: 15px;
   z-index: 1001;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.22s ease, visibility 0s linear 0.22s;
 }
-.expanded-menu.active { transform: scaleX(1); opacity: 1; }
+.expanded-menu.active {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.18s ease;
+}
+/* El contenedor no captura clics (pointer-events:none): así el espacio vacío de la barra deja pasar
+   el clic al documento y "clic fuera" cierra incluso entre los íconos. Solo los botones capturan. */
+.expanded-menu.active .icon-box { pointer-events: auto; }
 
-/* Menú de ajustes (abajo-izquierda), espejo del menú principal: se despliega de izquierda a derecha
-   desde el botón de ajustes (scaleX desde la izquierda). El primer ícono cae donde está el botón. */
-.expanded-settings {
-  right: auto;
-  left: 15px;
-  transform-origin: left;
-}
+/* Menú principal: ocupa TODO el ancho para que el 1º ícono (lupa) caiga en la esquina del engranaje
+   y el 5º (próximamente) en la del corazón; los 5 se reparten con space-between, con inicio al centro. */
+#expanded-menu { left: 15px; right: 15px; }
+#expanded-menu .navbar { justify-content: space-between; gap: 0; flex-wrap: nowrap; }
+
+/* Menú de ajustes: anclado abajo-izquierda; el 1º control (tema) cae en la esquina del engranaje. */
+.expanded-settings { left: 15px; right: auto; width: max-content; }
 
 .navbar {
   display: flex;
   justify-content: center;
   gap: 10px;
   flex-wrap: wrap;
+}
+
+/* Al activarse, los botones del medio MATERIALIZAN (glassmorphism: desenfoque->nitidez + escala),
+   y los de las esquinas (que sustituyen a un disparador) solo hacen cross-fade, para que se lea como
+   que el disparador "cambió de ícono". Stagger desde el centro/engranaje hacia afuera. */
+.expanded-menu.active .icon-box {
+  animation: menu-materialize 0.5s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+#expanded-menu.active .icon-box:nth-child(1),
+#expanded-menu.active .icon-box:nth-child(5),
+.expanded-settings.active .icon-box:nth-child(1) {
+  animation: menu-cornerfade 0.2s ease backwards;
+}
+#expanded-menu.active .icon-box:nth-child(3) { animation-delay: 0.04s; }
+#expanded-menu.active .icon-box:nth-child(2),
+#expanded-menu.active .icon-box:nth-child(4) { animation-delay: 0.10s; }
+.expanded-settings.active .icon-box:nth-child(2) { animation-delay: 0.08s; }
+
+@keyframes menu-materialize {
+  from { opacity: 0; filter: blur(12px); transform: scale(0.55); }
+  to   { opacity: 1; filter: blur(0);    transform: scale(1); }
+}
+@keyframes menu-cornerfade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .expanded-menu.active .icon-box { animation: menu-cornerfade 0.15s ease backwards; }
 }
 .icon-box {
   width: 60px;
@@ -236,23 +264,6 @@ body {
 }
 .icon-box:hover .icon { color: var(--g-peach); }
 .icon-box-home .icon { color: var(--g-peach); }
-
-@media (max-width: 768px) {
-  /* Móvil: SOLO el menú principal ocupa el ancho de la pantalla (margen de 10px, como el header),
-     en la misma línea que el botón flotante. Los 5 íconos se reparten con space-between, así el 3º
-     (inicio/corazón) queda al centro y el 1º y 5º tocan los extremos. Padding lateral y gap reducidos
-     para que los 5 quepan en una fila hasta ~360px. Se despliega en horizontal desde el centro.
-     El menú de ajustes (solo 2 controles) mantiene su ancho de contenido, anclado abajo-izquierda. */
-  #expanded-menu {
-    left: 10px;
-    right: 10px;
-    width: auto;
-    max-width: none;
-    padding: 15px 8px;
-    transform-origin: center;
-  }
-  #expanded-menu .navbar { justify-content: space-between; gap: 0; }
-}
 
 /* ---- Tipografía de las páginas de contenido (próximamente, buscar) ---- */
 .page-content h1 { font-family: var(--font-h1); color: var(--g-peach); margin-top: 0; }
