@@ -2,7 +2,11 @@
 <html lang="{{ .Site.LanguageCode | default "es" }}">
   <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    {{/* viewport-fit=cover: el contenido llega a los bordes (notch / barra de gestos de Android);
+         theme-color pinta las barras del navegador con el crema de la página, para que se mimeticen
+         y la barra de gestos se vea transparente, como en info/Hextra. */}}
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#f9f5d7">
     <title>{{ if .IsHome }}{{ .Site.Title }}{{ else }}{{ with .Title }}{{ . }} · {{ end }}{{ .Site.Title }}{{ end }}</title>
     {{/* Tokens compartidos del dominio (fuentes + paleta gruvbox) desde el tema base. */}}
     {{ partial "alfabeto-head.html" . }}

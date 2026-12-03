@@ -4,6 +4,10 @@
    del landing: fondo texturizado, paneles translúcidos, cabecera y menú flotante de íconos.
    ============================================================ */
 
+/* Fondo de base para las zonas seguras (notch / barra de gestos) con viewport-fit=cover:
+   lo que quede fuera del body (insets) muestra el crema, no blanco/negro del navegador. */
+html { background-color: #f9f5d7; }
+
 body {
   font-family: var(--font-body);
   background: linear-gradient(0deg, #f9f5d7, #f9f5d7c5), url('/images/bg-texture.jpg');
@@ -11,9 +15,14 @@ body {
   background-repeat: no-repeat;
   background-attachment: fixed;
   color: var(--gfg);
+  /* dvh = altura dinámica del viewport: con la barra de URL visible el body llena la pantalla;
+     al scrollear y ocultarse la barra, crece. 100vh queda de respaldo para navegadores viejos. */
   min-height: 100vh;
+  min-height: 100dvh;
   margin: 0;
   padding: 10px;
+  /* Respeta la barra de gestos / notch (edge-to-edge con viewport-fit=cover). */
+  padding-bottom: calc(10px + env(safe-area-inset-bottom));
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
@@ -49,10 +58,11 @@ body {
   font-weight: bold;
   margin: 0;
 }
+/* Subtítulo con tratamiento de H2 de la skill: teal + DaddyTimeMono (--font-h). */
 .header h2 {
-  font-family: var(--font-body);
-  font-size: 1rem;
-  color: var(--gfg);
+  font-family: var(--font-h);
+  font-size: 1.1rem;
+  color: var(--g-teal);
   font-weight: normal;
   margin: 0.25rem 0 0;
 }
@@ -70,7 +80,8 @@ body {
   border-radius: 15px;
   box-shadow: 8px 8px 15px rgba(0, 0, 0, 0.2);
   margin: 10px 0;
-  overflow-y: auto;
+  /* Sin overflow propio: el documento (html/body) es el que scrollea, para que el navegador
+     oculte su barra de URL al subir, como en info/Hextra. Con contenido corto, flex:1 lo llena. */
   transition: box-shadow 0.3s ease;
 }
 .page-content { padding: 1.5rem; }
@@ -82,7 +93,7 @@ body {
   justify-content: center;
   align-items: center;
   position: fixed;
-  bottom: 30px;
+  bottom: calc(30px + env(safe-area-inset-bottom));
   right: 30px;
   z-index: 1000;
   pointer-events: none;
