@@ -8,6 +8,14 @@
    lo que quede fuera del body (insets) muestra el crema, no blanco/negro del navegador. */
 html { background-color: #f9f5d7; }
 
+/* Vidrio (glassmorphism) en la escala gruvbox: el reflejo y el borde que antes eran blanco puro
+   (rgba(255,255,255,…), frío y fuera de paleta) pasan a un crema claro cálido, coherente con el
+   fondo. Mantienen el efecto de luz sobre el vidrio translúcido. */
+:root {
+  --glass-hi:   rgba(255, 251, 224, 0.55);  /* reflejo del vidrio */
+  --glass-edge: rgba(255, 251, 224, 0.40);  /* borde claro del vidrio */
+}
+
 body {
   font-family: var(--font-body);
   background: linear-gradient(0deg, #f9f5d7, #f9f5d7c5), url('/images/bg-texture.jpg');
@@ -31,14 +39,17 @@ body {
 /* ---- Cabecera (título + tagline), también botón de vuelta al inicio ---- */
 .header {
   width: 100%;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   justify-content: center;
   background: rgba(249, 245, 215, 0.45);
   backdrop-filter: blur(3px);
+  border: 1px solid var(--glass-edge);
   border-radius: 15px;
   box-shadow: 8px 8px 15px rgba(0, 0, 0, 0.2);
   transition: box-shadow 0.3s ease;
+  -webkit-user-select: none;
   user-select: none;
 }
 .header-content {
@@ -69,7 +80,7 @@ body {
 .header:hover {
   box-shadow:
     inset 8px 8px 15px rgba(0, 0, 0, 0.2),
-    inset -8px -8px 15px rgba(255, 255, 255, 0.6);
+    inset -8px -8px 15px var(--glass-hi);
 }
 
 /* ---- Panel de contenido ---- */
@@ -101,7 +112,9 @@ body {
 .menu-button {
   width: 60px;
   height: 60px;
+  box-sizing: border-box;
   background: rgba(249, 245, 215, 0.95);
+  border: 1px solid var(--glass-edge);
   border-radius: 50%;
   box-shadow: 8px 8px 15px rgba(0, 0, 0, 0.2);
   cursor: pointer;
@@ -134,19 +147,20 @@ body {
 
 .navbar {
   display: flex;
-  justify-content: space-evenly;
+  justify-content: center;
   gap: 10px;
   flex-wrap: wrap;
 }
 .icon-box {
   width: 60px;
   height: 60px;
+  box-sizing: border-box;
   background: rgba(249, 245, 215, 0.95);
-  border: 0;
+  border: 1px solid var(--glass-edge);
   border-radius: 50%;
   box-shadow:
     4px 4px 8px rgba(0, 0, 0, 0.2),
-    -4px -4px 8px rgba(255, 255, 255, 0.6);
+    -4px -4px 8px var(--glass-hi);
   cursor: pointer;
   transition: transform 0.2s ease, box-shadow 0.2s ease;
   display: flex;
@@ -161,13 +175,13 @@ body {
   transform: scale(1.05);
   box-shadow:
     6px 6px 10px rgba(0, 0, 0, 0.2),
-    -6px -6px 10px rgba(255, 255, 255, 0.6);
+    -6px -6px 10px var(--glass-hi);
 }
 .icon-box:active {
   transform: scale(0.95);
   box-shadow:
     inset 4px 4px 8px rgba(0, 0, 0, 0.2),
-    inset -4px -4px 8px rgba(255, 255, 255, 0.6);
+    inset -4px -4px 8px var(--glass-hi);
 }
 .icon-box .icon {
   font-family: var(--font-ui);
@@ -180,7 +194,17 @@ body {
 .icon-box-home .icon { color: var(--g-peach); }
 
 @media (max-width: 768px) {
-  .expanded-menu { width: calc(100% - 40px); right: 20px; left: 20px; }
+  /* En móvil el menú se centra en el espacio disponible: left:50% + translateX(-50%) (antes
+     left:20/right:20 con max-width:500 quedaba sobre-restringido y se anclaba a la izquierda en
+     pantallas anchas). El translateX se combina con la animación de escala en ambos estados. */
+  .expanded-menu {
+    left: 50%;
+    right: auto;
+    width: calc(100% - 40px);
+    max-width: 500px;
+    transform: translateX(-50%) scale(0);
+  }
+  .expanded-menu.active { transform: translateX(-50%) scale(1); }
 }
 
 /* ---- Tipografía de las páginas de contenido (próximamente, buscar) ---- */
