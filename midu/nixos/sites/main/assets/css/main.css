@@ -86,17 +86,22 @@ body {
 /* ---- Panel de contenido ---- */
 .dynamic-content {
   flex: 1;
+  display: flex;
+  flex-direction: column;
   background: rgba(249, 245, 215, 0.4);
   backdrop-filter: blur(3px);
   border-radius: 15px;
   box-shadow: 8px 8px 15px rgba(0, 0, 0, 0.2);
-  margin: 10px 0;
+  /* Solo margen superior de 10px (separación del header); los lados y el fondo ya tienen 10px por
+     el padding del body, así el panel queda con un margen pequeño uniforme, igual al del header. */
+  margin: 10px 0 0 0;
   /* Sin overflow propio: el documento (html/body) es el que scrollea, para que el navegador
      oculte su barra de URL al subir, como en info/Hextra. Con contenido corto, flex:1 lo llena. */
   transition: box-shadow 0.3s ease;
 }
 .page-content { padding: 1.5rem; }
-.landing-animation { width: 100%; height: 100%; min-height: 60vh; }
+/* La animación llena todo el panel disponible (flex:1 dentro del contenedor en columna). */
+.landing-animation { flex: 1; width: 100%; min-height: 60vh; }
 
 /* ---- Menú flotante ---- */
 #floating-menu {
@@ -129,16 +134,21 @@ body {
 .menu-button:active { transform: scale(0.95); }
 .menu-button .icon { font-family: var(--font-ui); color: var(--g-peach); font-size: 32px; }
 
+/* Desktop: el menú se ancla a la esquina del botón flotante (corazón) y mide según su contenido.
+   Con right:15px + padding:15px, el borde del último ícono cae a 30px del borde derecho y abajo,
+   exactamente donde está el botón flotante (right:30 / bottom:30+safe, 60px). Así, al expandirse,
+   el 5º elemento ocupa el espacio original del corazón; la animación crece desde esa esquina. */
 .expanded-menu {
   position: fixed;
-  bottom: 16px;
-  right: 16px;
+  bottom: calc(15px + env(safe-area-inset-bottom));
+  right: 15px;
   left: auto;
-  width: 95vw;
-  max-width: 500px;
+  width: max-content;
+  max-width: calc(100% - 30px);
   border-radius: 15px;
   padding: 15px;
   transform: scale(0);
+  transform-origin: bottom right;
   opacity: 0;
   transition: all 0.3s ease;
   z-index: 1001;
@@ -194,17 +204,19 @@ body {
 .icon-box-home .icon { color: var(--g-peach); }
 
 @media (max-width: 768px) {
-  /* En móvil el menú se centra en el espacio disponible: left:50% + translateX(-50%) (antes
-     left:20/right:20 con max-width:500 quedaba sobre-restringido y se anclaba a la izquierda en
-     pantallas anchas). El translateX se combina con la animación de escala en ambos estados. */
+  /* Móvil: el menú ocupa el ancho de la pantalla (margen pequeño de 10px, como el header), en la
+     misma línea que el botón flotante (bottom heredado). Los 5 íconos se reparten con space-between,
+     así el 3º (inicio/corazón) queda al centro y el 1º y 5º tocan los extremos. Padding lateral y
+     gap reducidos para que los 5 quepan en una fila hasta ~360px de ancho. Crece desde el centro. */
   .expanded-menu {
-    left: 50%;
-    right: auto;
-    width: calc(100% - 40px);
-    max-width: 500px;
-    transform: translateX(-50%) scale(0);
+    left: 10px;
+    right: 10px;
+    width: auto;
+    max-width: none;
+    padding: 15px 8px;
+    transform-origin: bottom center;
   }
-  .expanded-menu.active { transform: translateX(-50%) scale(1); }
+  .navbar { justify-content: space-between; gap: 0; }
 }
 
 /* ---- Tipografía de las páginas de contenido (próximamente, buscar) ---- */
