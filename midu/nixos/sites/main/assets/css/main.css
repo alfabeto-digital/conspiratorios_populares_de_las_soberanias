@@ -229,7 +229,9 @@ body {
   align-items: center;
   gap: 12px;
   height: 56px;
-  padding: 0 20px;   /* el espacio izquierdo lo daba antes un slot de ícono de 60px */
+  /* padding-left 9px + slot de ícono 1.6em (≈42px) => el centro del ícono cae en x≈60, justo sobre
+     el engranaje (left:30 + 30), para que los íconos queden alineados en columna con la rueda. */
+  padding: 0 18px 0 9px;
   box-sizing: border-box;
   background: var(--btn-bg);
   border: 1px solid var(--glass-edge);
@@ -242,12 +244,13 @@ body {
   white-space: nowrap;
   transition: transform 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 }
-/* Ícono de ancho automático (sin slot fijo), para que el centrado automático del glifo (translateX
-   en menu.js) funcione igual que en los demás botones. */
+/* Ícono con slot fijo (centrado), para separarlo de la etiqueta sin solaparse con cualquier glifo.
+   Estas píldoras se EXCLUYEN del auto-centrado por translateX de menu.js (ese translateX es para los
+   botones circulares; en una fila con etiqueta correría el glifo sobre el texto). */
 .settings-item .icon {
   font-family: var(--font-ui);
   font-size: 26px;
-  width: 1.6em;   /* slot fijo: separa el ícono de la etiqueta sin solaparse, con cualquier glifo */
+  width: 1.6em;
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;

@@ -287,7 +287,9 @@ html.opendyslexic .content blockquote {
    el texto para que lea como ícono. */
 .a11y-font-toggle .a11y-icon {
   font-size: 1.1rem; line-height: 1; flex-shrink: 0;
-  width: 1.5em; display: inline-flex; justify-content: center;  /* slot fijo: no se monta sobre el texto */
+  /* slot fijo (evita que el texto se monte) PERO con el glifo a la izquierda, no centrado, para que
+     quede alineado con el ícono del selector de tema ("Oscuro"), no corrido hacia la derecha. */
+  width: 1.4em; display: inline-flex; justify-content: flex-start;
 }
 .a11y-font-toggle:hover {
   color: var(--gfg);
