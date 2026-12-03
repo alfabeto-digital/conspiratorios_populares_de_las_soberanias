@@ -34,12 +34,32 @@
     return null;
   }
 
+  // Ink-centra el glifo dentro de su caja: los glifos de Nerd Font tienen bearings asimétricos, así
+  // que medimos su tinta real (Canvas) y compensamos con translateX; si no, se ve descentrado.
+  function centerGlyph(el) {
+    if (!el || !el.textContent) return;
+    try {
+      var cs = getComputedStyle(el);
+      var ctx = (centerGlyph._c = centerGlyph._c || document.createElement("canvas").getContext("2d"));
+      ctx.font = cs.fontWeight + " " + cs.fontSize + " " + cs.fontFamily;
+      var m = ctx.measureText(el.textContent.trim());
+      if (m.actualBoundingBoxLeft == null) return;
+      el.style.transform = "translateX(" + (m.width / 2 - (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2).toFixed(2) + "px)";
+    } catch (e) {}
+  }
+
   function init() {
     document.querySelectorAll(".hextra-theme-toggle").forEach(function (toggle) {
       var box = stickyBox(toggle);
       if (!box || box.querySelector(".a11y-font-toggle")) return;
       box.appendChild(makeButton());
     });
+    // Centrar el glifo del botón tras cargar las fuentes (si no, measureText usa la de respaldo).
+    var doCenter = function () {
+      document.querySelectorAll(".a11y-font-toggle .a11y-icon").forEach(centerGlyph);
+    };
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(doCenter);
+    else setTimeout(doCenter, 300);
   }
 
   if (document.readyState === "loading") {

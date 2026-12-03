@@ -46,17 +46,30 @@ document.addEventListener("DOMContentLoaded", function () {
   // ---- Preferencias de visualización (controles del menú de ajustes) ----
   var themeBtn = document.querySelector("[data-theme-toggle]");
   var a11yBtn = document.querySelector("[data-a11y-toggle]");
+  var mql = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
 
-  function syncTheme() {
-    var dark = root.classList.contains("dark");
+  // Tema con 3 estados: "light" | "dark" | "system". El botón cicla claro -> oscuro -> sistema.
+  // "system" sigue la preferencia del SO (y reacciona a sus cambios). Glifos: sol / luna / contraste.
+  var THEME = {
+    light:  { glyph: 0xf522, label: "Claro" },
+    dark:   { glyph: 0xf186, label: "Oscuro" },
+    system: { glyph: 0xf042, label: "Sistema" }
+  };
+  var themeState;
+  try { themeState = localStorage.getItem("theme"); } catch (e) {}
+  if (themeState !== "light" && themeState !== "dark" && themeState !== "system") themeState = "system";
+
+  function applyTheme() {
+    var dark = themeState === "dark" || (themeState === "system" && mql && mql.matches);
+    root.classList.toggle("dark", dark);
     if (meta) meta.setAttribute("content", dark ? "#282828" : "#f9f5d7");
     if (themeBtn) {
       var ic = themeBtn.querySelector(".icon");
       var lb = themeBtn.querySelector(".settings-label");
-      if (ic) ic.innerHTML = dark ? String.fromCharCode(0xf186) : String.fromCharCode(0xf522); // luna (oscuro) / sol (claro)
-      if (lb) lb.textContent = dark ? "Oscuro" : "Claro";
-      if (ic) centerGlyph(ic); // cambió el glifo (sol/luna): re-centrar la tinta en el slot
-      themeBtn.setAttribute("aria-label", dark ? "cambiar a modo claro" : "cambiar a modo oscuro");
+      var t = THEME[themeState];
+      if (ic) { ic.innerHTML = String.fromCharCode(t.glyph); centerGlyph(ic); } // re-centrar el nuevo glifo
+      if (lb) lb.textContent = t.label;
+      themeBtn.setAttribute("aria-label", "cambiar tema (actual: " + t.label + ")");
     }
   }
   function syncA11y() {
@@ -64,15 +77,21 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   if (themeBtn) themeBtn.addEventListener("click", function () {
-    var dark = root.classList.toggle("dark");
-    try { localStorage.setItem("theme", dark ? "dark" : "light"); } catch (e) {}
-    syncTheme();
+    themeState = themeState === "light" ? "dark" : themeState === "dark" ? "system" : "light";
+    try { localStorage.setItem("theme", themeState); } catch (e) {}
+    applyTheme();
   });
   if (a11yBtn) a11yBtn.addEventListener("click", function () {
     var on = root.classList.toggle("opendyslexic");
     try { localStorage.setItem("a11yFont", on ? "1" : "0"); } catch (e) {}
     syncA11y();
   });
+  // En modo "sistema", reaccionar a los cambios de tema del SO.
+  if (mql) {
+    var onMql = function () { if (themeState === "system") applyTheme(); };
+    if (mql.addEventListener) mql.addEventListener("change", onMql);
+    else if (mql.addListener) mql.addListener(onMql);
+  }
 
   // ---- Centrado automático del glifo dentro de su botón ----
   // Los glifos de Nerd Font tienen bearings asimétricos: su "tinta" no queda centrada en su caja de
@@ -110,7 +129,7 @@ document.addEventListener("DOMContentLoaded", function () {
     setTimeout(centerAllGlyphs, 300);
   }
 
-  syncTheme();
+  applyTheme();
   syncA11y();
   render();
 });

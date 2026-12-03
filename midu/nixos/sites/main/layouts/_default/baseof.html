@@ -14,8 +14,9 @@
       (function () {
         var d = document.documentElement;
         try {
-          var t = localStorage.getItem('theme');
-          var dark = t === 'dark' || (!t && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+          var t = localStorage.getItem('theme');  // 'light' | 'dark' | 'system' | null
+          var sys = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches;
+          var dark = t === 'dark' || ((t === 'system' || !t) && sys);
           if (dark) d.classList.add('dark');
           if (localStorage.getItem('a11yFont') === '1') d.classList.add('opendyslexic');
           var m = document.querySelector('meta[name="theme-color"]');

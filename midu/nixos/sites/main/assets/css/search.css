@@ -121,29 +121,29 @@
   .hextra-search-dialog { top: 1rem; max-height: calc(100vh - 2rem); }
 }
 
-/* ---- Modo oscuro ---- (grises neutros oscuros, coherentes con el buscador claro y con Hextra dark;
+/* ---- Modo oscuro ---- (grises NEUTROS, sin tinte azul: la caja es negra como en Hextra dark;
    el acento peach de coincidencias y selección se mantiene). La clase .dark la pone el menú de ajustes. */
 html[class~="dark"] .hextra-search-dialog {
-  background: #1f2937;            /* gray-800 */
-  border-color: #374151;         /* gray-700 */
-  color: #f3f4f6;                /* gray-100 */
+  background: #1a1a1a;            /* negro neutro (antes gray-800 azulado) */
+  border-color: #333333;         /* neutral-700 */
+  color: #f5f5f5;                /* neutral-100 */
 }
 html[class~="dark"] .hextra-search-dialog::backdrop { background: rgb(0 0 0 / 0.5); }
-html[class~="dark"] .hextra-search-input-wrapper { border-bottom-color: #374151; }
-html[class~="dark"] .hextra-search-input { color: #f3f4f6; }
+html[class~="dark"] .hextra-search-input-wrapper { border-bottom-color: #333333; }
+html[class~="dark"] .hextra-search-input { color: #f5f5f5; }
 html[class~="dark"] .hextra-search-input::placeholder,
 html[class~="dark"] .hextra-search-input-icon,
 html[class~="dark"] .hextra-search-crumb,
 html[class~="dark"] .hextra-search-crumb-separator,
-html[class~="dark"] .hextra-search-empty { color: #9ca3af; }  /* gray-400/500 */
+html[class~="dark"] .hextra-search-empty { color: #a3a3a3; }  /* neutral-400 */
 html[class~="dark"] .hextra-search-input-kbd {
-  background: #111827; border-color: #374151; color: #9ca3af;
+  background: #0f0f0f; border-color: #333333; color: #a3a3a3;
 }
-html[class~="dark"] .hextra-search-input-kbd:hover { color: #f3f4f6; border-color: #4b5563; }
-html[class~="dark"] .hextra-search-results > li > a { color: #e5e7eb; }  /* gray-200 */
+html[class~="dark"] .hextra-search-input-kbd:hover { color: #f5f5f5; border-color: #525252; }
+html[class~="dark"] .hextra-search-results > li > a { color: #e5e5e5; }  /* neutral-200 */
 html[class~="dark"] .hextra-search-results > li > a[aria-selected="true"] {
-  background: color-mix(in srgb, #d65d0e 22%, #1f2937);
-  color: #f9fafb;
+  background: color-mix(in srgb, #d65d0e 22%, #1a1a1a);
+  color: #fafafa;
 }
-html[class~="dark"] .hextra-search-excerpt { color: #d1d5db; }  /* gray-300 */
-html[class~="dark"] .hextra-search-results > li.hextra-search-child::before { background: #374151; }
+html[class~="dark"] .hextra-search-excerpt { color: #d4d4d4; }  /* neutral-300 */
+html[class~="dark"] .hextra-search-results > li.hextra-search-child::before { background: #333333; }
