@@ -55,7 +55,6 @@ document.addEventListener("DOMContentLoaded", function () {
       var lb = themeBtn.querySelector(".settings-label");
       if (ic) ic.innerHTML = dark ? String.fromCharCode(0xf186) : String.fromCharCode(0xf522); // luna (oscuro) / sol (claro)
       if (lb) lb.textContent = dark ? "Oscuro" : "Claro";
-      if (ic) centerGlyph(ic); // el glifo cambió (sol/luna): recalcular el centrado
       themeBtn.setAttribute("aria-label", dark ? "cambiar a modo claro" : "cambiar a modo oscuro");
     }
   }
@@ -97,7 +96,9 @@ document.addEventListener("DOMContentLoaded", function () {
     } catch (e) {}
   }
   function centerAllGlyphs() {
-    var icons = document.querySelectorAll("#floating-menu .icon, #floating-settings .icon, .expanded-menu .icon");
+    // Solo los íconos circulares (disparadores y menú principal). Las píldoras de ajustes NO se
+    // auto-centran: llevan etiqueta al lado, y el translateX correría el glifo sobre el texto.
+    var icons = document.querySelectorAll("#floating-menu .icon, #floating-settings .icon, #expanded-menu .icon");
     for (var i = 0; i < icons.length; i++) centerGlyph(icons[i]);
   }
   // Medir tras cargar las fuentes (si no, measureText usa la fuente de respaldo y da mal el cálculo).

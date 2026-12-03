@@ -285,7 +285,10 @@ html.opendyslexic .content blockquote {
 }
 /* Ícono de "lectura accesible" (glifo Nerd Font f29a, el mismo que en el main): algo más grande que
    el texto para que lea como ícono. */
-.a11y-font-toggle .a11y-icon { font-size: 1.1rem; line-height: 1; flex-shrink: 0; }
+.a11y-font-toggle .a11y-icon {
+  font-size: 1.1rem; line-height: 1; flex-shrink: 0;
+  width: 1.5em; display: inline-flex; justify-content: center;  /* slot fijo: no se monta sobre el texto */
+}
 .a11y-font-toggle:hover {
   color: var(--gfg);
   background-color: color-mix(in srgb, var(--gfg) 10%, transparent);

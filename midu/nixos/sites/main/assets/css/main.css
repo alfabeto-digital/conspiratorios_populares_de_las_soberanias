@@ -219,7 +219,7 @@ body {
   padding: 0;
 }
 .expanded-settings .navbar {
-  flex-direction: column-reverse;   /* el 1º del DOM (tema) queda abajo, junto al engranaje */
+  flex-direction: column;   /* tema arriba, lectura accesible abajo (de arriba a abajo) */
   align-items: flex-start;
   gap: 12px;
 }
@@ -247,7 +247,11 @@ body {
 .settings-item .icon {
   font-family: var(--font-ui);
   font-size: 26px;
+  width: 1.6em;   /* slot fijo: separa el ícono de la etiqueta sin solaparse, con cualquier glifo */
   flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   color: inherit;   /* hereda del botón: --gfg, peach en hover/activo */
 }
 .settings-label { font-family: var(--font-ui); font-size: 0.92rem; }
@@ -287,7 +291,7 @@ body {
 .expanded-settings.active .settings-item {
   animation: settings-materialize 0.45s cubic-bezier(0.16, 1, 0.3, 1) backwards;
 }
-.expanded-settings.active .settings-item:nth-child(2) { animation-delay: 0.08s; }
+.expanded-settings.active .settings-item:nth-child(1) { animation-delay: 0.08s; }
 
 @keyframes menu-materialize {
   from { opacity: 0; filter: blur(12px); transform: scale(0.55); }
