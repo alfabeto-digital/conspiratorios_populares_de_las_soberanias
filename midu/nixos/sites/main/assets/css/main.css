@@ -247,7 +247,13 @@ body {
 .settings-label { font-family: var(--font-ui); font-size: 0.92rem; }
 .settings-item:hover { transform: scale(1.03); color: var(--g-peach); }
 .settings-item:active { transform: scale(0.97); }
-.settings-item[aria-pressed="true"] { color: var(--g-peach); }
+/* Estado activo (lectura accesible ON): distinto del hover —fondo y borde peach, no solo el color—
+   para que alternar se note aunque el cursor/toque siga encima del botón. */
+.settings-item[aria-pressed="true"] {
+  color: var(--g-peach);
+  border-color: var(--g-peach);
+  background: color-mix(in srgb, var(--g-peach) 15%, var(--btn-bg));
+}
 
 .navbar {
   display: flex;
