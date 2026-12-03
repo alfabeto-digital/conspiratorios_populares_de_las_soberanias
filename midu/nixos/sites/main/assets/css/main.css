@@ -159,17 +159,24 @@ body {
   background: var(--btn-bg);
   border: 1px solid var(--glass-edge);
   border-radius: 50%;
-  box-shadow: 8px 8px 15px var(--glass-shadow);
+  /* Mismo brillo de vidrio (reflejo --glass-hi) que los íconos del menú, para que sea consistente. */
+  box-shadow: 8px 8px 15px var(--glass-shadow), -8px -8px 15px var(--glass-hi);
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.2s ease;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
   pointer-events: auto;
   user-select: none;
 }
-.menu-button:hover { transform: scale(1.05); }
-.menu-button:active { transform: scale(0.95); }
+.menu-button:hover {
+  transform: scale(1.05);
+  box-shadow: 10px 10px 18px var(--glass-shadow), -10px -10px 18px var(--glass-hi);
+}
+.menu-button:active {
+  transform: scale(0.95);
+  box-shadow: inset 6px 6px 12px var(--glass-shadow), inset -6px -6px 12px var(--glass-hi);
+}
 .menu-button .icon { font-family: var(--font-ui); color: var(--g-peach); font-size: 32px; }
 
 /* Los menús NO se despliegan: sus botones EMERGEN (materializan). El contenedor solo controla

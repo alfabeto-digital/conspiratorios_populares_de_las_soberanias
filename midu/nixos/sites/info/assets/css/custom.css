@@ -133,6 +133,17 @@ html[class~="dark"] {
    que también le reescribe el degradado blanco de Hextra). Aquí lo extendemos a toda la columna. */
 .hextra-toc { color: var(--gmuted); background-color: var(--gcontrast); }
 
+/* Anclar el bloque inferior del TOC (divisor + "Subir al inicio") al fondo de la columna, igual que
+   el pie fijo de la barra lateral (tema + accesibilidad). Hextra deja ese bloque (hx:sticky bottom-0)
+   justo después de la lista; aquí hacemos que el contenedor de scroll llene el alto de la columna y
+   empujamos el bloque hacia abajo con margin-top:auto. Así queda abajo del todo, no pegado a la lista. */
+.hextra-toc > .hextra-scrollbar {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - var(--hextra-navbar-height) - env(safe-area-inset-bottom));
+}
+.hextra-toc > .hextra-scrollbar > :last-child { margin-top: auto; }
+
 /* Paneles laterales pegados a los extremos del viewport. Hextra envuelve las tres columnas
    (barra lateral + contenido + TOC) en .hextra-max-page-width (tope 80rem) centrado con mx-auto,
    lo que deja huecos a izquierda y derecha en pantallas anchas. Quitamos el tope para que la barra
@@ -272,6 +283,9 @@ html.opendyslexic .content blockquote {
   text-align: left;
   white-space: nowrap;
 }
+/* Ícono de "lectura accesible" (glifo Nerd Font f29a, el mismo que en el main): algo más grande que
+   el texto para que lea como ícono. */
+.a11y-font-toggle .a11y-icon { font-size: 1.1rem; line-height: 1; flex-shrink: 0; }
 .a11y-font-toggle:hover {
   color: var(--gfg);
   background-color: color-mix(in srgb, var(--gfg) 10%, transparent);

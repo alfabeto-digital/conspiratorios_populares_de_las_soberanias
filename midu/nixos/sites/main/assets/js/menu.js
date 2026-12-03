@@ -53,7 +53,7 @@ document.addEventListener("DOMContentLoaded", function () {
     if (themeBtn) {
       var ic = themeBtn.querySelector(".icon");
       var lb = themeBtn.querySelector(".settings-label");
-      if (ic) ic.innerHTML = dark ? "" : ""; // luna (oscuro) / sol (claro)
+      if (ic) ic.innerHTML = dark ? String.fromCharCode(0xf186) : String.fromCharCode(0xf522); // luna (oscuro) / sol (claro)
       if (lb) lb.textContent = dark ? "Oscuro" : "Claro";
       if (ic) centerGlyph(ic); // el glifo cambió (sol/luna): recalcular el centrado
       themeBtn.setAttribute("aria-label", dark ? "cambiar a modo claro" : "cambiar a modo oscuro");
