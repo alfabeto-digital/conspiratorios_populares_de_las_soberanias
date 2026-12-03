@@ -137,9 +137,12 @@ html[class~="dark"] {
    (barra lateral + contenido + TOC) en .hextra-max-page-width (tope 80rem) centrado con mx-auto,
    lo que deja huecos a izquierda y derecha en pantallas anchas. Quitamos el tope para que la barra
    lateral toque el borde izquierdo y el TOC el derecho; el contenido sigue centrado y acotado por
-   .hextra-max-content-width (72rem). El navbar y el pie usan sus propias clases de ancho y no
-   cambian. */
-.hextra-max-page-width { max-width: none; }
+   .hextra-max-content-width (72rem).
+   El navbar usa su propia clase de ancho (.hextra-max-navbar-width): también la soltamos para que
+   el título ("Base de conocimientos") quede a la izquierda, alineado con la barra lateral, y el
+   buscador + "alfabeto.digital" a la derecha, alineados con el TOC. El pie conserva su ancho. */
+.hextra-max-page-width   { max-width: none; }
+.hextra-max-navbar-width { max-width: none; }
 
 /* "Con tecnología de Hextra" centrado también en desktop (Hextra lo alinea a la izquierda
    con hx:md:justify-start en la fila y hx:sm:items-start en la columna). Se apunta por la
