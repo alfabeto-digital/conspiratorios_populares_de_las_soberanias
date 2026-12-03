@@ -127,7 +127,19 @@ html[class~="dark"] {
   .hextra-sidebar-container { width: max-content; min-width: 16rem; max-width: 19.5rem; }
 }
 .hextra-footer { background-color: var(--gbg); color: var(--gmuted); }
-.hextra-toc    { color: var(--gmuted); }
+
+/* TOC "En esta página": mismo fondo de contraste que la barra lateral izquierda y que su propio
+   pie "Subir al inicio" (ese pie ya lo hereda de la regla .hx:sticky.hx:bottom-0 de más abajo,
+   que también le reescribe el degradado blanco de Hextra). Aquí lo extendemos a toda la columna. */
+.hextra-toc { color: var(--gmuted); background-color: var(--gcontrast); }
+
+/* Paneles laterales pegados a los extremos del viewport. Hextra envuelve las tres columnas
+   (barra lateral + contenido + TOC) en .hextra-max-page-width (tope 80rem) centrado con mx-auto,
+   lo que deja huecos a izquierda y derecha en pantallas anchas. Quitamos el tope para que la barra
+   lateral toque el borde izquierdo y el TOC el derecho; el contenido sigue centrado y acotado por
+   .hextra-max-content-width (72rem). El navbar y el pie usan sus propias clases de ancho y no
+   cambian. */
+.hextra-max-page-width { max-width: none; }
 
 /* "Con tecnología de Hextra" centrado también en desktop (Hextra lo alinea a la izquierda
    con hx:md:justify-start en la fila y hx:sm:items-start en la columna). Se apunta por la
