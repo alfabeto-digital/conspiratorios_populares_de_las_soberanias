@@ -4,8 +4,11 @@
 // window.hextraSearch, que consume el controlador de UI (search.js). Resultados idénticos a
 // los de info: fragmentos agrupados por página con breadcrumb.
 (function () {
-  // URL del índice del KB a partir del propio origen: https://<dominio> -> https://info.<dominio>
-  const searchDataURL = location.origin.replace(/^(https?:\/\/)/, "$1info.") + "/search-data.json";
+  // Origen de la base de conocimientos a partir del propio: https://<dominio> -> https://info.<dominio>.
+  // El índice y los enlaces de resultado viven ahí (otro subdominio), así que las URLs de resultado
+  // se hacen ABSOLUTAS a info (si no, apuntarían al dominio del landing).
+  const INFO = location.origin.replace(/^(https?:\/\/)/, "$1info.");
+  const searchDataURL = INFO + "/search-data.json";
 
   let pageIndex;
   let sectionIndex;
@@ -71,7 +74,7 @@
           const separator = heading.indexOf('#');
           const hash = separator === -1 ? heading : heading.slice(0, separator);
           const text = separator === -1 ? '' : heading.slice(separator + 1);
-          const url = hash ? `${route}#${hash}` : route;
+          const url = INFO + (hash ? `${route}#${hash}` : route);
           const title = text || data[route].title;
 
           const content = data[route].data[heading] || '';

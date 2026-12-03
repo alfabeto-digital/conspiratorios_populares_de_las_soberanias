@@ -7,6 +7,7 @@
     {{/* Tokens compartidos del dominio (fuentes + paleta gruvbox) desde el tema base. */}}
     {{ partial "alfabeto-head.html" . }}
     {{ with resources.Get "css/main.css" }}{{ $c := . | minify | fingerprint }}<link rel="stylesheet" href="{{ $c.RelPermalink }}" integrity="{{ $c.Data.Integrity }}">{{ end }}
+    {{ with resources.Get "css/search.css" }}{{ $c := . | minify | fingerprint }}<link rel="stylesheet" href="{{ $c.RelPermalink }}" integrity="{{ $c.Data.Integrity }}">{{ end }}
   </head>
   <body{{ with .Params.body_class }} class="{{ . }}"{{ end }}>
     {{ partial "header.html" . }}
@@ -19,9 +20,10 @@
     {{ partial "search-dialog.html" . }}
 
     {{ with resources.Get "js/menu.js" }}{{ $j := . | minify | fingerprint }}<script src="{{ $j.RelPermalink }}" defer></script>{{ end }}
-    {{/* Buscador: librería FlexSearch (vendorizada por website/main.nix) + data-plane + UI. */}}
+    {{/* Buscador: FlexSearch (vendorizado por website/main.nix) + data-plane (search-data.js) +
+         UI portada de Hextra (search-dialog.js). */}}
     {{ with resources.Get "js/flexsearch.bundle.min.js" }}<script src="{{ .RelPermalink }}" defer></script>{{ end }}
     {{ with resources.Get "js/search-data.js" }}{{ $j := . | minify | fingerprint }}<script src="{{ $j.RelPermalink }}" defer></script>{{ end }}
-    {{ with resources.Get "js/search.js" }}{{ $j := . | minify | fingerprint }}<script src="{{ $j.RelPermalink }}" defer></script>{{ end }}
+    {{ with resources.Get "js/search-dialog.js" }}{{ $j := . | minify | fingerprint }}<script src="{{ $j.RelPermalink }}" defer></script>{{ end }}
   </body>
 </html>
