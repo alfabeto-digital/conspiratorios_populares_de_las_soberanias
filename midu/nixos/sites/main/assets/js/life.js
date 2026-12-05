@@ -38,7 +38,6 @@
   var STEP_MS = 90;                             // cadencia del paso de Conway
   var SPEED = 70;                               // px/s a los que avanza la cabeza de la serpiente
   var REST_MS = 6000, REST_JITTER = 4000;       // tiempo quieta entre movimientos (mucho)
-  var SETTLE_MS = 700;                          // reforma legible al llegar
   var EMERGE_MS = 520, STAGGER = 110;           // emergencia por letra (como menu-materialize) y su escalonado
   var WORD_STAGGER = 700;                       // separación entre palabras al emerger por primera vez
   var PAINT_P = 0.5;                            // probabilidad de "pintar" una célula bajo una ficha por paso
@@ -182,41 +181,26 @@
   }
   function restUntil(t) { return t + REST_MS + Math.random() * REST_JITTER; }
 
-  // Posición de reposo (recta, legible) dentro del carril: borde izquierdo + centro vertical.
-  function pickRest(w) {
-    var lr = laneRange(w), mg = w.tile * 0.6, x1 = Math.max(mg, W - w.width - mg);
-    return { x: mg + Math.random() * Math.max(0, x1 - mg),
-             y: lr.min >= lr.max ? lr.center : lr.min + Math.random() * (lr.max - lr.min) };
-  }
-
-  // Programa un traslado: la serpiente (cabeza = letra 0) recorre una ruta ortogonal (un giro de 90)
-  // dentro del carril, con el cuerpo actual al inicio para que no salte; al llegar reforma legible.
+  // Programa un traslado: la serpiente (cabeza = letra 0) recorre una ruta ortogonal con giros de 90
+  // dentro del carril y entra a su fila por un tramo FINAL horizontal de derecha a izquierda, de modo que
+  // al detenerse queda recta y en orden (sin ningún movimiento extra de reforma). Parte del cuerpo actual
+  // (w.pos) para no saltar.
   function startGlide(w, t) {
-    var toAnchor = pickRest(w);
-    var head0 = { x: w.anchor.x + w.tile / 2, y: w.anchor.y };        // letra 0 actual
-    var end = { x: toAnchor.x + w.tile / 2, y: toAnchor.y };          // destino de la cabeza
-    var route = Math.random() < 0.5
-      ? [head0, { x: end.x, y: head0.y }, { x: end.x, y: end.y }]     // horizontal, luego vertical
-      : [head0, { x: head0.x, y: end.y }, { x: end.x, y: end.y }];    // vertical, luego horizontal
-    var body = [], i;
-    for (i = 0; i < w.slots; i++) body.push({ x: w.anchor.x + w.tile / 2 + i * w.pitch, y: w.anchor.y });
-    var rev = []; for (i = w.slots - 1; i >= 0; i--) rev.push(body[i]);   // cola -> cabeza (rev last = head0)
+    var lr = laneRange(w), mg = w.tile * 0.6, i;
+    var arc = (w.slots - 1) * w.pitch, pad = w.pitch * 0.5;
+    var Ry = lr.min >= lr.max ? lr.center : lr.min + Math.random() * (lr.max - lr.min);
+    var Lmax = Math.max(mg, W - mg - w.tile / 2 - arc - pad);
+    var Lx = mg + Math.random() * Math.max(0, Lmax - mg);
+    var endX = Lx + w.tile / 2;                  // reposo de la letra 0 (cabeza), a la izquierda
+    var Xr = endX + arc + pad;                   // inicio (derecha) del tramo final horizontal
+    var head0 = { x: w.pos[0].x, y: w.pos[0].y };
+    var route = [head0, { x: Xr, y: head0.y }, { x: Xr, y: Ry }, { x: endX, y: Ry }];
+    var rev = []; for (i = w.slots - 1; i >= 0; i--) rev.push({ x: w.pos[i].x, y: w.pos[i].y });  // cola -> cabeza
     var path = rev.concat(route.slice(1));
     w.path = path; w.cum = cumLen(path); w.len = w.cum[w.cum.length - 1];
     w.headStart = w.cum[rev.length - 1]; w.headS = w.headStart;
     w.dur = Math.max(600, ((w.len - w.headStart) / SPEED) * 1000);
-    w.toAnchor = toAnchor; w.state = "glide"; w.t0 = t;
-  }
-
-  // Al terminar la ruta, guardar las posiciones serpenteadas y las rectas destino para interpolar.
-  function beginSettle(w, t) {
-    w.from = []; w.to = [];
-    for (var i = 0; i < w.slots; i++) {
-      var sp = sampleAt(w.path, w.cum, w.len - i * w.pitch);
-      w.from.push({ x: sp.x, y: sp.y });
-      w.to.push({ x: w.toAnchor.x + w.tile / 2 + i * w.pitch, y: w.toAnchor.y });
-    }
-    w.state = "settle"; w.t0 = t;
+    w.state = "glide"; w.t0 = t;
   }
 
   // ---------- Fichas / palabras ----------
@@ -245,6 +229,7 @@
       w.els = w.chars.map(function (ch) { return makeLetter(ch, w); });
       var lr = laneRange(w), mg = w.tile * 0.6, x1 = Math.max(mg, W - w.width - mg);
       w.anchor = { x: mg + Math.random() * Math.max(0, x1 - mg), y: lr.center };
+      w.pos = w.chars.map(function (ch, i) { return { x: w.anchor.x + w.tile / 2 + i * w.pitch, y: w.anchor.y }; });
       if (reduceMotion) { w.state = "rest"; w.restUntil = Infinity; }
       else { w.state = "materialize"; w.t0 = performance.now() + k * WORD_STAGGER; }
       return w;
@@ -259,32 +244,27 @@
   }
 
   function placeWord(w, t) {
-    var i, el, cx, cy, sp;
-    if (w.state === "glide") {                              // serpiente: letras siguen la ruta
+    var i, el, cx, cy, sp, pp;
+    if (w.state === "glide") {                              // serpiente: las letras siguen la ruta
       for (i = 0; i < w.slots; i++) {
         el = w.els[i]; var s = w.headS - i * w.pitch;
         if (s < 0) { el.style.display = "none"; continue; }
-        sp = sampleAt(w.path, w.cum, s);
+        sp = sampleAt(w.path, w.cum, s); w.pos[i] = { x: sp.x, y: sp.y };
         setTile(el, sp.x, sp.y, w.tile, 1, 1, 0); rects.push(sp.x, sp.y, w.tile * 0.6);
       }
-    } else if (w.state === "settle") {                      // reforma legible (interpola a la recta)
-      var p = easeInOut(Math.min(1, (t - w.t0) / SETTLE_MS));
+    } else if (w.state === "rest") {                        // quieta: mantiene su forma actual (w.pos)
       for (i = 0; i < w.slots; i++) {
-        el = w.els[i]; var f = w.from[i], g = w.to[i];
-        cx = f.x + (g.x - f.x) * p; cy = f.y + (g.y - f.y) * p;
-        setTile(el, cx, cy, w.tile, 1, 1, 0); rects.push(cx, cy, w.tile * 0.6);
+        el = w.els[i]; pp = w.pos[i];
+        setTile(el, pp.x, pp.y, w.tile, 1, 1, 0); rects.push(pp.x, pp.y, w.tile * 0.6);
       }
-    } else {                                                // materialize o rest (fila recta)
+    } else {                                                // materialize: fila recta que emerge en sitio
       for (i = 0; i < w.slots; i++) {
         el = w.els[i]; cx = w.anchor.x + w.tile / 2 + i * w.pitch; cy = w.anchor.y;
-        var sc = 1, op = 1, bl = 0;
-        if (w.state === "materialize") {
-          var es = t - (w.t0 + i * STAGGER);
-          if (es <= 0) { el.style.display = "none"; continue; }
-          var e = easeOutCubic(Math.min(1, es / EMERGE_MS));
-          sc = 0.55 + 0.45 * e; op = e; bl = 12 * (1 - e);
-        }
-        setTile(el, cx, cy, w.tile, sc, op, bl); rects.push(cx, cy, w.tile * 0.6);
+        w.pos[i] = { x: cx, y: cy };
+        var es = t - (w.t0 + i * STAGGER);
+        if (es <= 0) { el.style.display = "none"; continue; }
+        var e = easeOutCubic(Math.min(1, es / EMERGE_MS));
+        setTile(el, cx, cy, w.tile, 0.55 + 0.45 * e, e, 12 * (1 - e)); rects.push(cx, cy, w.tile * 0.6);
       }
     }
   }
@@ -297,9 +277,14 @@
     } else if (w.state === "glide") {
       var p = Math.min(1, (t - w.t0) / w.dur);
       w.headS = w.headStart + easeInOut(p) * (w.len - w.headStart);
-      if (p >= 1) { w.headS = w.len; beginSettle(w, t); }
-    } else if (w.state === "settle") {
-      if (t - w.t0 >= SETTLE_MS) { w.anchor = w.toAnchor; w.state = "rest"; w.restUntil = restUntil(t); }
+      if (p >= 1) {                                         // al llegar: congela la forma recta final, sin reforma
+        w.headS = w.len;
+        for (var i = 0; i < w.slots; i++) {
+          var sp = sampleAt(w.path, w.cum, w.len - i * w.pitch);
+          w.pos[i] = { x: sp.x, y: sp.y };
+        }
+        w.state = "rest"; w.restUntil = restUntil(t);
+      }
     }
     placeWord(w, t);
   }
