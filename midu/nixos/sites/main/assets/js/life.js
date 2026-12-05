@@ -1,7 +1,7 @@
-// Animación de la portada: juego de la vida de Conway, artístico (no una simulación fiel).
-// Arco dirigido: caos diverso -> (muere lo que no es el nombre) -> "alfabeto.digital" en peach ->
-// Conway natural (la vida rediversifica en colores) -> al decaer, resiembra (ciclo eterno).
-// Solo corre si existe #life-canvas. Respeta prefers-reduced-motion (muestra el nombre estático).
+// Portada: juego de la vida de Conway corriendo de forma CONTINUA (sin actos) como fondo vivo.
+// Caldo colorido con reglas B3/S23 toroidales + herencia de color al nacer; se inyectan "blobs"
+// aleatorios para que nunca muera. Encima, mensajes que se elevan con glassmorphism (CSS).
+// Solo corre si existe #life-canvas. Respeta prefers-reduced-motion (un fotograma estático).
 (function () {
   var canvas = document.getElementById("life-canvas");
   if (!canvas) return;
@@ -9,41 +9,22 @@
   var ctx = canvas.getContext("2d", { alpha: false });
   if (!ctx) return;
 
-  // Paleta de acentos gruvbox para el caos y la vida; el nombre es peach; fondo tipo "pantalla".
+  // Paleta de acentos gruvbox (caos diverso) y fondo tipo "pantalla" oscura.
   var PALETTE = ["#d79921", "#66981a", "#458588", "#cc311d", "#cc241d", "#b16286", "#1a8598",
                  "#af3a03", "#98971a", "#1a984c", "#b16276", "#926faf", "#d65d0e"];
-  var PEACH = "#d65d0e";
   var BG = "#1d2021";
-  var NAME = "alfabeto.digital";
-
-  // Fuente de mapa de bits 5x7 (solo las minúsculas que usa el nombre). 1 = píxel encendido.
-  var GW = 5, GH = 7;
-  var FONT = {
-    "a": [0x00, 0x00, 0x0E, 0x01, 0x0F, 0x11, 0x0F],
-    "b": [0x10, 0x10, 0x1E, 0x11, 0x11, 0x11, 0x1E],
-    "d": [0x01, 0x01, 0x0F, 0x11, 0x11, 0x11, 0x0F],
-    "e": [0x00, 0x00, 0x0E, 0x11, 0x1F, 0x10, 0x0E],
-    "f": [0x06, 0x08, 0x08, 0x1C, 0x08, 0x08, 0x08],
-    "g": [0x00, 0x00, 0x0F, 0x11, 0x0F, 0x01, 0x0E],
-    "i": [0x04, 0x00, 0x0C, 0x04, 0x04, 0x04, 0x0E],
-    "l": [0x0C, 0x04, 0x04, 0x04, 0x04, 0x04, 0x0E],
-    "o": [0x00, 0x00, 0x0E, 0x11, 0x11, 0x11, 0x0E],
-    "t": [0x08, 0x08, 0x1E, 0x08, 0x08, 0x08, 0x06],
-    ".": [0x00, 0x00, 0x00, 0x00, 0x00, 0x0C, 0x0C]
-  };
 
   var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2));
   var CELL = 8; // px CSS objetivo por celda
 
   var cols, rows, N, cellW, cellH;
-  var cur, next, col, colNext, target;
+  var cur, next, col, colNext;
   var cand = new Uint8Array(8);
-
-  var ST = { CHAOS: 0, CONVERGE: 1, NAME: 2, LIVE: 3 };
-  var state, stateStart, lastStep, prevPop, staticCount;
+  var stepCount = 0, lastStep = 0;
 
   function idx(c, r) { return r * cols + c; }
+  function randColor() { return 1 + ((Math.random() * PALETTE.length) | 0); }
 
   function resize() {
     var w = Math.max(1, host.clientWidth), h = Math.max(1, host.clientHeight);
@@ -52,45 +33,34 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     var nc = Math.max(8, Math.floor(w / CELL)), nr = Math.max(8, Math.floor(h / CELL));
     cellW = w / nc; cellH = h / nr;
-    if (cur && nc === cols && nr === rows) {        // misma grilla: solo re-pintar al nuevo tamaño
-      if (reduceMotion) drawStaticName(); else draw();
-      return;
-    }
+    if (cur && nc === cols && nr === rows) { draw(); return; } // misma grilla: solo re-pintar
     cols = nc; rows = nr; N = cols * rows;
     cur = new Uint8Array(N); next = new Uint8Array(N);
     col = new Uint8Array(N); colNext = new Uint8Array(N);
-    target = new Uint8Array(N);
-    buildTarget();
-    if (reduceMotion) drawStaticName(); else startChaos();
+    seed();
+    draw();
   }
 
-  // Rasteriza el nombre a `target` (1 = celda del nombre), escalado para caber centrado.
-  function buildTarget() {
-    target.fill(0);
-    var chars = NAME.split("");
-    var fpW = chars.length * GW + (chars.length - 1), fpH = GH;
-    var sc = Math.max(1, Math.min(Math.floor((cols * 0.92) / fpW), Math.floor((rows * 0.6) / fpH)));
-    var ox = Math.floor((cols - fpW * sc) / 2), oy = Math.floor((rows - fpH * sc) / 2);
-    var x = ox;
-    for (var i = 0; i < chars.length; i++) {
-      var g = FONT[chars[i]];
-      if (g) {
-        for (var gy = 0; gy < GH; gy++) {
-          for (var gx = 0; gx < GW; gx++) {
-            if (g[gy] & (1 << (GW - 1 - gx))) {
-              for (var sy = 0; sy < sc; sy++) for (var sx = 0; sx < sc; sx++) {
-                var cc = x + gx * sc + sx, rr = oy + gy * sc + sy;
-                if (cc >= 0 && cc < cols && rr >= 0 && rr < rows) target[idx(cc, rr)] = 1;
-              }
-            }
-          }
-        }
-      }
-      x += (GW + 1) * sc;
+  function seed() {
+    for (var i = 0; i < N; i++) {
+      if (Math.random() < 0.32) { cur[i] = 1; col[i] = randColor(); } else { cur[i] = 0; col[i] = 0; }
     }
   }
 
-  // Un paso de Conway (B3/S23) con vecindad toroidal; al nacer hereda el color de una vecina viva.
+  // Inyecta `blobs` manchas 3x3 aleatorias (con color propio) para sostener la actividad.
+  function inject(blobs) {
+    for (var b = 0; b < blobs; b++) {
+      var bc = (Math.random() * cols) | 0, br = (Math.random() * rows) | 0, color = randColor();
+      for (var dy = -1; dy <= 1; dy++) for (var dx = -1; dx <= 1; dx++) {
+        if (Math.random() < 0.6) {
+          var i = idx((bc + dx + cols) % cols, (br + dy + rows) % rows);
+          cur[i] = 1; col[i] = color;
+        }
+      }
+    }
+  }
+
+  // Un paso de Conway (B3/S23), vecindad toroidal; al nacer hereda el color de una vecina viva.
   function step() {
     for (var r = 0; r < rows; r++) {
       var rU = (r - 1 + rows) % rows, rD = (r + 1) % rows;
@@ -105,7 +75,6 @@
           else { next[i] = 0; colNext[i] = 0; }
         } else if (n === 3) {
           next[i] = 1;
-          // hereda de una de las 3 vecinas vivas (look de regiones de color)
           var k = 0;
           if (cur[idx(cL, rU)]) cand[k++] = col[idx(cL, rU)];
           if (cur[idx(c, rU)]) cand[k++] = col[idx(c, rU)];
@@ -123,35 +92,6 @@
     t = col; col = colNext; colNext = t;
   }
 
-  function randColor() { return 1 + ((Math.random() * PALETTE.length) | 0); }
-
-  function startChaos() {
-    for (var i = 0; i < N; i++) {
-      if (Math.random() < 0.35) { cur[i] = 1; col[i] = randColor(); } else { cur[i] = 0; col[i] = 0; }
-    }
-    setState(ST.CHAOS);
-  }
-  function setState(s) { state = s; stateStart = performance.now(); lastStep = 0; }
-
-  function stepInterval() {
-    return state === ST.CHAOS ? 90 : state === ST.LIVE ? 110 : 1e9;
-  }
-
-  // Convergencia: barrido izquierda->derecha; mata lo que no es el nombre, enciende el nombre (peach).
-  function convergeTo(progress) {
-    var front = Math.floor(progress * cols);
-    for (var c = 0; c <= front && c < cols; c++) {
-      for (var r = 0; r < rows; r++) {
-        var i = idx(c, r);
-        if (target[i]) { cur[i] = 1; col[i] = 0; } // col 0 => peach (nombre)
-        else if (cur[i]) { cur[i] = 0; }
-      }
-    }
-  }
-
-  // Al soltar el nombre a Conway natural: florece en colores (cada célula toma un color diverso).
-  function diversify() { for (var i = 0; i < N; i++) if (cur[i]) col[i] = randColor(); }
-
   function draw() {
     ctx.fillStyle = BG;
     ctx.fillRect(0, 0, host.clientWidth, host.clientHeight);
@@ -160,47 +100,39 @@
       for (var c = 0; c < cols; c++) {
         var i = idx(c, r);
         if (!cur[i]) continue;
-        ctx.fillStyle = col[i] === 0 ? PEACH : PALETTE[(col[i] - 1) % PALETTE.length];
+        ctx.fillStyle = PALETTE[(col[i] - 1) % PALETTE.length];
         ctx.fillRect(c * cellW, r * cellH, cw, ch);
       }
     }
   }
 
-  function drawStaticName() {
-    ctx.fillStyle = BG; ctx.fillRect(0, 0, host.clientWidth, host.clientHeight);
-    ctx.fillStyle = PEACH;
-    var cw = Math.ceil(cellW), ch = Math.ceil(cellH);
-    for (var r = 0; r < rows; r++) for (var c = 0; c < cols; c++)
-      if (target[idx(c, r)]) ctx.fillRect(c * cellW, r * cellH, cw, ch);
-  }
-
   function frame(t) {
     requestAnimationFrame(frame);
     if (reduceMotion) return;
-    var el = t - stateStart;
-    if (state === ST.CHAOS) {
-      if (t - lastStep >= stepInterval()) { step(); lastStep = t; }
-      if (el > 5000) setState(ST.CONVERGE);
-    } else if (state === ST.CONVERGE) {
-      var p = Math.min(1, el / 2000);
-      convergeTo(p);
-      if (p >= 1) setState(ST.NAME);
-    } else if (state === ST.NAME) {
-      if (el > 2500) { diversify(); setState(ST.LIVE); prevPop = -1; staticCount = 0; }
-    } else if (state === ST.LIVE) {
-      if (t - lastStep >= stepInterval()) {
-        step(); lastStep = t;
+    if (t - lastStep >= 90) {
+      step(); lastStep = t; stepCount++;
+      if (stepCount % 10 === 0) {              // mantener viva la simulación
         var pop = 0; for (var i = 0; i < N; i++) pop += cur[i];
-        if (pop < N * 0.004) { startChaos(); }
-        else {
-          staticCount = pop === prevPop ? staticCount + 1 : 0;
-          prevPop = pop;
-          if (staticCount > 30) startChaos();
-        }
+        if (pop < N * 0.02) inject(26);
+        else if (pop < N * 0.16) inject(5);
       }
-      if (el > 20000) startChaos();
+      draw();
     }
-    draw();
+  }
+
+  // ---- Mensajes que se elevan (glassmorphism; la animación de subida es CSS) ----
+  var overlay = document.getElementById("life-messages");
+  if (overlay) {
+    var messages = ["alfabeto.digital"]; // editable: añadir más frases y se van ciclando
+    var mi = 0;
+    var m = document.createElement("div");
+    m.className = "life-message";
+    m.textContent = messages[0];
+    overlay.appendChild(m);
+    m.addEventListener("animationiteration", function () {
+      mi = (mi + 1) % messages.length;
+      m.textContent = messages[mi];
+    });
   }
 
   resize();

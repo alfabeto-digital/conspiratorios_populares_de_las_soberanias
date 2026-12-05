@@ -1,8 +1,9 @@
 {{ define "main" }}
-  {{/* Portada: animación del juego de la vida (life.js) que, del caos, converge al nombre
-       alfabeto.digital y luego sigue evolucionando (ciclo eterno). El canvas es decorativo;
-       el nombre "real" está en el <h1> del header. */}}
-  <section id="landing-animation" class="landing-animation" aria-label="animación: un juego de la vida que forma el nombre alfabeto.digital">
+  {{/* Portada: una simulación continua del juego de la vida (life.js) corre de fondo todo el
+       tiempo; encima aparecen mensajes que se elevan con efecto glassmorphism. Decorativo: el
+       nombre "real" está en el <h1> del header. */}}
+  <section id="landing-animation" class="landing-animation" aria-label="animación de fondo: un juego de la vida">
     <canvas id="life-canvas" aria-hidden="true"></canvas>
+    <div id="life-messages" aria-hidden="true"></div>
   </section>
 {{ end }}
