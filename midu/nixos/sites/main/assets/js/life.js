@@ -46,7 +46,7 @@
   var cur, next, col, colNext;
   var cand = new Uint8Array(8);
   var stepCount = 0, lastStep = 0;
-  var words = [], NW = 0;
+  var words = [];
   var rects = [], paintList = [];               // rects: [cx,cy,half,...] de fichas; paintList: celdas a pintar
 
   function idx(c, r) { return r * cols + c; }
@@ -174,33 +174,61 @@
     return { x: p0.x + (p1.x - p0.x) * f, y: p0.y + (p1.y - p0.y) * f };
   }
 
-  // Rango vertical seguro del carril de una palabra (no invade los carriles vecinos: no se cruzan).
-  function laneRange(w) {
-    var slice = H / NW, top = w.lane * slice, bot = top + slice;
-    return { min: top + w.tile / 2 + 4, max: bot - w.tile / 2 - 4, center: top + slice / 2 };
-  }
   function restUntil(t) { return t + REST_MS + Math.random() * REST_JITTER; }
 
-  // Programa un traslado: la serpiente (cabeza = letra 0) recorre una ruta ortogonal con giros de 90
-  // dentro del carril y entra a su fila por un tramo FINAL horizontal de derecha a izquierda, de modo que
-  // al detenerse queda recta y en orden (sin ningún movimiento extra de reforma). Parte del cuerpo actual
-  // (w.pos) para no saltar.
+  // Rectángulo de la palabra en reposo (fila recta) con el borde izquierdo en Lx y centro vertical cy.
+  function wordRect(w, Lx, cy) { return { x: Lx, y: cy - w.tile / 2, w: w.width, h: w.tile }; }
+  function rectOverlap(a, b, gap) {
+    return a.x < b.x + b.w + gap && a.x + a.w + gap > b.x && a.y < b.y + b.h + gap && a.y + a.h + gap > b.y;
+  }
+  function anyGliding() { for (var i = 0; i < words.length; i++) if (words[i].state === "glide") return true; return false; }
+  function collidesRect(rect, self, gap) {
+    for (var i = 0; i < words.length; i++) { var o = words[i]; if (o === self || !o.rect) continue; if (rectOverlap(rect, o.rect, gap)) return true; } return false;
+  }
+  // El camino (polilínea) no debe pasar por encima de otra palabra (muestreo a lo largo de los tramos).
+  function routeClear(route, w) {
+    var pad = w.tile / 2 + 6;
+    for (var s = 0; s < route.length - 1; s++) {
+      var a = route[s], b = route[s + 1], dx = b.x - a.x, dy = b.y - a.y;
+      var steps = Math.max(1, Math.ceil(Math.sqrt(dx * dx + dy * dy) / (w.tile * 0.5)));
+      for (var k = 0; k <= steps; k++) {
+        var px = a.x + dx * k / steps, py = a.y + dy * k / steps;
+        for (var j = 0; j < words.length; j++) {
+          var o = words[j]; if (o === w || !o.rect) continue;
+          if (px > o.rect.x - pad && px < o.rect.x + o.rect.w + pad && py > o.rect.y - pad && py < o.rect.y + o.rect.h + pad) return false;
+        }
+      }
+    }
+    return true;
+  }
+
+  // Programa un traslado: la serpiente (cabeza = letra 0) se mueve LIBRE por todo el canvas por una ruta
+  // ortogonal (giros de 90) y entra a su fila por un tramo FINAL horizontal de derecha a izquierda, así al
+  // detenerse queda recta y en orden. Busca un destino y un camino que NO se solapen con otras palabras
+  // (ni consigo misma: elige otra fila), como en snake. Devuelve true si encontró hueco.
   function startGlide(w, t) {
-    var lr = laneRange(w), mg = w.tile * 0.6, i;
-    var arc = (w.slots - 1) * w.pitch, pad = w.pitch * 0.5;
-    var Ry = lr.min >= lr.max ? lr.center : lr.min + Math.random() * (lr.max - lr.min);
-    var Lmax = Math.max(mg, W - mg - w.tile / 2 - arc - pad);
-    var Lx = mg + Math.random() * Math.max(0, Lmax - mg);
-    var endX = Lx + w.tile / 2;                  // reposo de la letra 0 (cabeza), a la izquierda
-    var Xr = endX + arc + pad;                   // inicio (derecha) del tramo final horizontal
+    var mg = w.tile * 0.6, arc = (w.slots - 1) * w.pitch, pad = w.pitch * 0.5, i, a;
     var head0 = { x: w.pos[0].x, y: w.pos[0].y };
-    var route = [head0, { x: Xr, y: head0.y }, { x: Xr, y: Ry }, { x: endX, y: Ry }];
-    var rev = []; for (i = w.slots - 1; i >= 0; i--) rev.push({ x: w.pos[i].x, y: w.pos[i].y });  // cola -> cabeza
-    var path = rev.concat(route.slice(1));
-    w.path = path; w.cum = cumLen(path); w.len = w.cum[w.cum.length - 1];
-    w.headStart = w.cum[rev.length - 1]; w.headS = w.headStart;
-    w.dur = Math.max(600, ((w.len - w.headStart) / SPEED) * 1000);
-    w.state = "glide"; w.t0 = t;
+    var yMin = mg + w.tile / 2, yMax = H - mg - w.tile / 2;
+    var Lmax = Math.max(mg, W - mg - w.tile / 2 - arc - pad);
+    for (a = 0; a < 24; a++) {
+      var Ry = yMin + Math.random() * Math.max(0, yMax - yMin);
+      if (Math.abs(Ry - head0.y) < w.tile + 6) continue;          // otra fila: no se cruza consigo misma
+      var Lx = mg + Math.random() * Math.max(0, Lmax - mg);
+      var endX = Lx + w.tile / 2, Xr = endX + arc + pad;
+      var restRect = wordRect(w, Lx, Ry);
+      if (collidesRect(restRect, w, 6)) continue;                 // reposo libre de otras palabras
+      var route = [head0, { x: Xr, y: head0.y }, { x: Xr, y: Ry }, { x: endX, y: Ry }];
+      if (!routeClear(route, w)) continue;                        // camino libre de otras palabras
+      var rev = []; for (i = w.slots - 1; i >= 0; i--) rev.push({ x: w.pos[i].x, y: w.pos[i].y });  // cola -> cabeza
+      var path = rev.concat(route.slice(1));
+      w.path = path; w.cum = cumLen(path); w.len = w.cum[w.cum.length - 1];
+      w.headStart = w.cum[rev.length - 1]; w.headS = w.headStart;
+      w.dur = Math.max(600, ((w.len - w.headStart) / SPEED) * 1000);
+      w.restRect = restRect; w.state = "glide"; w.t0 = t;
+      return true;
+    }
+    return false;
   }
 
   // ---------- Fichas / palabras ----------
@@ -219,20 +247,28 @@
 
   function initWords() {
     overlay.innerHTML = "";
-    NW = WORDS.length;
     var baseTile = Math.max(18, Math.min(40, Math.round(Math.min(W, H) * 0.058)));
-    words = WORDS.map(function (def, k) {
+    words = [];
+    WORDS.forEach(function (def, k) {
       var lv = LEVELS[def.level];
-      var w = { chars: def.text.split(""), level: def.level, lane: k,
+      var w = { chars: def.text.split(""), level: def.level,
                 tile: Math.round(baseTile * lv.mul), color: lv.color, font: lv.font };
       w.slots = w.chars.length; w.pitch = w.tile * 1.05; w.width = w.slots * w.pitch;
       w.els = w.chars.map(function (ch) { return makeLetter(ch, w); });
-      var lr = laneRange(w), mg = w.tile * 0.6, x1 = Math.max(mg, W - w.width - mg);
-      w.anchor = { x: mg + Math.random() * Math.max(0, x1 - mg), y: lr.center };
+      // Posición inicial LIBRE, sin solaparse con las ya colocadas.
+      var mg = w.tile * 0.6, yMin = mg + w.tile / 2, yMax = H - mg - w.tile / 2;
+      var Lmax = Math.max(mg, W - w.width - mg), best = null;
+      for (var a = 0; a < 40; a++) {
+        var Lx = mg + Math.random() * Math.max(0, Lmax - mg);
+        var Ry = yMin + Math.random() * Math.max(0, yMax - yMin);
+        var rect = wordRect(w, Lx, Ry); if (!best) best = { Lx: Lx, Ry: Ry, rect: rect };
+        if (!collidesRect(rect, w, 8)) { best = { Lx: Lx, Ry: Ry, rect: rect }; break; }
+      }
+      w.anchor = { x: best.Lx, y: best.Ry }; w.rect = best.rect;
       w.pos = w.chars.map(function (ch, i) { return { x: w.anchor.x + w.tile / 2 + i * w.pitch, y: w.anchor.y }; });
       if (reduceMotion) { w.state = "rest"; w.restUntil = Infinity; }
       else { w.state = "materialize"; w.t0 = performance.now() + k * WORD_STAGGER; }
-      return w;
+      words.push(w);
     });
   }
 
@@ -273,7 +309,10 @@
     if (w.state === "materialize") {
       if (t >= w.t0 + (w.slots - 1) * STAGGER + EMERGE_MS) { w.state = "rest"; w.restUntil = restUntil(t); }
     } else if (w.state === "rest") {
-      if (t >= w.restUntil) startGlide(w, t);
+      if (t >= w.restUntil) {
+        if (anyGliding()) { w.restUntil = t + 400; }           // una palabra se mueve a la vez
+        else if (!startGlide(w, t)) { w.restUntil = t + 900; } // sin hueco libre ahora: reintentar luego
+      }
     } else if (w.state === "glide") {
       var p = Math.min(1, (t - w.t0) / w.dur);
       w.headS = w.headStart + easeInOut(p) * (w.len - w.headStart);
@@ -283,7 +322,7 @@
           var sp = sampleAt(w.path, w.cum, w.len - i * w.pitch);
           w.pos[i] = { x: sp.x, y: sp.y };
         }
-        w.state = "rest"; w.restUntil = restUntil(t);
+        w.rect = w.restRect; w.state = "rest"; w.restUntil = restUntil(t);
       }
     }
     placeWord(w, t);
