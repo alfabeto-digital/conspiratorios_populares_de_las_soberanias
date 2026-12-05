@@ -1,17 +1,18 @@
-// Portada: juego de la vida de Conway corriendo de forma CONTINUA (sin actos) como fondo vivo, y
-// encima unas palabras hechas de fichas de vidrio REDONDAS (una por letra, con el aspecto de los
-// botones del menú). Cada palabra EMERGE en su sitio una letra a la vez (réplica del menu-materialize:
-// desenfoque->nitidez + escala), y luego el bloque formado se MUEVE despacio en ángulos de 90 grados
-// hasta otra posición de su carril, descansando mucho entre movimientos. Las fichas abren paso en el
-// caldo (surco de células que se apartan) y su vidrio transparenta el caldo borroso: fondo y letras se
-// afectan. Cada palabra vive en un carril fijo, así nunca se cruzan.
+// Portada: juego de la vida de Conway corriendo de forma CONTINUA como fondo vivo, y encima unas
+// palabras hechas de fichas de vidrio REDONDAS (una por letra, con el aspecto de los botones del menú).
+// El canvas es TRANSPARENTE (no pinta fondo): el caldo flota sobre el panel de vidrio temático, así que
+// respeta la transparencia y funciona en claro y oscuro. Cada palabra EMERGE en su sitio una letra a la
+// vez (réplica del menu-materialize), descansa, y luego se mueve como SERPIENTE que arrastra (la cabeza
+// recorre una ruta ortogonal con giros de 90 grados y las letras la siguen); al llegar se rearma legible.
+// Las letras no matan células: PINTAN más (siembran vida diversa debajo), y a través del vidrio
+// translúcido se ve el caldo más denso bajo cada letra. Carriles fijos: las palabras nunca se cruzan.
 // Solo corre si existe #life-canvas. Respeta prefers-reduced-motion (un fotograma estático).
 (function () {
   var canvas = document.getElementById("life-canvas");
   if (!canvas) return;
   var host = canvas.parentElement;             // #landing-animation
   var overlay = document.getElementById("life-messages");
-  var ctx = canvas.getContext("2d", { alpha: false });
+  var ctx = canvas.getContext("2d");           // alpha por defecto: canvas transparente
   if (!ctx) return;
 
   // Palabras y su nivel de encabezado (define color, fuente y tamaño, según la identidad visual).
@@ -22,30 +23,32 @@
     { text: "gobernanzas", level: 3 }
   ];
   var LEVELS = {
-    1: { color: "var(--g-peach)",  font: "var(--font-h1)", mul: 1.30 },   // H1 peach, DepartureMono
-    2: { color: "var(--g-teal)",   font: "var(--font-h)",  mul: 1.00 },   // H2 teal, DaddyTimeMono
-    3: { color: "var(--g-yellow)", font: "var(--font-h)",  mul: 0.78 }    // H3 yellow, DaddyTimeMono
+    1: { color: "var(--g-peach)",  font: "var(--font-h1)", mul: 1.25 },   // H1 peach, DepartureMono
+    2: { color: "var(--g-teal)",   font: "var(--font-h)",  mul: 0.98 },   // H2 teal, DaddyTimeMono
+    3: { color: "var(--g-yellow)", font: "var(--font-h)",  mul: 0.80 }    // H3 yellow, DaddyTimeMono
   };
 
-  // Paleta de acentos gruvbox (caos diverso) y fondo tipo "pantalla" oscura.
+  // Paleta de acentos gruvbox (caos diverso), también para las células que pintan las letras.
   var PALETTE = ["#d79921", "#66981a", "#458588", "#cc311d", "#cc241d", "#b16286", "#1a8598",
                  "#af3a03", "#98971a", "#1a984c", "#b16276", "#926faf", "#d65d0e"];
-  var BG = "#1d2021";
 
   var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2));
   var CELL = 8;                                 // px CSS objetivo por celda del caldo
   var STEP_MS = 90;                             // cadencia del paso de Conway
-  var SPEED = 45;                               // px/s a los que se mueve una palabra (lento)
-  var REST_MS = 7000, REST_JITTER = 4000;       // tiempo quieta entre movimientos (mucho)
+  var SPEED = 70;                               // px/s a los que avanza la cabeza de la serpiente
+  var REST_MS = 6000, REST_JITTER = 4000;       // tiempo quieta entre movimientos (mucho)
+  var SETTLE_MS = 700;                          // reforma legible al llegar
   var EMERGE_MS = 520, STAGGER = 110;           // emergencia por letra (como menu-materialize) y su escalonado
   var WORD_STAGGER = 700;                       // separación entre palabras al emerger por primera vez
+  var PAINT_P = 0.5;                            // probabilidad de "pintar" una célula bajo una ficha por paso
 
   var W, H, cols, rows, N, cellW, cellH;
-  var cur, next, col, colNext, mask;            // mask: 1 = celda tapada por una ficha (se apaga)
+  var cur, next, col, colNext;
   var cand = new Uint8Array(8);
   var stepCount = 0, lastStep = 0;
   var words = [], NW = 0;
+  var rects = [], paintList = [];               // rects: [cx,cy,half,...] de fichas; paintList: celdas a pintar
 
   function idx(c, r) { return r * cols + c; }
   function randColor() { return 1 + ((Math.random() * PALETTE.length) | 0); }
@@ -64,7 +67,7 @@
     if (cur && nc === cols && nr === rows) { draw(); return; }  // misma grilla: solo re-pintar
     cols = nc; rows = nr; N = cols * rows;
     cur = new Uint8Array(N); next = new Uint8Array(N);
-    col = new Uint8Array(N); colNext = new Uint8Array(N); mask = new Uint8Array(N);
+    col = new Uint8Array(N); colNext = new Uint8Array(N);
     seed();
     if (overlay) initWords();
     draw();
@@ -94,8 +97,8 @@
     else if (pop < N * 0.16) inject(5);
   }
 
-  // Un paso de Conway (B3/S23) toroidal; al nacer hereda el color de una vecina viva. Las celdas
-  // tapadas por una ficha (mask) se apagan: así el caldo "abre paso" a las palabras.
+  // Un paso de Conway (B3/S23) toroidal; al nacer hereda el color de una vecina viva. Luego las fichas
+  // PINTAN: bajo cada letra nacen células nuevas (paleta diversa), así el caldo se densifica (no se borra).
   function step() {
     for (var r = 0; r < rows; r++) {
       var rU = (r - 1 + rows) % rows, rD = (r + 1) % rows;
@@ -121,31 +124,37 @@
           if (cur[idx(cR, rD)]) cand[k++] = col[idx(cR, rD)];
           colNext[i] = k ? cand[(Math.random() * k) | 0] : randColor();
         } else { next[i] = 0; colNext[i] = 0; }
-        if (mask[i]) { next[i] = 0; colNext[i] = 0; }
       }
+    }
+    for (var j = 0; j < paintList.length; j++) {              // pintar células bajo las fichas
+      var ii = paintList[j];
+      if (Math.random() < PAINT_P) { next[ii] = 1; colNext[ii] = randColor(); }
     }
     var t = cur; cur = next; next = t;
     t = col; col = colNext; colNext = t;
   }
 
   function draw() {
-    ctx.fillStyle = BG;
-    ctx.fillRect(0, 0, W, H);
+    ctx.clearRect(0, 0, W, H);                   // transparente: deja ver el panel temático detrás
     var cw = Math.ceil(cellW), ch = Math.ceil(cellH);
     for (var r = 0; r < rows; r++) {
       for (var c = 0; c < cols; c++) {
         var i = idx(c, r);
-        if (!cur[i] || mask[i]) continue;        // mask: hueco (surco) bajo las fichas
+        if (!cur[i]) continue;
         ctx.fillStyle = PALETTE[(col[i] - 1) % PALETTE.length];
         ctx.fillRect(c * cellW, r * cellH, cw, ch);
       }
     }
   }
 
-  function stampMask(cx, cy, half) {
-    var c0 = Math.max(0, Math.floor((cx - half) / cellW)), c1 = Math.min(cols - 1, Math.floor((cx + half) / cellW));
-    var r0 = Math.max(0, Math.floor((cy - half) / cellH)), r1 = Math.min(rows - 1, Math.floor((cy + half) / cellH));
-    for (var r = r0; r <= r1; r++) for (var c = c0; c <= c1; c++) mask[r * cols + c] = 1;
+  function buildPaint() {
+    paintList.length = 0;
+    for (var k = 0; k < rects.length; k += 3) {
+      var cx = rects[k], cy = rects[k + 1], half = rects[k + 2];
+      var c0 = Math.max(0, Math.floor((cx - half) / cellW)), c1 = Math.min(cols - 1, Math.floor((cx + half) / cellW));
+      var r0 = Math.max(0, Math.floor((cy - half) / cellH)), r1 = Math.min(rows - 1, Math.floor((cy + half) / cellH));
+      for (var r = r0; r <= r1; r++) for (var c = c0; c <= c1; c++) paintList.push(r * cols + c);
+    }
   }
 
   // ---------- Rutas en ángulo recto (Manhattan) ----------
@@ -173,20 +182,41 @@
   }
   function restUntil(t) { return t + REST_MS + Math.random() * REST_JITTER; }
 
-  // Programa un movimiento del bloque (ya formado) a otra posición del carril, por una ruta en L
-  // (horizontal-luego-vertical o al revés): cambios de dirección en ángulos de 90 grados.
-  function startMove(w, t) {
-    var lr = laneRange(w), mg = w.tile * 0.6;
-    var ax = w.anchor.x, ay = w.anchor.y;
-    var x1 = Math.max(mg, W - w.width - mg);
-    var tx = mg + Math.random() * Math.max(0, x1 - mg);
-    var ty = lr.min >= lr.max ? lr.center : (lr.min + Math.random() * (lr.max - lr.min));
-    w.pts = Math.random() < 0.5
-      ? [{ x: ax, y: ay }, { x: tx, y: ay }, { x: tx, y: ty }]   // horizontal, luego vertical
-      : [{ x: ax, y: ay }, { x: ax, y: ty }, { x: tx, y: ty }];  // vertical, luego horizontal
-    w.cum = cumLen(w.pts); w.len = w.cum[w.cum.length - 1];
-    w.target = { x: tx, y: ty };
-    w.state = "move"; w.t0 = t; w.dur = Math.max(500, (w.len / SPEED) * 1000);
+  // Posición de reposo (recta, legible) dentro del carril: borde izquierdo + centro vertical.
+  function pickRest(w) {
+    var lr = laneRange(w), mg = w.tile * 0.6, x1 = Math.max(mg, W - w.width - mg);
+    return { x: mg + Math.random() * Math.max(0, x1 - mg),
+             y: lr.min >= lr.max ? lr.center : lr.min + Math.random() * (lr.max - lr.min) };
+  }
+
+  // Programa un traslado: la serpiente (cabeza = letra 0) recorre una ruta ortogonal (un giro de 90)
+  // dentro del carril, con el cuerpo actual al inicio para que no salte; al llegar reforma legible.
+  function startGlide(w, t) {
+    var toAnchor = pickRest(w);
+    var head0 = { x: w.anchor.x + w.tile / 2, y: w.anchor.y };        // letra 0 actual
+    var end = { x: toAnchor.x + w.tile / 2, y: toAnchor.y };          // destino de la cabeza
+    var route = Math.random() < 0.5
+      ? [head0, { x: end.x, y: head0.y }, { x: end.x, y: end.y }]     // horizontal, luego vertical
+      : [head0, { x: head0.x, y: end.y }, { x: end.x, y: end.y }];    // vertical, luego horizontal
+    var body = [], i;
+    for (i = 0; i < w.slots; i++) body.push({ x: w.anchor.x + w.tile / 2 + i * w.pitch, y: w.anchor.y });
+    var rev = []; for (i = w.slots - 1; i >= 0; i--) rev.push(body[i]);   // cola -> cabeza (rev last = head0)
+    var path = rev.concat(route.slice(1));
+    w.path = path; w.cum = cumLen(path); w.len = w.cum[w.cum.length - 1];
+    w.headStart = w.cum[rev.length - 1]; w.headS = w.headStart;
+    w.dur = Math.max(600, ((w.len - w.headStart) / SPEED) * 1000);
+    w.toAnchor = toAnchor; w.state = "glide"; w.t0 = t;
+  }
+
+  // Al terminar la ruta, guardar las posiciones serpenteadas y las rectas destino para interpolar.
+  function beginSettle(w, t) {
+    w.from = []; w.to = [];
+    for (var i = 0; i < w.slots; i++) {
+      var sp = sampleAt(w.path, w.cum, w.len - i * w.pitch);
+      w.from.push({ x: sp.x, y: sp.y });
+      w.to.push({ x: w.toAnchor.x + w.tile / 2 + i * w.pitch, y: w.toAnchor.y });
+    }
+    w.state = "settle"; w.t0 = t;
   }
 
   // ---------- Fichas / palabras ----------
@@ -195,7 +225,7 @@
     el.className = "life-letter";
     el.textContent = ch;
     el.style.width = w.tile + "px"; el.style.height = w.tile + "px";
-    el.style.fontSize = (w.tile * 0.56).toFixed(1) + "px";
+    el.style.fontSize = (w.tile * 0.6).toFixed(1) + "px";
     el.style.color = w.color;
     el.style.fontFamily = w.font;
     el.style.display = "none";
@@ -206,7 +236,7 @@
   function initWords() {
     overlay.innerHTML = "";
     NW = WORDS.length;
-    var baseTile = Math.max(16, Math.min(30, Math.round(Math.min(W, H) * 0.045)));
+    var baseTile = Math.max(18, Math.min(40, Math.round(Math.min(W, H) * 0.058)));
     words = WORDS.map(function (def, k) {
       var lv = LEVELS[def.level];
       var w = { chars: def.text.split(""), level: def.level, lane: k,
@@ -221,23 +251,41 @@
     });
   }
 
+  function setTile(el, cx, cy, tile, sc, op, bl) {
+    el.style.display = ""; el.style.opacity = op;
+    el.style.filter = bl > 0.1 ? "blur(" + bl.toFixed(1) + "px)" : "";
+    el.style.transform = "translate(" + (cx - tile / 2).toFixed(1) + "px," + (cy - tile / 2).toFixed(1) +
+                         "px) scale(" + sc.toFixed(3) + ")";
+  }
+
   function placeWord(w, t) {
-    for (var i = 0; i < w.slots; i++) {
-      var el = w.els[i];
-      var cx = w.anchor.x + w.tile / 2 + i * w.pitch, cy = w.anchor.y;
-      var scale = 1, opacity = 1, blur = 0;
-      if (w.state === "materialize") {
-        var es = t - (w.t0 + i * STAGGER);
-        if (es <= 0) { el.style.display = "none"; continue; }   // aún no emerge esta letra
-        var e = easeOutCubic(Math.min(1, es / EMERGE_MS));
-        scale = 0.55 + 0.45 * e; opacity = e; blur = 12 * (1 - e);
+    var i, el, cx, cy, sp;
+    if (w.state === "glide") {                              // serpiente: letras siguen la ruta
+      for (i = 0; i < w.slots; i++) {
+        el = w.els[i]; var s = w.headS - i * w.pitch;
+        if (s < 0) { el.style.display = "none"; continue; }
+        sp = sampleAt(w.path, w.cum, s);
+        setTile(el, sp.x, sp.y, w.tile, 1, 1, 0); rects.push(sp.x, sp.y, w.tile * 0.6);
       }
-      el.style.display = "";
-      el.style.opacity = opacity;
-      el.style.filter = blur > 0.1 ? "blur(" + blur.toFixed(1) + "px)" : "";
-      el.style.transform = "translate(" + (cx - w.tile / 2).toFixed(1) + "px," + (cy - w.tile / 2).toFixed(1) +
-                           "px) scale(" + scale.toFixed(3) + ")";
-      stampMask(cx, cy, w.tile * 0.95);
+    } else if (w.state === "settle") {                      // reforma legible (interpola a la recta)
+      var p = easeInOut(Math.min(1, (t - w.t0) / SETTLE_MS));
+      for (i = 0; i < w.slots; i++) {
+        el = w.els[i]; var f = w.from[i], g = w.to[i];
+        cx = f.x + (g.x - f.x) * p; cy = f.y + (g.y - f.y) * p;
+        setTile(el, cx, cy, w.tile, 1, 1, 0); rects.push(cx, cy, w.tile * 0.6);
+      }
+    } else {                                                // materialize o rest (fila recta)
+      for (i = 0; i < w.slots; i++) {
+        el = w.els[i]; cx = w.anchor.x + w.tile / 2 + i * w.pitch; cy = w.anchor.y;
+        var sc = 1, op = 1, bl = 0;
+        if (w.state === "materialize") {
+          var es = t - (w.t0 + i * STAGGER);
+          if (es <= 0) { el.style.display = "none"; continue; }
+          var e = easeOutCubic(Math.min(1, es / EMERGE_MS));
+          sc = 0.55 + 0.45 * e; op = e; bl = 12 * (1 - e);
+        }
+        setTile(el, cx, cy, w.tile, sc, op, bl); rects.push(cx, cy, w.tile * 0.6);
+      }
     }
   }
 
@@ -245,12 +293,13 @@
     if (w.state === "materialize") {
       if (t >= w.t0 + (w.slots - 1) * STAGGER + EMERGE_MS) { w.state = "rest"; w.restUntil = restUntil(t); }
     } else if (w.state === "rest") {
-      if (t >= w.restUntil) startMove(w, t);
-    } else if (w.state === "move") {
+      if (t >= w.restUntil) startGlide(w, t);
+    } else if (w.state === "glide") {
       var p = Math.min(1, (t - w.t0) / w.dur);
-      var a = sampleAt(w.pts, w.cum, easeInOut(p) * w.len);
-      w.anchor.x = a.x; w.anchor.y = a.y;
-      if (p >= 1) { w.anchor.x = w.target.x; w.anchor.y = w.target.y; w.state = "rest"; w.restUntil = restUntil(t); }
+      w.headS = w.headStart + easeInOut(p) * (w.len - w.headStart);
+      if (p >= 1) { w.headS = w.len; beginSettle(w, t); }
+    } else if (w.state === "settle") {
+      if (t - w.t0 >= SETTLE_MS) { w.anchor = w.toAnchor; w.state = "rest"; w.restUntil = restUntil(t); }
     }
     placeWord(w, t);
   }
@@ -259,16 +308,18 @@
   function frame(t) {
     requestAnimationFrame(frame);
     if (reduceMotion) return;
-    mask.fill(0);
+    rects.length = 0;
     for (var i = 0; i < words.length; i++) updateWord(words[i], t);
-    if (t - lastStep >= STEP_MS) { step(); lastStep = t; stepCount++; maybeInject(); }
+    if (t - lastStep >= STEP_MS) { buildPaint(); step(); lastStep = t; stepCount++; maybeInject(); }
     draw();
   }
 
   resize();
-  if (reduceMotion) {                           // un fotograma: palabras formadas y quietas
-    mask.fill(0);
+  if (reduceMotion) {                           // un fotograma: palabras formadas, con caldo denso debajo
+    rects.length = 0;
     for (var i = 0; i < words.length; i++) placeWord(words[i], 0);
+    buildPaint();
+    for (var j = 0; j < paintList.length; j++) { if (Math.random() < PAINT_P) { cur[paintList[j]] = 1; col[paintList[j]] = randColor(); } }
     draw();
   } else {
     requestAnimationFrame(frame);

@@ -133,10 +133,11 @@ body {
 .landing-animation { flex: 1; width: 100%; min-height: 60vh; position: relative; }
 #life-canvas { display: block; width: 100%; height: 100%; border-radius: 15px; }
 
-/* Capa de palabras sobre la simulación: cada letra es una ficha de vidrio (glassmorphism real: deja
-   ver el caldo borroso detrás) con el mismo aspecto de los botones del menú. life.js las coloca a lo
+/* Capa de palabras sobre la simulación: cada letra es una ficha de vidrio redonda (glassmorphism real:
+   deja ver el caldo borroso detrás) con el aspecto de los botones del menú. life.js las coloca a lo
    largo de rutas (transform por ficha), así que esta capa no centra nada: solo recorta al panel. El
-   vidrio es fijo (no depende del tema) porque el canvas siempre es oscuro. */
+   canvas es transparente, así que el vidrio es TEMÁTICO: frost muy tenue que se lee en claro y oscuro
+   apoyándose en el borde, el bisel y el desenfoque (no en un relleno opaco). */
 #life-messages {
   position: absolute; inset: 0;
   pointer-events: none;
@@ -148,14 +149,15 @@ body {
   display: flex; align-items: center; justify-content: center;
   box-sizing: border-box;
   border-radius: 50%;
-  background: rgba(249, 245, 215, 0.12);
-  -webkit-backdrop-filter: blur(10px) saturate(1.3);
-  backdrop-filter: blur(10px) saturate(1.3);
-  border: 1px solid rgba(255, 251, 224, 0.30);
-  /* Bisel de vidrio (sombra de profundidad + reflejo), como los botones del menú, a menor escala. */
-  box-shadow: 3px 3px 8px rgba(0, 0, 0, 0.38),
-              -2px -2px 6px rgba(255, 251, 224, 0.12),
-              inset 0 1px 0 rgba(255, 251, 224, 0.22);
+  /* Frost muy translúcido (modo claro): deja ver el caldo denso de debajo. */
+  background: rgba(249, 245, 215, 0.06);
+  -webkit-backdrop-filter: blur(9px) saturate(1.3);
+  backdrop-filter: blur(9px) saturate(1.3);
+  border: 1px solid var(--glass-edge);
+  /* Bisel de vidrio (sombra de profundidad + reflejo) temático, como los botones del menú. */
+  box-shadow: 3px 3px 8px var(--glass-shadow),
+              -2px -2px 6px var(--glass-hi),
+              inset 0 1px 0 var(--glass-hi);
   color: var(--g-peach);
   font-family: var(--font-h1);
   line-height: 1;
@@ -163,6 +165,9 @@ body {
   will-change: transform;
   transform-origin: center center;
 }
+/* Modo oscuro: frost cálido tenue (crema a baja opacidad) para que el vidrio se distinga sobre el
+   caldo oscuro sin taparlo. */
+html[class~="dark"] .life-letter { background: rgba(213, 196, 161, 0.05); }
 
 /* ---- Botones flotantes (disparadores) ----
    El corazón (derecha) abre el menú principal; el engranaje (izquierda) abre ajustes. Al abrir un
