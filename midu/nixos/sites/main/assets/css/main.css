@@ -133,41 +133,35 @@ body {
 .landing-animation { flex: 1; width: 100%; min-height: 60vh; position: relative; }
 #life-canvas { display: block; width: 100%; height: 100%; border-radius: 15px; }
 
-/* Capa de mensajes sobre la simulación: una placa de vidrio esmerilado (glassmorphism) que deja ver
-   la vida borrosa detrás y se ELEVA (sube mientras aparece/desaparece). El vidrio es fijo (no depende
-   del tema) porque el canvas siempre es oscuro. */
+/* Capa de palabras sobre la simulación: cada letra es una ficha de vidrio (glassmorphism real: deja
+   ver el caldo borroso detrás) con el mismo aspecto de los botones del menú. life.js las coloca a lo
+   largo de rutas (transform por ficha), así que esta capa no centra nada: solo recorta al panel. El
+   vidrio es fijo (no depende del tema) porque el canvas siempre es oscuro. */
 #life-messages {
   position: absolute; inset: 0;
-  display: flex; align-items: center; justify-content: center;
   pointer-events: none;
   border-radius: 15px;
   overflow: hidden;
 }
-.life-message {
-  padding: 0.5rem 1.6rem;
-  border-radius: 999px;
-  background: rgba(249, 245, 215, 0.14);
-  -webkit-backdrop-filter: blur(12px) saturate(1.25);
-  backdrop-filter: blur(12px) saturate(1.25);
-  border: 1px solid rgba(255, 251, 224, 0.25);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 251, 224, 0.25);
+.life-letter {
+  position: absolute; top: 0; left: 0;
+  display: flex; align-items: center; justify-content: center;
+  box-sizing: border-box;
+  border-radius: 8px;
+  background: rgba(249, 245, 215, 0.12);
+  -webkit-backdrop-filter: blur(10px) saturate(1.3);
+  backdrop-filter: blur(10px) saturate(1.3);
+  border: 1px solid rgba(255, 251, 224, 0.30);
+  /* Bisel de vidrio (sombra de profundidad + reflejo), como los botones del menú, a menor escala. */
+  box-shadow: 3px 3px 8px rgba(0, 0, 0, 0.38),
+              -2px -2px 6px rgba(255, 251, 224, 0.12),
+              inset 0 1px 0 rgba(255, 251, 224, 0.22);
   color: var(--g-peach);
   font-family: var(--font-h1);
-  font-size: clamp(1.4rem, 4vw, 2.6rem);
-  line-height: 1.1;
-  white-space: nowrap;
-  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.45);
-  will-change: transform, opacity;
-  animation: life-rise 7s ease-in-out infinite;
-}
-@keyframes life-rise {
-  0%        { opacity: 0; transform: translateY(28px) scale(0.98); }
-  16%       { opacity: 1; transform: translateY(6px)  scale(1); }
-  70%       { opacity: 1; transform: translateY(-10px); }
-  88%, 100% { opacity: 0; transform: translateY(-28px); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .life-message { animation: none; opacity: 1; transform: none; }
+  line-height: 1;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
+  will-change: transform;
+  transform-origin: center center;
 }
 
 /* ---- Botones flotantes (disparadores) ----
