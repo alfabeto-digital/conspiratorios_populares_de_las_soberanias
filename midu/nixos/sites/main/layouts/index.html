@@ -1,5 +1,8 @@
 {{ define "main" }}
-  {{/* La página principal: aquí irá la animación interactiva. Por ahora, un contenedor
-       placeholder que se trabajará luego. */}}
-  <section id="landing-animation" class="landing-animation" aria-label="animación (próximamente)"></section>
+  {{/* Portada: animación del juego de la vida (life.js) que, del caos, converge al nombre
+       alfabeto.digital y luego sigue evolucionando (ciclo eterno). El canvas es decorativo;
+       el nombre "real" está en el <h1> del header. */}}
+  <section id="landing-animation" class="landing-animation" aria-label="animación: un juego de la vida que forma el nombre alfabeto.digital">
+    <canvas id="life-canvas" aria-hidden="true"></canvas>
+  </section>
 {{ end }}

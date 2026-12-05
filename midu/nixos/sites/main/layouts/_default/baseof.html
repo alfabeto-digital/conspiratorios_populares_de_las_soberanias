@@ -42,6 +42,8 @@
     {{ partial "search-dialog.html" . }}
 
     {{ with resources.Get "js/menu.js" }}{{ $j := . | minify | fingerprint }}<script src="{{ $j.RelPermalink }}" defer></script>{{ end }}
+    {{/* Animación de la portada (juego de la vida -> nombre). No hace nada si no existe #life-canvas. */}}
+    {{ with resources.Get "js/life.js" }}{{ $j := . | minify | fingerprint }}<script src="{{ $j.RelPermalink }}" defer></script>{{ end }}
     {{/* Buscador: FlexSearch (vendorizado por website/main.nix) + data-plane (search-data.js) +
          UI portada de Hextra (search-dialog.js). */}}
     {{ with resources.Get "js/flexsearch.bundle.min.js" }}<script src="{{ .RelPermalink }}" defer></script>{{ end }}
