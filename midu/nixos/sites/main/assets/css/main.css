@@ -131,38 +131,9 @@ body {
 /* La animación llena todo el panel disponible (flex:1 dentro del contenedor en columna). El canvas
    del juego de la vida (life.js) ocupa el contenedor; redondeado para seguir la forma del panel. */
 .landing-animation { flex: 1; width: 100%; min-height: 60vh; position: relative; }
+/* El canvas transparente del juego de la vida ocupa el contenedor; el texto (palabras) se dibuja con las
+   propias células dentro del canvas (life.js), no con elementos HTML. */
 #life-canvas { display: block; width: 100%; height: 100%; border-radius: 15px; }
-
-/* Capa de palabras sobre la simulación: cada letra es una ficha de vidrio redonda (glassmorphism real:
-   deja ver el caldo borroso detrás) con el aspecto de los botones del menú. life.js las coloca a lo
-   largo de rutas (transform por ficha), así que esta capa no centra nada: solo recorta al panel. El
-   canvas es transparente, así que el vidrio es TEMÁTICO: frost muy tenue que se lee en claro y oscuro
-   apoyándose en el borde, el bisel y el desenfoque (no en un relleno opaco). */
-#life-messages {
-  position: absolute; inset: 0;
-  pointer-events: none;
-  border-radius: 15px;
-  overflow: hidden;
-}
-.life-letter {
-  position: absolute; top: 0; left: 0;
-  display: flex; align-items: center; justify-content: center;
-  box-sizing: border-box;
-  border-radius: 50%;
-  /* Mismo tono que los botones del menú: beige en claro, café en oscuro (--btn-bg es temático). */
-  background: var(--btn-bg);
-  border: 1px solid var(--glass-edge);
-  /* Bisel de vidrio (sombra de profundidad + reflejo) temático, como los botones del menú. */
-  box-shadow: 3px 3px 8px var(--glass-shadow),
-              -2px -2px 6px var(--glass-hi),
-              inset 0 1px 0 var(--glass-hi);
-  color: var(--g-peach);
-  font-family: var(--font-h1);
-  line-height: 1;
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
-  will-change: transform;
-  transform-origin: center center;
-}
 
 /* ---- Botones flotantes (disparadores) ----
    El corazón (derecha) abre el menú principal; el engranaje (izquierda) abre ajustes. Al abrir un
