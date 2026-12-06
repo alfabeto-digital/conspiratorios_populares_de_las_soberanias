@@ -176,10 +176,20 @@
         ctx.fillRect(c * cellW, r * cellH, cw, ch);
       }
     }
-    for (var wi = 0; wi < words.length; wi++) {     // letras: trazo relleno del color H
-      var w = words[wi]; if (!present(w)) continue;
+    var GAP = 3, wi, w, tz, m, cc, rr;              // margen de restricción (px) sin caldo
+    for (wi = 0; wi < words.length; wi++) {         // 1) carvar 3px de caldo alrededor del trazo
+      w = words[wi]; if (!present(w)) continue;
+      tz = w.trazo;
+      for (m = 0; m < tz.length; m += 2) {
+        cc = w.box.c0 + tz[m]; rr = w.box.r0 + tz[m + 1];
+        if (cc < 0 || rr < 0 || cc >= cols || rr >= rows) continue;
+        ctx.clearRect(cc * cellW - GAP, rr * cellH - GAP, cellW + 2 * GAP, cellH + 2 * GAP);
+      }
+    }
+    for (wi = 0; wi < words.length; wi++) {         // 2) letras: trazo relleno del color H
+      w = words[wi]; if (!present(w)) continue;
       ctx.globalAlpha = w.alpha; ctx.fillStyle = w.hex;
-      var tz = w.trazo, m, cc, rr;
+      tz = w.trazo;
       for (m = 0; m < tz.length; m += 2) {
         cc = w.box.c0 + tz[m]; rr = w.box.r0 + tz[m + 1];
         if (cc < 0 || rr < 0 || cc >= cols || rr >= rows) continue;
