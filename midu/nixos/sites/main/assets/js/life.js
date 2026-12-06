@@ -20,9 +20,9 @@
     { text: "gobernanzas", level: 3 }
   ];
   var LEVELS = {
-    1: { hex: "#d65d0e", fam: '"DepartureMono Nerd Font", monospace' },  // H1 peach
-    2: { hex: "#66981a", fam: '"DaddyTimeMono Nerd Font", monospace' },  // H2 teal
-    3: { hex: "#d79921", fam: '"DaddyTimeMono Nerd Font", monospace' }   // H3 yellow
+    1: { hex: "#d65d0e", fam: '"DepartureMono Nerd Font", monospace' },   // H1 peach (nombre: fuente de título)
+    2: { hex: "#66981a", fam: '"ShureTechMono Nerd Font", monospace' },   // H2 teal (fuente del cuerpo)
+    3: { hex: "#d79921", fam: '"ShureTechMono Nerd Font", monospace' }    // H3 yellow (fuente del cuerpo)
   };
 
   // Paleta de acentos gruvbox (caldo diverso). Incluye los acentos H para los índices de color.
@@ -34,7 +34,7 @@
   var CELL = 8;                                     // px CSS objetivo por célula
   var GLYPH_CELLS = 11;                             // alto del glifo en células (igual para todas: tamaño H1)
   var STEP_MS = 90;                                 // cadencia del paso de Conway
-  var HALO_P = 0.35, HALO_D = 2;                    // densidad y radio (células) del halo H+1 alrededor del trazo
+  var HALO_P = 0.35, HALO_D = 3;                    // densidad y radio (células ~24px) del halo H+1 alrededor del trazo
   var FADE_MS = 900, HOLD_MS = 7000, HOLD_JITTER = 4000, WORD_STAGGER = 600;
 
   var W, H, cols, rows, N, cellW, cellH;
@@ -176,17 +176,29 @@
         ctx.fillRect(c * cellW, r * cellH, cw, ch);
       }
     }
-    var GAP = 3, wi, w, tz, m, cc, rr;              // margen de restricción (px) sin caldo
-    for (wi = 0; wi < words.length; wi++) {         // 1) carvar 3px de caldo alrededor del trazo
+    // Letras: (1) carvar un margen sin caldo, (2) outline de 3px del color contrario al tema, (3) relleno H.
+    var OUTLINE = 3, wi, w, tz, m, cc, rr;
+    var outlineColor = document.documentElement.classList.contains("dark") ? "#fbf1c7" : "#282828";
+    for (wi = 0; wi < words.length; wi++) {         // 1) sin caldo en el borde (3px)
       w = words[wi]; if (!present(w)) continue;
       tz = w.trazo;
       for (m = 0; m < tz.length; m += 2) {
         cc = w.box.c0 + tz[m]; rr = w.box.r0 + tz[m + 1];
         if (cc < 0 || rr < 0 || cc >= cols || rr >= rows) continue;
-        ctx.clearRect(cc * cellW - GAP, rr * cellH - GAP, cellW + 2 * GAP, cellH + 2 * GAP);
+        ctx.clearRect(cc * cellW - OUTLINE, rr * cellH - OUTLINE, cellW + 2 * OUTLINE, cellH + 2 * OUTLINE);
       }
     }
-    for (wi = 0; wi < words.length; wi++) {         // 2) letras: trazo relleno del color H
+    for (wi = 0; wi < words.length; wi++) {         // 2) outline (negro en claro, claro en oscuro)
+      w = words[wi]; if (!present(w)) continue;
+      ctx.globalAlpha = w.alpha; ctx.fillStyle = outlineColor;
+      tz = w.trazo;
+      for (m = 0; m < tz.length; m += 2) {
+        cc = w.box.c0 + tz[m]; rr = w.box.r0 + tz[m + 1];
+        if (cc < 0 || rr < 0 || cc >= cols || rr >= rows) continue;
+        ctx.fillRect(cc * cellW - OUTLINE, rr * cellH - OUTLINE, cw + 2 * OUTLINE, ch + 2 * OUTLINE);
+      }
+    }
+    for (wi = 0; wi < words.length; wi++) {         // 3) relleno del color H
       w = words[wi]; if (!present(w)) continue;
       ctx.globalAlpha = w.alpha; ctx.fillStyle = w.hex;
       tz = w.trazo;
