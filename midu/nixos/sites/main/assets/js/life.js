@@ -32,7 +32,7 @@
   var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2));
   var CELL = 8;                                     // px CSS objetivo por célula
-  var GLYPH_CELLS = 9;                              // alto del glifo en células (igual para todas: intermedio H1/H2)
+  var GLYPH_CELLS = 11;                             // alto del glifo en células (igual para todas: tamaño H1)
   var STEP_MS = 90;                                 // cadencia del paso de Conway
   var HALO_P = 0.35, HALO_D = 2;                    // densidad y radio (células) del halo H+1 alrededor del trazo
   var FADE_MS = 900, HOLD_MS = 7000, HOLD_JITTER = 4000, WORD_STAGGER = 600;
