@@ -20,9 +20,9 @@
     { text: "gobernanzas", level: 3 }
   ];
   var LEVELS = {
-    1: { hex: "#d65d0e", hcells: 11, fam: '"DepartureMono Nerd Font", monospace' },  // H1 peach
-    2: { hex: "#66981a", hcells: 8,  fam: '"DaddyTimeMono Nerd Font", monospace' },   // H2 teal
-    3: { hex: "#d79921", hcells: 7,  fam: '"DaddyTimeMono Nerd Font", monospace' }    // H3 yellow
+    1: { hex: "#d65d0e", fam: '"DepartureMono Nerd Font", monospace' },  // H1 peach
+    2: { hex: "#66981a", fam: '"DaddyTimeMono Nerd Font", monospace' },  // H2 teal
+    3: { hex: "#d79921", fam: '"DaddyTimeMono Nerd Font", monospace' }   // H3 yellow
   };
 
   // Paleta de acentos gruvbox (caldo diverso). Incluye los acentos H para los índices de color.
@@ -32,7 +32,9 @@
   var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2));
   var CELL = 8;                                     // px CSS objetivo por célula
+  var GLYPH_CELLS = 9;                              // alto del glifo en células (igual para todas: intermedio H1/H2)
   var STEP_MS = 90;                                 // cadencia del paso de Conway
+  var HALO_P = 0.35, HALO_D = 2;                    // densidad y radio (células) del halo H+1 alrededor del trazo
   var FADE_MS = 900, HOLD_MS = 7000, HOLD_JITTER = 4000, WORD_STAGGER = 600;
 
   var W, H, cols, rows, N, cellW, cellH;
@@ -148,6 +150,21 @@
     }
   }
 
+  // Halo por palabra: siembra caldo del color H+1 alrededor del trazo, para contrastar con la letra.
+  function haloWords() {
+    for (var wi = 0; wi < words.length; wi++) {
+      var w = words[wi]; if (!present(w) || !w.halo) continue;
+      var h = w.halo, m, c, r, i;
+      for (m = 0; m < h.length; m += 2) {
+        c = w.box.c0 + h[m]; r = w.box.r0 + h[m + 1];
+        if (c < 0 || r < 0 || c >= cols || r >= rows) continue;
+        i = idx(c, r);
+        if (role[i]) continue;                        // no pisar la región de una letra
+        if (Math.random() < HALO_P) { cur[i] = 1; col[i] = w.ci1; }
+      }
+    }
+  }
+
   function draw() {
     ctx.clearRect(0, 0, W, H);                      // transparente: deja ver el panel temático detrás
     var cw = Math.ceil(cellW), ch = Math.ceil(cellH), r, c, i;
@@ -159,15 +176,14 @@
         ctx.fillRect(c * cellW, r * cellH, cw, ch);
       }
     }
-    ctx.lineWidth = 1;                              // letras: trazo hueco (solo borde, color H)
-    for (var wi = 0; wi < words.length; wi++) {
+    for (var wi = 0; wi < words.length; wi++) {     // letras: trazo relleno del color H
       var w = words[wi]; if (!present(w)) continue;
-      ctx.globalAlpha = w.alpha; ctx.strokeStyle = w.hex;
+      ctx.globalAlpha = w.alpha; ctx.fillStyle = w.hex;
       var tz = w.trazo, m, cc, rr;
       for (m = 0; m < tz.length; m += 2) {
         cc = w.box.c0 + tz[m]; rr = w.box.r0 + tz[m + 1];
         if (cc < 0 || rr < 0 || cc >= cols || rr >= rows) continue;
-        ctx.strokeRect(cc * cellW + 0.5, rr * cellH + 0.5, cellW - 1, cellH - 1);
+        ctx.fillRect(cc * cellW, rr * cellH, cw, ch);
       }
     }
     ctx.globalAlpha = 1;
@@ -175,7 +191,7 @@
 
   // ---------- Rasterizar cada palabra a células y clasificar (trazo / vacío / libre) ----------
   function rasterize(w) {
-    var lv = LEVELS[w.level], px = lv.hcells * CELL;
+    var lv = LEVELS[w.level], px = GLYPH_CELLS * CELL;
     var off = document.createElement("canvas"), octx = off.getContext("2d");
     octx.font = px + "px " + lv.fam;
     var mt = octx.measureText(w.text);
@@ -208,7 +224,19 @@
         else { empty.push(cc, rr); }               // tinta interior (grosor del trazo) -> vacío
       } else if (!ext[i3]) { empty.push(cc, rr); }  // hueco encerrado (contador) -> vacío
     }
-    w.wc = wc; w.rc = rc; w.trazo = trazo; w.empty = empty;
+    // Halo: aura de células alrededor del trazo (contraste H+1), fuera de la región de la letra.
+    function isLetter(c2, r2) { if (c2 < 0 || r2 < 0 || c2 >= wc || r2 >= rc) return false; var ii = r2 * wc + c2; return ink[ii] || !ext[ii]; }
+    var halo = [], seen = {}, m2, dr2, dc2;
+    for (m2 = 0; m2 < trazo.length; m2 += 2) {
+      for (dr2 = -HALO_D; dr2 <= HALO_D; dr2++) for (dc2 = -HALO_D; dc2 <= HALO_D; dc2++) {
+        if (Math.abs(dc2) + Math.abs(dr2) > HALO_D) continue;
+        var hc = trazo[m2] + dc2, hr = trazo[m2 + 1] + dr2;
+        if (isLetter(hc, hr)) continue;
+        var key = hc + "," + hr; if (seen[key]) continue; seen[key] = 1;
+        halo.push(hc, hr);
+      }
+    }
+    w.wc = wc; w.rc = rc; w.trazo = trazo; w.empty = empty; w.halo = halo;
   }
 
   // ---------- Colocación sin solapar / sin cortar ----------
@@ -247,7 +275,9 @@
   function buildWords() {
     words = WORDS.map(function (def) {
       var lv = LEVELS[def.level], ci = PALETTE.indexOf(lv.hex) + 1;
-      var w = { text: def.text, level: def.level, hex: lv.hex, ci: ci || randColor(), alpha: 0 };
+      var ciSafe = ci || randColor();
+      var w = { text: def.text, level: def.level, hex: lv.hex, ci: ciSafe,
+                ci1: (ciSafe % PALETTE.length) + 1, alpha: 0 };   // ci1 = color H+1 para el halo
       rasterize(w);
       return w;
     });
@@ -266,7 +296,7 @@
     if (reduceMotion) return;
     for (var i = 0; i < words.length; i++) updateFade(words[i], t);
     buildRole();
-    if (t - lastStep >= STEP_MS) { step(); maybeInject(); pinWords(); lastStep = t; stepCount++; }
+    if (t - lastStep >= STEP_MS) { step(); maybeInject(); pinWords(); haloWords(); lastStep = t; stepCount++; }
     draw();
   }
 
@@ -274,7 +304,7 @@
     if (built) return;
     buildWords();
     pinWords();
-    if (reduceMotion) { buildRole(); draw(); }
+    if (reduceMotion) { buildRole(); haloWords(); draw(); }
   }
 
   resize();
