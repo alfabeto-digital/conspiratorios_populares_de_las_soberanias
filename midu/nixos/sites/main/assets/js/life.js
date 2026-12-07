@@ -229,16 +229,17 @@
     if (phase === "intro") {
       if (ilayout && ialpha > 0.002) drawQuestion(ilayout, icolor, ialpha, dark ? "#fbf1c7" : "#282828");
     } else {
-      // Palabras: color del tema CONMUTADO (siempre contrasta): claro en oscuro y oscuro en claro, con el
-      // contorno al revés para resaltar sobre el caldo de colores.
-      var wText = dark ? "#fbf1c7" : "#282828", wOutline = dark ? "#282828" : "#fbf1c7";
+      // Palabras: color de texto ALEATORIO (w.hex); el contraste lo garantizan la tabla EXCLUDED (texto ≠
+      // células que emite) y el contorno temático (claro en oscuro, oscuro en claro).
+      var outlineColor = dark ? "#fbf1c7" : "#282828";
       ctx.textAlign = "left"; ctx.textBaseline = "alphabetic"; ctx.lineJoin = "round"; ctx.lineWidth = OUTLINE * 2;
-      ctx.strokeStyle = wOutline; ctx.fillStyle = wText;
+      ctx.strokeStyle = outlineColor;
       for (var wi = 0; wi < words.length; wi++) {
         var w = words[wi]; if (!present(w)) continue;
         ctx.globalAlpha = w.alpha; ctx.font = w.font;
         var x = w.box.c0 * cellW, y = w.box.r0 * cellH + w.asc + 1;
-        ctx.strokeText(w.text, x, y); ctx.fillText(w.text, x, y);
+        ctx.strokeText(w.text, x, y);
+        ctx.fillStyle = w.hex; ctx.fillText(w.text, x, y);
       }
       ctx.globalAlpha = 1;
     }
