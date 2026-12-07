@@ -1,10 +1,9 @@
-// Portada: juego de la vida de Conway corriendo de forma CONTINUA como fondo vivo. El TEXTO se forma
-// con las propias células de la simulación: cada palabra se rasteriza a la rejilla de células y el
-// CONTORNO de cada glifo se fija como células vivas del color de su nivel H (dibujadas huecas, solo
-// borde). El interior del glifo queda VACÍO (sin células) y el caldo vive solo FUERA de la letra; las
-// reglas de Conway no se tocan (solo se fija el trazo y se vacía el interior tras cada paso). Las palabras
-// aparecen en posiciones aleatorias sin solaparse ni cortarse, y reaparecen con un fundido en otra
-// posición cada cierto tiempo. Respeta prefers-reduced-motion (un fotograma estático).
+// Portada: juego de la vida de Conway corriendo de forma CONTINUA como fondo vivo, y encima el TEXTO de
+// cada palabra dibujado como texto real (grande), superpuesto al caldo. Cada palabra EMITE células del
+// color H+1 a su alrededor (siembra vida contrastante). El texto usa la fuente de su nivel H (bold de H2
+// en adelante) con un outline del color contrario al tema (negro en claro, claro en oscuro) para que se
+// lea sobre el caldo. Posiciones aleatorias sin solaparse ni cortarse; reaparecen con un fundido en otra
+// posición cada cierto tiempo. Canvas transparente (temático). Respeta prefers-reduced-motion.
 (function () {
   var canvas = document.getElementById("life-canvas");
   if (!canvas) return;
@@ -12,7 +11,6 @@
   var ctx = canvas.getContext("2d");               // alpha por defecto: canvas transparente
   if (!ctx) return;
 
-  // Palabras y su nivel de encabezado (color del borde + fuente + tamaño en células).
   var WORDS = [
     { text: "alfabeto.digital", level: 1 },
     { text: "midu", level: 2 },
@@ -20,25 +18,23 @@
     { text: "gobernanzas", level: 3 }
   ];
   var LEVELS = {
-    1: { hex: "#d65d0e", fam: '"DepartureMono Nerd Font", monospace' },   // H1 peach (nombre: fuente de título)
-    2: { hex: "#66981a", fam: '"ShureTechMono Nerd Font", monospace' },   // H2 teal (fuente del cuerpo)
-    3: { hex: "#d79921", fam: '"ShureTechMono Nerd Font", monospace' }    // H3 yellow (fuente del cuerpo)
+    1: { hex: "#d65d0e", fam: '"DepartureMono Nerd Font", monospace', bold: false }, // H1 peach (fuente de título)
+    2: { hex: "#66981a", fam: '"DaddyTimeMono Nerd Font", monospace', bold: true },  // H2 teal (negrita)
+    3: { hex: "#d79921", fam: '"DaddyTimeMono Nerd Font", monospace', bold: true }   // H3 yellow (negrita)
   };
-
-  // Paleta de acentos gruvbox (caldo diverso). Incluye los acentos H para los índices de color.
   var PALETTE = ["#d79921", "#66981a", "#458588", "#cc311d", "#cc241d", "#b16286", "#1a8598",
                  "#af3a03", "#98971a", "#1a984c", "#b16276", "#926faf", "#d65d0e"];
 
   var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2));
   var CELL = 8;                                     // px CSS objetivo por célula
-  var GLYPH_CELLS = 11;                             // alto del glifo en células (igual para todas: tamaño H1)
   var STEP_MS = 90;                                 // cadencia del paso de Conway
-  var HALO_P = 0.35, HALO_D = 3;                    // densidad y radio (células ~24px) del halo H+1 alrededor del trazo
+  var OUTLINE = 3;                                  // grosor (px) del contorno del texto
+  var EMIT_P = 0.22, EMIT_MARGIN = 2;               // emisión de células H+1 alrededor del texto
   var FADE_MS = 900, HOLD_MS = 7000, HOLD_JITTER = 4000, WORD_STAGGER = 600;
 
-  var W, H, cols, rows, N, cellW, cellH;
-  var cur, next, col, colNext, role;               // role: 1 = célula de una letra (saltar caldo)
+  var W, H, cols, rows, N, cellW, cellH, FONT_PX;
+  var cur, next, col, colNext;
   var cand = new Uint8Array(8);
   var stepCount = 0, lastStep = 0;
   var words = [], built = false;
@@ -55,15 +51,16 @@
     canvas.style.width = w + "px"; canvas.style.height = h + "px";
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     W = w; H = h;
+    FONT_PX = Math.max(52, Math.min(130, Math.round(Math.min(w, h) * 0.15)));  // texto grande, según el panel
     var nc = Math.max(8, Math.floor(w / CELL)), nr = Math.max(8, Math.floor(h / CELL));
     cellW = w / nc; cellH = h / nr;
-    if (cur && nc === cols && nr === rows) { draw(); return; }  // misma grilla: solo re-pintar
+    if (cur && nc === cols && nr === rows) { if (built) { measureAll(); placeAll(); } draw(); return; }
     cols = nc; rows = nr; N = cols * rows;
     cur = new Uint8Array(N); next = new Uint8Array(N);
-    col = new Uint8Array(N); colNext = new Uint8Array(N); role = new Uint8Array(N);
+    col = new Uint8Array(N); colNext = new Uint8Array(N);
     seed();
-    if (built) placeAll();                          // reubicar las palabras en la nueva rejilla
-    buildRole(); pinWords(); draw();
+    if (built) { measureAll(); placeAll(); }
+    draw();
   }
 
   function seed() {
@@ -122,45 +119,18 @@
     t = col; col = colNext; colNext = t;
   }
 
-  // Fija las palabras presentes en la simulación: el trazo son células vivas (color H) y el interior
-  // queda vacío. (No cambia las reglas; es una condición que imponemos tras el paso.)
-  function pinWords() {
+  // Cada palabra EMITE células del color H+1 en su caja (y un margen), sembrando vida contrastante.
+  function emitWords() {
     for (var wi = 0; wi < words.length; wi++) {
       var w = words[wi]; if (!present(w)) continue;
-      var tz = w.trazo, em = w.empty, c, r, i, m;
-      for (m = 0; m < tz.length; m += 2) {
-        c = w.box.c0 + tz[m]; r = w.box.r0 + tz[m + 1];
-        if (c >= 0 && r >= 0 && c < cols && r < rows) { i = idx(c, r); cur[i] = 1; col[i] = w.ci; }
-      }
-      for (m = 0; m < em.length; m += 2) {
-        c = w.box.c0 + em[m]; r = w.box.r0 + em[m + 1];
-        if (c >= 0 && r >= 0 && c < cols && r < rows) { i = idx(c, r); cur[i] = 0; col[i] = 0; }
-      }
-    }
-  }
-
-  // role: marca las células de las letras presentes (trazo + vacío) para que el caldo no se dibuje ahí.
-  function buildRole() {
-    role.fill(0);
-    for (var wi = 0; wi < words.length; wi++) {
-      var w = words[wi]; if (!present(w)) continue;
-      var tz = w.trazo, em = w.empty, c, r, m;
-      for (m = 0; m < tz.length; m += 2) { c = w.box.c0 + tz[m]; r = w.box.r0 + tz[m + 1]; if (c >= 0 && r >= 0 && c < cols && r < rows) role[idx(c, r)] = 1; }
-      for (m = 0; m < em.length; m += 2) { c = w.box.c0 + em[m]; r = w.box.r0 + em[m + 1]; if (c >= 0 && r >= 0 && c < cols && r < rows) role[idx(c, r)] = 1; }
-    }
-  }
-
-  // Halo por palabra: siembra caldo del color H+1 alrededor del trazo, para contrastar con la letra.
-  function haloWords() {
-    for (var wi = 0; wi < words.length; wi++) {
-      var w = words[wi]; if (!present(w) || !w.halo) continue;
-      var h = w.halo, m, c, r, i;
-      for (m = 0; m < h.length; m += 2) {
-        c = w.box.c0 + h[m]; r = w.box.r0 + h[m + 1];
-        if (c < 0 || r < 0 || c >= cols || r >= rows) continue;
-        i = idx(c, r);
-        if (role[i]) continue;                        // no pisar la región de una letra
-        if (Math.random() < HALO_P) { cur[i] = 1; col[i] = w.ci1; }
+      var b = w.box, ci1 = w.ci1;
+      var c0 = b.c0 - EMIT_MARGIN, c1 = b.c0 + b.wc + EMIT_MARGIN, r0 = b.r0 - EMIT_MARGIN, r1 = b.r0 + b.rc + EMIT_MARGIN;
+      for (var r = r0; r < r1; r++) {
+        if (r < 0 || r >= rows) continue;
+        for (var c = c0; c < c1; c++) {
+          if (c < 0 || c >= cols) continue;
+          if (Math.random() < EMIT_P) { var i = idx(c, r); cur[i] = 1; col[i] = ci1; }
+        }
       }
     }
   }
@@ -168,98 +138,38 @@
   function draw() {
     ctx.clearRect(0, 0, W, H);                      // transparente: deja ver el panel temático detrás
     var cw = Math.ceil(cellW), ch = Math.ceil(cellH), r, c, i;
-    for (r = 0; r < rows; r++) {                    // caldo (células rellenas), saltando las letras
+    for (r = 0; r < rows; r++) {                    // caldo (células rellenas)
       for (c = 0; c < cols; c++) {
-        i = idx(c, r);
-        if (!cur[i] || role[i]) continue;
+        i = idx(c, r); if (!cur[i]) continue;
         ctx.fillStyle = PALETTE[(col[i] - 1) % PALETTE.length];
         ctx.fillRect(c * cellW, r * cellH, cw, ch);
       }
     }
-    // Letras: (1) carvar un margen sin caldo, (2) outline de 3px del color contrario al tema, (3) relleno H.
-    var OUTLINE = 3, wi, w, tz, m, cc, rr;
+    // Texto encima del caldo: contorno (contrario al tema) + relleno del color H.
     var outlineColor = document.documentElement.classList.contains("dark") ? "#fbf1c7" : "#282828";
-    for (wi = 0; wi < words.length; wi++) {         // 1) sin caldo en el borde (3px)
-      w = words[wi]; if (!present(w)) continue;
-      tz = w.trazo;
-      for (m = 0; m < tz.length; m += 2) {
-        cc = w.box.c0 + tz[m]; rr = w.box.r0 + tz[m + 1];
-        if (cc < 0 || rr < 0 || cc >= cols || rr >= rows) continue;
-        ctx.clearRect(cc * cellW - OUTLINE, rr * cellH - OUTLINE, cellW + 2 * OUTLINE, cellH + 2 * OUTLINE);
-      }
-    }
-    for (wi = 0; wi < words.length; wi++) {         // 2) outline (negro en claro, claro en oscuro)
-      w = words[wi]; if (!present(w)) continue;
-      ctx.globalAlpha = w.alpha; ctx.fillStyle = outlineColor;
-      tz = w.trazo;
-      for (m = 0; m < tz.length; m += 2) {
-        cc = w.box.c0 + tz[m]; rr = w.box.r0 + tz[m + 1];
-        if (cc < 0 || rr < 0 || cc >= cols || rr >= rows) continue;
-        ctx.fillRect(cc * cellW - OUTLINE, rr * cellH - OUTLINE, cw + 2 * OUTLINE, ch + 2 * OUTLINE);
-      }
-    }
-    for (wi = 0; wi < words.length; wi++) {         // 3) relleno del color H
-      w = words[wi]; if (!present(w)) continue;
-      ctx.globalAlpha = w.alpha; ctx.fillStyle = w.hex;
-      tz = w.trazo;
-      for (m = 0; m < tz.length; m += 2) {
-        cc = w.box.c0 + tz[m]; rr = w.box.r0 + tz[m + 1];
-        if (cc < 0 || rr < 0 || cc >= cols || rr >= rows) continue;
-        ctx.fillRect(cc * cellW, rr * cellH, cw, ch);
-      }
+    ctx.textBaseline = "alphabetic"; ctx.lineJoin = "round"; ctx.lineWidth = OUTLINE * 2;
+    for (var wi = 0; wi < words.length; wi++) {
+      var w = words[wi]; if (!present(w)) continue;
+      ctx.globalAlpha = w.alpha; ctx.font = w.font;
+      var x = w.box.c0 * cellW, y = w.box.r0 * cellH + w.asc + 1;
+      ctx.strokeStyle = outlineColor; ctx.strokeText(w.text, x, y);
+      ctx.fillStyle = w.hex; ctx.fillText(w.text, x, y);
     }
     ctx.globalAlpha = 1;
   }
 
-  // ---------- Rasterizar cada palabra a células y clasificar (trazo / vacío / libre) ----------
-  function rasterize(w) {
-    var lv = LEVELS[w.level], px = GLYPH_CELLS * CELL;
-    var off = document.createElement("canvas"), octx = off.getContext("2d");
-    octx.font = px + "px " + lv.fam;
-    var mt = octx.measureText(w.text);
-    var asc = mt.actualBoundingBoxAscent || px * 0.8, desc = mt.actualBoundingBoxDescent || px * 0.25;
-    var wPx = Math.max(1, Math.ceil(mt.width)) + 2, hPx = Math.max(1, Math.ceil(asc + desc)) + 2;
-    off.width = wPx; off.height = hPx;
-    octx.font = px + "px " + lv.fam; octx.textBaseline = "alphabetic"; octx.fillStyle = "#fff";
-    octx.fillText(w.text, 1, 1 + asc);
-    var img = octx.getImageData(0, 0, wPx, hPx).data;
-    var wc = Math.max(1, Math.round(wPx / CELL)), rc = Math.max(1, Math.round(hPx / CELL));
-    var ink = new Uint8Array(wc * rc), cc, rr, x, y;
-    for (rr = 0; rr < rc; rr++) for (cc = 0; cc < wc; cc++) {
-      var x0 = Math.floor(cc * wPx / wc), x1 = Math.floor((cc + 1) * wPx / wc);
-      var y0 = Math.floor(rr * hPx / rc), y1 = Math.floor((rr + 1) * hPx / rc), sum = 0, cnt = 0;
-      for (y = y0; y < y1; y++) for (x = x0; x < x1; x++) { sum += img[(y * wPx + x) * 4 + 3]; cnt++; }
-      ink[rr * wc + cc] = (cnt && sum / cnt > 60) ? 1 : 0;
-    }
-    function inkAt(c2, r2) { return (c2 < 0 || r2 < 0 || c2 >= wc || r2 >= rc) ? 0 : ink[r2 * wc + c2]; }
-    // Flood fill del exterior (células sin tinta alcanzables desde el borde).
-    var ext = new Uint8Array(wc * rc), st = [];
-    function tryPush(c2, r2) { if (c2 < 0 || r2 < 0 || c2 >= wc || r2 >= rc) return; var i2 = r2 * wc + c2; if (ink[i2] || ext[i2]) return; ext[i2] = 1; st.push(i2); }
-    for (cc = 0; cc < wc; cc++) { tryPush(cc, 0); tryPush(cc, rc - 1); }
-    for (rr = 0; rr < rc; rr++) { tryPush(0, rr); tryPush(wc - 1, rr); }
-    while (st.length) { var p = st.pop(), c3 = p % wc, r3 = (p / wc) | 0; tryPush(c3 - 1, r3); tryPush(c3 + 1, r3); tryPush(c3, r3 - 1); tryPush(c3, r3 + 1); }
-    var trazo = [], empty = [];
-    for (rr = 0; rr < rc; rr++) for (cc = 0; cc < wc; cc++) {
-      var i3 = rr * wc + cc;
-      if (ink[i3]) {
-        if (!inkAt(cc - 1, rr) || !inkAt(cc + 1, rr) || !inkAt(cc, rr - 1) || !inkAt(cc, rr + 1)) { trazo.push(cc, rr); }
-        else { empty.push(cc, rr); }               // tinta interior (grosor del trazo) -> vacío
-      } else if (!ext[i3]) { empty.push(cc, rr); }  // hueco encerrado (contador) -> vacío
-    }
-    // Halo: aura de células alrededor del trazo (contraste H+1), fuera de la región de la letra.
-    function isLetter(c2, r2) { if (c2 < 0 || r2 < 0 || c2 >= wc || r2 >= rc) return false; var ii = r2 * wc + c2; return ink[ii] || !ext[ii]; }
-    var halo = [], seen = {}, m2, dr2, dc2;
-    for (m2 = 0; m2 < trazo.length; m2 += 2) {
-      for (dr2 = -HALO_D; dr2 <= HALO_D; dr2++) for (dc2 = -HALO_D; dc2 <= HALO_D; dc2++) {
-        if (Math.abs(dc2) + Math.abs(dr2) > HALO_D) continue;
-        var hc = trazo[m2] + dc2, hr = trazo[m2 + 1] + dr2;
-        if (isLetter(hc, hr)) continue;
-        var key = hc + "," + hr; if (seen[key]) continue; seen[key] = 1;
-        halo.push(hc, hr);
-      }
-    }
-    w.wc = wc; w.rc = rc; w.trazo = trazo; w.empty = empty; w.halo = halo;
+  // ---------- Medir cada palabra (caja en células) ----------
+  function measureWord(w) {
+    var lv = LEVELS[w.level];
+    w.font = (lv.bold ? "bold " : "") + FONT_PX + "px " + lv.fam;
+    ctx.font = w.font;
+    var mt = ctx.measureText(w.text);
+    w.asc = mt.actualBoundingBoxAscent || FONT_PX * 0.8;
+    var desc = mt.actualBoundingBoxDescent || FONT_PX * 0.25;
+    w.wPx = Math.ceil(mt.width); w.hPx = Math.ceil(w.asc + desc);
+    w.wc = Math.max(1, Math.ceil(w.wPx / cellW)); w.rc = Math.max(1, Math.ceil(w.hPx / cellH));
   }
+  function measureAll() { for (var i = 0; i < words.length; i++) measureWord(words[i]); }
 
   // ---------- Colocación sin solapar / sin cortar ----------
   function boxOverlap(a, b, m) {
@@ -296,13 +206,11 @@
 
   function buildWords() {
     words = WORDS.map(function (def) {
-      var lv = LEVELS[def.level], ci = PALETTE.indexOf(lv.hex) + 1;
-      var ciSafe = ci || randColor();
-      var w = { text: def.text, level: def.level, hex: lv.hex, ci: ciSafe,
-                ci1: (ciSafe % PALETTE.length) + 1, alpha: 0 };   // ci1 = color H+1 para el halo
-      rasterize(w);
-      return w;
+      var lv = LEVELS[def.level], ci = PALETTE.indexOf(lv.hex) + 1, ciSafe = ci || randColor();
+      return { text: def.text, level: def.level, hex: lv.hex, ci: ciSafe,
+               ci1: (ciSafe % PALETTE.length) + 1, alpha: 0 };   // ci1 = color H+1 emitido
     });
+    measureAll();
     placeAll();
     var now = (window.performance && performance.now) ? performance.now() : 0;
     words.forEach(function (w, k) {
@@ -317,20 +225,18 @@
     requestAnimationFrame(frame);
     if (reduceMotion) return;
     for (var i = 0; i < words.length; i++) updateFade(words[i], t);
-    buildRole();
-    if (t - lastStep >= STEP_MS) { step(); maybeInject(); pinWords(); haloWords(); lastStep = t; stepCount++; }
+    if (t - lastStep >= STEP_MS) { step(); maybeInject(); emitWords(); lastStep = t; stepCount++; }
     draw();
   }
 
   function setup() {
     if (built) return;
     buildWords();
-    pinWords();
-    if (reduceMotion) { buildRole(); haloWords(); draw(); }
+    if (reduceMotion) { emitWords(); draw(); }
   }
 
   resize();
-  // Rasterizar cuando las fuentes estén listas (si no, measureText usa una fuente de respaldo).
+  // Medir/colocar cuando las fuentes estén listas (si no, measureText usa una fuente de respaldo).
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(setup);
   else setup();
   setTimeout(setup, 1200);                          // respaldo por si fonts.ready no resuelve
