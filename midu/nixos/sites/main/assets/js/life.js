@@ -45,7 +45,8 @@
   var ROOT = 16, Q_SCALE = 1.2;                                      // preguntas: H1 +20%
   var PALETTE = ["#d79921", "#66981a", "#458588", "#cc311d", "#cc241d", "#b16286", "#1a8598",
                  "#af3a03", "#98971a", "#1a984c", "#b16276", "#926faf", "#d65d0e"];
-  var MENU = PALETTE.length + 1;
+  var MENU = PALETTE.length + 1;                     // células del menú (contraste con el fondo)
+  var QCELL = PALETTE.length + 2;                    // células de las preguntas (mismo tono del tema)
 
   var RGB = PALETTE.map(function (h) { return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; });
   var CONTRAST_MIN = 80, EXCLUDED = {};
@@ -73,8 +74,8 @@
   var EMIT_P = 0.22, EMIT_MARGIN = 2, BTN_EMIT_P = 0.30, BTN_MARGIN = 1;
   var FADE_MS = 350;                                 // fundido de palabras (acto 2, rápido)
   var Q_FADE = 700, Q_HOLD_BASE = 2400, Q_HOLD_PER_CHAR = 50, Q_HOLD_MIN = 3000, Q_HOLD_MAX = 7000;
-  var REVEAL_MS = 1000, ACTION_THROTTLE = 300;
-  var ACT3_INTERVAL = 1000, ACT3_FADE_MS = 800;      // acto 3 (estado permanente): lento, ~1 palabra/segundo
+  var REVEAL_MS = 625, ACTION_THROTTLE = 300;        // 16 palabras * 625ms ≈ 10s de revelado (acto 2)
+  var ACT3_INTERVAL = 2000, ACT3_FADE_MS = 800;      // acto 3 (estado permanente): una palabra cada 2s
 
   var W, H, cols, rows, N, cellW, cellH, isDesktop = true;
   var cur, next, col, colNext;
@@ -167,15 +168,15 @@
       emitBox(b.c0 - EMIT_MARGIN, b.c0 + b.wc + EMIT_MARGIN, b.r0 - EMIT_MARGIN, b.r0 + b.rc + EMIT_MARGIN, w.cellCol);
     }
   }
-  // Las preguntas siembran el color del menú (MENU): beige en oscuro, café en claro. Su texto es de la
-  // paleta, así que texto y células nunca coinciden.
+  // Las preguntas siembran QCELL: mismo tono del tema (claro en claro, oscuro en oscuro). El texto es de
+  // la paleta, así que texto y células nunca coinciden.
   function emitQuestion() {   // mismas reglas de inyección que las palabras: por línea, EMIT_P + EMIT_MARGIN
     if (!ilayout || ialpha < 0.45) return;
     var lay = ilayout, top = (H - lay.totalH) / 2;
     for (var li = 0; li < lay.lines.length; li++) {
       var lw = lay.lineW[li], lx = (W - lw) / 2, ly = top + li * lay.lineH;
       emitBox(Math.floor(lx / cellW) - EMIT_MARGIN, Math.ceil((lx + lw) / cellW) + EMIT_MARGIN,
-              Math.floor(ly / cellH) - EMIT_MARGIN, Math.ceil((ly + lay.size) / cellH) + EMIT_MARGIN, MENU);
+              Math.floor(ly / cellH) - EMIT_MARGIN, Math.ceil((ly + lay.size) / cellH) + EMIT_MARGIN, QCELL);
     }
   }
 
@@ -217,23 +218,27 @@
   function draw() {
     ctx.clearRect(0, 0, W, H);
     var dark = document.documentElement.classList.contains("dark");
-    var menuHex = dark ? "#f9f5d7" : "#32302f", cw = Math.ceil(cellW), ch = Math.ceil(cellH), r, c, i, m;
+    var menuHex = dark ? "#f9f5d7" : "#32302f";       // menú: contrasta con el fondo (claro en oscuro...)
+    var qcellHex = dark ? "#32302f" : "#f9f5d7";       // preguntas: mismo tono del tema (oscuro en oscuro...)
+    var cw = Math.ceil(cellW), ch = Math.ceil(cellH), r, c, i, m;
     for (r = 0; r < rows; r++) for (c = 0; c < cols; c++) {
       i = idx(c, r); m = col[i]; if (!cur[i]) continue;
-      ctx.fillStyle = (m === MENU) ? menuHex : PALETTE[(m - 1) % PALETTE.length];
+      ctx.fillStyle = (m === MENU) ? menuHex : (m === QCELL) ? qcellHex : PALETTE[(m - 1) % PALETTE.length];
       ctx.fillRect(c * cellW, r * cellH, cw, ch);
     }
-    var outlineColor = dark ? "#fbf1c7" : "#282828";
     if (phase === "intro") {
-      if (ilayout && ialpha > 0.002) drawQuestion(ilayout, icolor, ialpha, outlineColor);
+      if (ilayout && ialpha > 0.002) drawQuestion(ilayout, icolor, ialpha, dark ? "#fbf1c7" : "#282828");
     } else {
+      // Palabras: color del tema CONMUTADO (siempre contrasta): claro en oscuro y oscuro en claro, con el
+      // contorno al revés para resaltar sobre el caldo de colores.
+      var wText = dark ? "#fbf1c7" : "#282828", wOutline = dark ? "#282828" : "#fbf1c7";
       ctx.textAlign = "left"; ctx.textBaseline = "alphabetic"; ctx.lineJoin = "round"; ctx.lineWidth = OUTLINE * 2;
+      ctx.strokeStyle = wOutline; ctx.fillStyle = wText;
       for (var wi = 0; wi < words.length; wi++) {
         var w = words[wi]; if (!present(w)) continue;
         ctx.globalAlpha = w.alpha; ctx.font = w.font;
         var x = w.box.c0 * cellW, y = w.box.r0 * cellH + w.asc + 1;
-        ctx.strokeStyle = outlineColor; ctx.strokeText(w.text, x, y);
-        ctx.fillStyle = w.hex; ctx.fillText(w.text, x, y);
+        ctx.strokeText(w.text, x, y); ctx.fillText(w.text, x, y);
       }
       ctx.globalAlpha = 1;
     }
@@ -387,9 +392,8 @@
   function interact(dir) {
     if (uiOpen()) return;
     var t = now(); if (t - lastAction < ACTION_THROTTLE) return; lastAction = t;
-    if (dir < 0) nav = 0;                             // atrás = reiniciar la animación desde el principio
-    else nav = Math.min(NAV_MAX, nav + 1);            // adelante = saltar una
-    scheduleAuto(t);                                  // el auto sigue buscando el acto 3
+    nav = Math.max(0, Math.min(NAV_MAX, nav + (dir < 0 ? -1 : 1)));   // atrás/adelante: una sola
+    scheduleAuto(t);   // tras devolverse, espera el tiempo completo antes de seguir (como la primera vez)
   }
 
   // ---------- Bucle ----------
