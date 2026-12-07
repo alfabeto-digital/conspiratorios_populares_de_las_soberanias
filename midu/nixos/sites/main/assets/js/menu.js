@@ -111,15 +111,7 @@ document.addEventListener("DOMContentLoaded", function () {
       if (l == null || r == null) return;                 // navegador sin soporte: no tocar
       if (l === 0 && r === 0 && m.width === 0) return;     // glifo ausente
       var offset = m.width / 2 - (r - l) / 2;              // centrar la tinta en la caja de avance
-      if (el.closest && el.closest(".menu-button")) {
-        // Disparadores (engranaje / corazón): desplazar por MARGEN (layout), no por transform. En iOS un
-        // transform aplicado tras el pintado deja un "fantasma"; el margen repinta limpio y no recorta.
-        el.style.transform = "";
-        el.style.marginLeft = offset.toFixed(2) + "px";
-        el.style.marginRight = (-offset).toFixed(2) + "px";
-      } else {
-        el.style.transform = "translateX(" + offset.toFixed(2) + "px)";
-      }
+      el.style.transform = "translateX(" + offset.toFixed(2) + "px)";
     } catch (e) {}
   }
   function centerAllGlyphs() {
@@ -129,10 +121,21 @@ document.addEventListener("DOMContentLoaded", function () {
     var icons = document.querySelectorAll("#floating-menu .icon, #floating-settings .icon, #expanded-menu .icon, .settings-item .icon");
     for (var i = 0; i < icons.length; i++) centerGlyph(icons[i]);
   }
+  // Tras centrar, el translateX deja en iOS un "fantasma" del glifo en su posición previa, solo en los
+  // disparadores (los íconos internos se repintan al abrirse). Lo limpiamos DESTRUYENDO y recreando su
+  // capa (display:none -> reflow -> display), que es justo lo que logra la primera interacción.
+  function forceRepaint() {
+    ["floating-menu", "floating-settings"].forEach(function (id) {
+      var el = document.getElementById(id); if (!el) return;
+      var prev = el.style.display; el.style.display = "none"; void el.offsetHeight; el.style.display = prev;
+    });
+  }
   // Medir tras cargar las fuentes (si no, measureText usa la fuente de respaldo y da mal el cálculo).
-  // El doble requestAnimationFrame aplica el translateX después de un repintado, para que la capa ya
-  // exista y no quede un glifo "fantasma" en iOS.
-  function runCenter() { requestAnimationFrame(function () { requestAnimationFrame(centerAllGlyphs); }); }
+  function runCenter() {
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () { centerAllGlyphs(); forceRepaint(); });
+    });
+  }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(runCenter);
   else setTimeout(runCenter, 300);
 
