@@ -470,11 +470,15 @@
       var ts = tS; tS = null; var tc = e.changedTouches && e.changedTouches[0]; if (!ts || !tc) return;
       if (Math.abs(tc.clientX - ts.x) > 30 || Math.abs(tc.clientY - ts.y) > 30) return;   // swipe/scroll, no tap
       if (e.target && e.target.closest && e.target.closest(MENUSEL)) return;
+      // Tap que gestionamos nosotros: cancelamos el click sintético que el navegador emite tras el
+      // touchend. Sin esto, ese click cae sobre el fondo del diálogo modal y lo cierra de inmediato
+      // (search-dialog.js cierra al hacer click en el backdrop), abriendo y cerrando buscador y teclado.
+      if (e.cancelable) e.preventDefault();
       lastTouch = now();
       var w = hitWord(tc.clientX, tc.clientY);
       if (w) { openSearch(w.text); return; }          // tap en palabra -> búsqueda
       interact(ts.x < window.innerWidth / 2 ? -1 : 1);
-    }, { passive: true });
+    }, { passive: false });
   }
   var rtimer;
   function onResize() { clearTimeout(rtimer); rtimer = setTimeout(resize, 120); }
