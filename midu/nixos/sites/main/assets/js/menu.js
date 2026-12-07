@@ -123,11 +123,11 @@ document.addEventListener("DOMContentLoaded", function () {
     for (var i = 0; i < icons.length; i++) centerGlyph(icons[i]);
   }
   // Medir tras cargar las fuentes (si no, measureText usa la fuente de respaldo y da mal el cálculo).
-  if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(centerAllGlyphs);
-  } else {
-    setTimeout(centerAllGlyphs, 300);
-  }
+  // El doble requestAnimationFrame aplica el translateX después de un repintado, para que la capa ya
+  // exista y no quede un glifo "fantasma" en iOS.
+  function runCenter() { requestAnimationFrame(function () { requestAnimationFrame(centerAllGlyphs); }); }
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(runCenter);
+  else setTimeout(runCenter, 300);
 
   applyTheme();
   syncA11y();

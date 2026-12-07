@@ -97,6 +97,11 @@ body {
   font-weight: bold;
   margin: 0;
 }
+/* En iOS (Safari) la sombra del título se ve más fuerte: la bajamos 30% (alfa 0.25 -> 0.175).
+   @supports(-webkit-touch-callout: none) aísla iOS Safari. */
+@supports (-webkit-touch-callout: none) {
+  .header h1 { text-shadow: 3px 3px 5px rgba(0, 0, 0, 0.175); }
+}
 /* Subtítulo con tratamiento de H2 de la skill: teal + DaddyTimeMono (--font-h). */
 .header h2 {
   font-family: var(--font-h);
@@ -136,9 +141,10 @@ body {
 #life-canvas { display: block; width: 100%; height: 100%; border-radius: 15px; }
 
 /* En la portada, la simulación se extiende por debajo de la barra de navegación del navegador (móvil):
-   el panel usa la altura GRANDE del viewport (lvh), que es estable (no cambia al ocultarse/mostrarse la
-   barra, evitando parpadeos), y su borde inferior sangra bajo la barra. Los menús flotantes (fixed) y el
-   header siguen por encima. En escritorio lvh == vh, así que no cambia nada. */
+   el panel usa la altura GRANDE del viewport (lvh) y su borde inferior sangra bajo la barra. Los menús
+   flotantes (fixed) y el header siguen por encima. En escritorio lvh == vh, así que no cambia nada.
+   (Nota: esto hace la portada scrolleable en iOS; al colapsar las barras, el primer toque en los botones
+   las restaura — contrapartida inevitable de este efecto en Safari.) */
 body.home { min-height: 100vh; min-height: 100lvh; }
 body.home .dynamic-content { margin-bottom: calc(-1 * (10px + env(safe-area-inset-bottom))); }
 
@@ -189,6 +195,14 @@ body.home .dynamic-content { margin-bottom: calc(-1 * (10px + env(safe-area-inse
   box-shadow: inset 6px 6px 12px var(--glass-shadow), inset -6px -6px 12px var(--glass-hi);
 }
 .menu-button .icon { font-family: var(--font-ui); color: var(--g-peach); font-size: 32px; }
+/* Los íconos se ink-centran por JS con translateX. En iOS, aplicar un transform tras el pintado inicial
+   deja un "fantasma" (duplicado) hasta el primer repintado. Los promovemos a su propia capa desde el
+   inicio (will-change + backface-visibility) para que el translateX no deje rastro. */
+.menu-button .icon, #expanded-menu .icon, .settings-item .icon {
+  will-change: transform;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
 
 /* Los menús NO se despliegan: sus botones EMERGEN (materializan). El contenedor solo controla
    visibilidad; al cerrar se desvanece. Está anclado a la línea de los disparadores (bottom:15+safe,

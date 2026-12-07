@@ -52,7 +52,7 @@
   var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2));
   var CELL = 8;                                     // px CSS objetivo por célula
-  var STEP_MS = 112;                                // cadencia del paso de Conway (−20% de velocidad)
+  var STEP_MS = 140;                                // cadencia del paso de Conway (−20% adicional)
   var OUTLINE = 3;                                  // grosor (px) del contorno del texto
   var EMIT_P = 0.22, EMIT_MARGIN = 2;               // emisión alrededor del texto
   var BTN_EMIT_P = 0.30, BTN_MARGIN = 1;            // emisión de acento alrededor de los botones del menú
