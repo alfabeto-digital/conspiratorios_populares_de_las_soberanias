@@ -21,13 +21,13 @@
     "¿Qué son los Conspiratorios populares de las soberanías?",
     "¿Qué es una midu?",
     "¿Dónde están nuestras memorias?",
-    "¿Quién las controla?",
-    "¿Cuáles son las interfaces con las que manipulamos nuestras memorias?",
+    "¿Quién las gobierna?",
+    "¿Cuáles son las interfaces con las que interactuamos con nuestras memorias?",
     "¿Cuáles son las infraestructuras en donde existen?",
-    "¿Cuáles son las subjetividades que gobiernan nuestras memorias?",
+    "¿Cuáles son las subjetividades que se transfieren a nuestras memorias?",
     "¿Cómo recuperamos nuestras soberanías?",
     "¿Qué servicios necesitamos para cuidar nuestras memorias?",
-    "¿Qué ejercicios de gobernanzas participativas de las memorias podríamos hacer?",
+    "¿Qué acuerdos de gobernanzas participativas de las memorias podríamos hacer?",
     "¿En qué contextos?",
     "¿Cómo replicamos nuestras infraestructuras?",
     "¿Cómo construímos un lenguaje común?",
@@ -71,18 +71,19 @@
   var dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2));
   var CELL = 8, STEP_MS = 560, OUTLINE = 3;
   var EMIT_P = 0.22, EMIT_MARGIN = 2, BTN_EMIT_P = 0.30, BTN_MARGIN = 1;
-  var FADE_MS = 350;                                 // fundido de palabras (rápido)
+  var FADE_MS = 350;                                 // fundido de palabras (acto 2, rápido)
   var Q_FADE = 700, Q_HOLD_BASE = 2400, Q_HOLD_PER_CHAR = 50, Q_HOLD_MIN = 3000, Q_HOLD_MAX = 7000;
   var REVEAL_MS = 1000, ACTION_THROTTLE = 300;
+  var ACT3_INTERVAL = 1000, ACT3_FADE_MS = 800;      // acto 3 (estado permanente): lento, ~1 palabra/segundo
 
   var W, H, cols, rows, N, cellW, cellH, isDesktop = true;
   var cur, next, col, colNext;
   var cand = new Uint8Array(8);
   var stepCount = 0, lastStep = 0, started = false, lastFrameT = 0, lastAction = 0;
-  var words = [], built = false, act3Inited = false;
-  var nav = 0, autoOn = true, autoAt = Infinity;
+  var words = [], built = false, act3Inited = false, act3Next = 0;
+  var nav = 0, autoAt = Infinity;
   var phase = "intro";                               // "intro" | "words"
-  var iq = 0, ialpha = 0, istate = "in", it0 = 0, ilayout = null, icolor = "#d65d0e", icolorIdx = 13;
+  var iq = 0, ialpha = 0, istate = "in", it0 = 0, ilayout = null, icolor = "#d65d0e";
 
   function idx(c, r) { return r * cols + c; }
   function randColor() { return 1 + ((Math.random() * PALETTE.length) | 0); }
@@ -166,13 +167,15 @@
       emitBox(b.c0 - EMIT_MARGIN, b.c0 + b.wc + EMIT_MARGIN, b.r0 - EMIT_MARGIN, b.r0 + b.rc + EMIT_MARGIN, w.cellCol);
     }
   }
-  function emitQuestion() {   // mismas reglas que las palabras: por línea, EMIT_P + EMIT_MARGIN
+  // Las preguntas siembran el color del menú (MENU): beige en oscuro, café en claro. Su texto es de la
+  // paleta, así que texto y células nunca coinciden.
+  function emitQuestion() {   // mismas reglas de inyección que las palabras: por línea, EMIT_P + EMIT_MARGIN
     if (!ilayout || ialpha < 0.45) return;
     var lay = ilayout, top = (H - lay.totalH) / 2;
     for (var li = 0; li < lay.lines.length; li++) {
       var lw = lay.lineW[li], lx = (W - lw) / 2, ly = top + li * lay.lineH;
       emitBox(Math.floor(lx / cellW) - EMIT_MARGIN, Math.ceil((lx + lw) / cellW) + EMIT_MARGIN,
-              Math.floor(ly / cellH) - EMIT_MARGIN, Math.ceil((ly + lay.size) / cellH) + EMIT_MARGIN, icolorIdx);
+              Math.floor(ly / cellH) - EMIT_MARGIN, Math.ceil((ly + lay.size) / cellH) + EMIT_MARGIN, MENU);
     }
   }
 
@@ -268,7 +271,7 @@
     }
     ctx.globalAlpha = 1; ctx.textAlign = "left";
   }
-  function startQuestion(i) { ilayout = layoutQuestion(QUESTIONS[i]); var p = pickColors(); icolor = p.hex; icolorIdx = p.cellCol; }
+  function startQuestion(i) { ilayout = layoutQuestion(QUESTIONS[i]); icolor = PALETTE[(Math.random() * PALETTE.length) | 0]; }   // texto: color de la paleta (células: MENU)
   function questionHold(text) { return Math.max(Q_HOLD_MIN, Math.min(Q_HOLD_MAX, Q_HOLD_BASE + text.length * Q_HOLD_PER_CHAR)); }
 
   function updateIntro(t) {
@@ -290,25 +293,32 @@
   }
 
   // ---------- Actos 2 y 3: palabras ----------
-  function cycleWord(w, t, st) {                      // acto 3: aparece/desaparece aleatoriamente
-    if (w.a3phase === "hold") { if (w.alpha < 1) w.alpha = Math.min(1, w.alpha + st); if (t - w.a3t0 >= w.a3hold) { w.a3phase = "out"; } }
+  function cycleWord(w, st) {                         // acto 3: aparece/desaparece; el disparo lo hace un timer global
+    if (w.a3phase === "hold") { if (w.alpha < 1) w.alpha = Math.min(1, w.alpha + st); }
     else if (w.a3phase === "out") { w.alpha = Math.max(0, w.alpha - st); if (w.alpha <= 0.02) { w.box = null; reroll(w); w.a3phase = "wait"; } }
     else if (w.a3phase === "wait") { w.box = findBox(w); if (w.box) w.a3phase = "in"; }
-    else { w.alpha = Math.min(1, w.alpha + st); if (w.alpha >= 1) { w.a3phase = "hold"; w.a3t0 = t; w.a3hold = 2500 + Math.random() * 5000; } }
+    else { w.alpha = Math.min(1, w.alpha + st); if (w.alpha >= 1) w.a3phase = "hold"; }
   }
   function initAct3(t) {
-    act3Inited = true;
-    for (var i = 0; i < words.length; i++) { var w = words[i]; if (!w.box) w.box = findBox(w); w.alpha = Math.max(w.alpha, 0.6); w.a3phase = "hold"; w.a3t0 = t; w.a3hold = 1200 + Math.random() * 6000; }
+    act3Inited = true; act3Next = t + ACT3_INTERVAL;
+    for (var i = 0; i < words.length; i++) { var w = words[i]; if (!w.box) w.box = findBox(w); w.alpha = Math.max(w.alpha, 0.6); w.a3phase = "hold"; }
   }
   function updateWords(t) {
-    if (nav < NQ) { phase = "intro"; iq = Math.min(nav, NQ - 1); startQuestion(iq); istate = "in"; ialpha = 0; it0 = t; return; }
-    var dt = Math.min(100, t - (lastFrameT || t)); lastFrameT = t; var st = dt / FADE_MS;
-    if (nav >= NAV_MAX) {
+    if (nav < NQ) { phase = "intro"; iq = Math.min(nav, NQ - 1); startQuestion(iq); istate = "in"; ialpha = 0; it0 = t; act3Inited = false; return; }
+    var dt = Math.min(100, t - (lastFrameT || t)); lastFrameT = t;
+    if (nav >= NAV_MAX) {                             // acto 3 permanente: lento, ~1 palabra/segundo
       if (!act3Inited) initAct3(t);
-      for (var i = 0; i < words.length; i++) cycleWord(words[i], t, st);
+      if (t >= act3Next) {                            // cada ACT3_INTERVAL: una palabra "hold" empieza a desaparecer
+        var holds = [];
+        for (var h = 0; h < words.length; h++) if (words[h].a3phase === "hold" && words[h].alpha > 0.9) holds.push(h);
+        if (holds.length) words[holds[(Math.random() * holds.length) | 0]].a3phase = "out";
+        act3Next = t + ACT3_INTERVAL;
+      }
+      var st3 = dt / ACT3_FADE_MS;
+      for (var i = 0; i < words.length; i++) cycleWord(words[i], st3);
     } else {
       act3Inited = false;
-      var shownCount = nav - NQ + 1;
+      var st = dt / FADE_MS, shownCount = nav - NQ + 1;
       for (var j = 0; j < words.length; j++) {
         var w = words[j], target = (j < shownCount) ? 1 : 0;
         if (target && !w.box) w.box = findBox(w);
@@ -321,8 +331,9 @@
 
   // ---------- Medición / colocación de palabras (tamaño H4) ----------
   function measureWord(w) {
-    w.font = fontPx(4) + "px " + FONT_FAM; ctx.font = w.font;
-    var mt = ctx.measureText(w.text), px = fontPx(4);
+    var lvl = isDesktop ? 4 : 3;                      // palabras: H4 en desktop, H3 en móvil (un nivel más)
+    w.font = fontPx(lvl) + "px " + FONT_FAM; ctx.font = w.font;
+    var mt = ctx.measureText(w.text), px = fontPx(lvl);
     w.asc = mt.actualBoundingBoxAscent || px * 0.8; var desc = mt.actualBoundingBoxDescent || px * 0.25;
     w.wPx = Math.ceil(mt.width); w.hPx = Math.ceil(w.asc + desc);
     w.wc = Math.max(1, Math.ceil(w.wPx / cellW)); w.rc = Math.max(1, Math.ceil(w.hPx / cellH));
@@ -352,11 +363,11 @@
     measureAll();
     for (var i = 0; i < words.length; i++) reroll(words[i]);
     if (reduceMotion) {                              // sin recorrido: todas visibles (acto 2 completo)
-      phase = "words"; nav = NAV_MAX - 1; autoOn = false;
+      phase = "words"; nav = NAV_MAX - 1;
       for (var j = 0; j < words.length; j++) { words[j].alpha = 1; words[j].box = findBox(words[j]); }
     } else {
       nav = 0; phase = "intro"; iq = 0; istate = "in"; ialpha = 0; it0 = now(); startQuestion(0);
-      autoOn = true; scheduleAuto(it0);
+      scheduleAuto(it0);
     }
     built = true;
   }
@@ -376,15 +387,16 @@
   function interact(dir) {
     if (uiOpen()) return;
     var t = now(); if (t - lastAction < ACTION_THROTTLE) return; lastAction = t;
-    autoOn = false;                                  // el usuario toma el control
-    nav = Math.max(0, Math.min(NAV_MAX, nav + (dir < 0 ? -1 : 1)));
+    if (dir < 0) nav = 0;                             // atrás = reiniciar la animación desde el principio
+    else nav = Math.min(NAV_MAX, nav + 1);            // adelante = saltar una
+    scheduleAuto(t);                                  // el auto sigue buscando el acto 3
   }
 
   // ---------- Bucle ----------
   function frame(t) {
     requestAnimationFrame(frame);
     if (reduceMotion) return;
-    if (built && autoOn && nav < NAV_MAX && t >= autoAt) { nav++; scheduleAuto(t); }
+    if (built && nav < NAV_MAX && t >= autoAt) { nav++; scheduleAuto(t); }   // auto siempre busca el acto 3
     if (t - lastStep >= STEP_MS) {
       step(); maybeInject();
       if (phase === "intro") emitQuestion(); else emitWords();
