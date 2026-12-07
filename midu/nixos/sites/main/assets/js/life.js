@@ -1,9 +1,10 @@
 // Portada: juego de la vida de Conway corriendo de forma CONTINUA como fondo vivo, y encima el TEXTO de
-// cada palabra como texto real, superpuesto al caldo. Cada palabra EMITE células del color H+1 a su
-// alrededor; los botones del menú (cerrados o desplegados) EMITEN células peach, así siempre interactúan
-// con el caldo. El texto usa ProFont IIx (bold de H2 en adelante) a los tamaños de H1..H6 (x2 en escritorio,
-// x1 en móvil) con un outline del color contrario al tema. Posiciones aleatorias sin solaparse ni cortarse
-// ni caer en la franja inferior de los menús; reaparecen con fundido. Respeta prefers-reduced-motion.
+// cada palabra como texto real, superpuesto al caldo. Cada palabra EMITE células de un color aleatorio y
+// su texto es de otro color aleatorio; al reaparecer se re-sortean ambos, evitando pares de bajo contraste
+// (tabla EXCLUDED). Los botones del menú (cerrados o desplegados) EMITEN células de acento: blancas en
+// tema oscuro, negras en tema claro. Texto con DepartureMono (bold de H2 en adelante) a los tamaños de
+// H1..H6 (x2 escritorio, x1 móvil) y outline contrario al tema. Posiciones aleatorias sin solaparse ni
+// cortarse ni caer en la franja inferior de los menús; reaparecen con fundido. Respeta reduce-motion.
 (function () {
   var canvas = document.getElementById("life-canvas");
   if (!canvas) return;
@@ -17,25 +18,44 @@
     { text: "soberanías", level: 3 },
     { text: "gobernanzas", level: 3 }
   ];
-  var LEVELS = {
-    1: { hex: "#d65d0e", bold: false },  // H1 peach
-    2: { hex: "#66981a", bold: true },   // H2 teal (negrita)
-    3: { hex: "#d79921", bold: true }    // H3 yellow (negrita)
-  };
-  var FONT_FAM = '"ProFont IIx Nerd Font", monospace';
-  var HSCALE = { 1: 2, 2: 1.5, 3: 1.17, 4: 1, 5: 0.83, 6: 0.67 };  // tamaños originales H1..H6 (em)
+  var LEVELS = { 1: { bold: false }, 2: { bold: true }, 3: { bold: true } };  // negrita de H2 en adelante
+  var FONT_FAM = '"DepartureMono Nerd Font", monospace';                      // fuente de H1 para todas
+  var HSCALE = { 1: 2, 2: 1.5, 3: 1.17, 4: 1, 5: 0.83, 6: 0.67 };            // tamaños originales H1..H6 (em)
   var ROOT = 16;
   var PALETTE = ["#d79921", "#66981a", "#458588", "#cc311d", "#cc241d", "#b16286", "#1a8598",
                  "#af3a03", "#98971a", "#1a984c", "#b16276", "#926faf", "#d65d0e"];
-  var PEACH = PALETTE.indexOf("#d65d0e") + 1;       // índice de color (1-based) del peach
+  var MENU = PALETTE.length + 1;                     // centinela: células del menú (blanco/negro según tema)
+
+  // Tabla de pares EXCLUIDOS (bajo contraste): se calcula por distancia RGB, en ambos órdenes, para
+  // que el color del texto y el de sus células nunca sean demasiado parecidos.
+  var RGB = PALETTE.map(function (h) { return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; });
+  var CONTRAST_MIN = 80;
+  var EXCLUDED = {};
+  (function () {
+    for (var i = 0; i < PALETTE.length; i++) for (var j = 0; j < PALETTE.length; j++) {
+      if (i === j) continue;
+      var a = RGB[i], b = RGB[j], dx = a[0] - b[0], dy = a[1] - b[1], dz = a[2] - b[2];
+      if (Math.sqrt(dx * dx + dy * dy + dz * dz) < CONTRAST_MIN) EXCLUDED[i + "," + j] = true;
+    }
+  })();
+  // Elige color de texto y color de células (distintos y con contraste suficiente).
+  function pickColors() {
+    for (var a = 0; a < 80; a++) {
+      var ti = (Math.random() * PALETTE.length) | 0, cj = (Math.random() * PALETTE.length) | 0;
+      if (ti === cj || EXCLUDED[ti + "," + cj]) continue;
+      return { hex: PALETTE[ti], cellCol: cj + 1 };
+    }
+    var ti2 = (Math.random() * PALETTE.length) | 0, cj2 = (ti2 + 7) % PALETTE.length;  // respaldo: distintos
+    return { hex: PALETTE[ti2], cellCol: cj2 + 1 };
+  }
 
   var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2));
   var CELL = 8;                                     // px CSS objetivo por célula
   var STEP_MS = 90;                                 // cadencia del paso de Conway
   var OUTLINE = 3;                                  // grosor (px) del contorno del texto
-  var EMIT_P = 0.22, EMIT_MARGIN = 2;               // emisión H+1 alrededor del texto
-  var BTN_EMIT_P = 0.30, BTN_MARGIN = 1;            // emisión peach alrededor de los botones del menú
+  var EMIT_P = 0.22, EMIT_MARGIN = 2;               // emisión alrededor del texto
+  var BTN_EMIT_P = 0.30, BTN_MARGIN = 1;            // emisión de acento alrededor de los botones del menú
   var FADE_MS = 900, HOLD_MS = 7000, HOLD_JITTER = 4000, WORD_STAGGER = 600;
 
   var W, H, cols, rows, N, cellW, cellH, isDesktop = true;
@@ -49,6 +69,7 @@
   function easeInOut(p) { return p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; }
   function present(w) { return w.box && w.alpha > 0.03; }
   function fontPx(level) { return Math.round((HSCALE[level] || 1) * ROOT * (isDesktop ? 2 : 1)); }
+  function reroll(w) { var p = pickColors(); w.hex = p.hex; w.cellCol = p.cellCol; }
 
   // ---------- Caldo (juego de la vida) ----------
   function resize() {
@@ -125,23 +146,23 @@
     t = col; col = colNext; colNext = t;
   }
 
-  // Cada palabra EMITE células del color H+1 en su caja (y un margen), sembrando vida contrastante.
+  // Cada palabra EMITE células de su color (aleatorio) en su caja y un margen alrededor.
   function emitWords() {
     for (var wi = 0; wi < words.length; wi++) {
       var w = words[wi]; if (!present(w)) continue;
-      var b = w.box, ci1 = w.ci1;
+      var b = w.box, cc = w.cellCol;
       var c0 = b.c0 - EMIT_MARGIN, c1 = b.c0 + b.wc + EMIT_MARGIN, r0 = b.r0 - EMIT_MARGIN, r1 = b.r0 + b.rc + EMIT_MARGIN;
       for (var r = r0; r < r1; r++) {
         if (r < 0 || r >= rows) continue;
         for (var c = c0; c < c1; c++) {
           if (c < 0 || c >= cols) continue;
-          if (Math.random() < EMIT_P) { var i = idx(c, r); cur[i] = 1; col[i] = ci1; }
+          if (Math.random() < EMIT_P) { var i = idx(c, r); cur[i] = 1; col[i] = cc; }
         }
       }
     }
   }
 
-  // ---------- Botones del menú: emiten células peach alrededor (siempre que estén visibles) ----------
+  // ---------- Botones del menú: emiten células de acento (blanco/negro según tema) ----------
   function menuButtons() {
     var out = [];
     function push(el) { if (el) out.push(el); }
@@ -168,13 +189,13 @@
         for (var c = c0; c <= c1; c++) {
           if (c < 0 || c >= cols) continue;
           var dx = c - cc, dy = r - rr; if (dx * dx + dy * dy > radc * radc) continue;  // disco
-          if (Math.random() < BTN_EMIT_P) { var i = idx(c, r); cur[i] = 1; col[i] = PEACH; }
+          if (Math.random() < BTN_EMIT_P) { var i = idx(c, r); cur[i] = 1; col[i] = MENU; }
         }
       }
     }
   }
 
-  // Fila superior de la franja inferior de los menús (los disparadores): las palabras no caen por debajo.
+  // Fila superior de la franja inferior de los menús (disparadores): las palabras no caen por debajo.
   function bandTopRow() {
     var cr = canvas.getBoundingClientRect(), top = Infinity;
     ["floating-menu", "floating-settings"].forEach(function (id) {
@@ -189,16 +210,18 @@
 
   function draw() {
     ctx.clearRect(0, 0, W, H);                      // transparente: deja ver el panel temático detrás
-    var cw = Math.ceil(cellW), ch = Math.ceil(cellH), r, c, i;
+    var dark = document.documentElement.classList.contains("dark");
+    var menuHex = dark ? "#ffffff" : "#000000";
+    var cw = Math.ceil(cellW), ch = Math.ceil(cellH), r, c, i, m;
     for (r = 0; r < rows; r++) {                    // caldo (células rellenas)
       for (c = 0; c < cols; c++) {
-        i = idx(c, r); if (!cur[i]) continue;
-        ctx.fillStyle = PALETTE[(col[i] - 1) % PALETTE.length];
+        i = idx(c, r); m = col[i]; if (!cur[i]) continue;
+        ctx.fillStyle = (m === MENU) ? menuHex : PALETTE[(m - 1) % PALETTE.length];
         ctx.fillRect(c * cellW, r * cellH, cw, ch);
       }
     }
-    // Texto encima del caldo: contorno (contrario al tema) + relleno del color H.
-    var outlineColor = document.documentElement.classList.contains("dark") ? "#fbf1c7" : "#282828";
+    // Texto encima del caldo: contorno (contrario al tema) + relleno de su color aleatorio.
+    var outlineColor = dark ? "#fbf1c7" : "#282828";
     ctx.textBaseline = "alphabetic"; ctx.lineJoin = "round"; ctx.lineWidth = OUTLINE * 2;
     for (var wi = 0; wi < words.length; wi++) {
       var w = words[wi]; if (!present(w)) continue;
@@ -253,17 +276,14 @@
       w.alpha = 1; if (t - w.pt >= w.hold) { w.phase = "out"; w.pt = t; }
     } else if (w.phase === "out") {
       var b = Math.max(0, Math.min(1, (t - w.pt) / FADE_MS)); w.alpha = 1 - easeInOut(b);
-      if (t - w.pt >= FADE_MS) { w.alpha = 0; w.box = null; w.phase = "in"; w.pt = t; }  // libera el espacio
+      if (t - w.pt >= FADE_MS) { w.alpha = 0; w.box = null; reroll(w); w.phase = "in"; w.pt = t; }  // nuevo color + reubica
     }
   }
 
   function buildWords() {
-    words = WORDS.map(function (def) {
-      var lv = LEVELS[def.level], ci = PALETTE.indexOf(lv.hex) + 1, ciSafe = ci || randColor();
-      return { text: def.text, level: def.level, hex: lv.hex, ci: ciSafe,
-               ci1: (ciSafe % PALETTE.length) + 1, alpha: 0 };   // ci1 = color H+1 emitido
-    });
+    words = WORDS.map(function (def) { return { text: def.text, level: def.level, alpha: 0 }; });
     measureAll();
+    for (var i = 0; i < words.length; i++) reroll(words[i]);    // color inicial aleatorio (con contraste)
     placeAll();
     var now = (window.performance && performance.now) ? performance.now() : 0;
     words.forEach(function (w, k) {
