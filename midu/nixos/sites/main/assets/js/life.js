@@ -367,12 +367,25 @@
       if (b.wc !== w.wc || b.rc !== w.rc || b.c0 + b.wc > cols || b.r0 + b.rc > playRows) w.box = null;
     }
   }
-  // Rehace las medidas con la fuente actual (cambia al activar/desactivar la lectura accesible): las
-  // métricas de OpenDyslexic difieren, así que recalculamos cajas de palabras y la pregunta en curso.
+  // Rehace las medidas con la fuente actual (al activar/desactivar la lectura accesible): las métricas de
+  // OpenDyslexic difieren. NO soltamos las cajas (eso ocultaría las palabras ya visibles y solo las nuevas
+  // reaparecerían con la fuente nueva); actualizamos el tamaño de cada caja EN SU SITIO, ajustándola para
+  // que siga en pantalla, y solo rebuscamos si de plano ya no cabe. Así se repintan TODAS en cada cambio.
   function relayout() {
     if (!built) return;
-    measureAll(); revalidateBoxes();
-    if (reduceMotion) { for (var i = 0; i < words.length; i++) if (!words[i].box) words[i].box = findBox(words[i]); }
+    measureAll();
+    var playRows = Math.min(rows, bandTopRow());
+    for (var i = 0; i < words.length; i++) {
+      var w = words[i], b = w.box;
+      if (b) {
+        b.wc = w.wc; b.rc = w.rc;
+        b.c0 = Math.max(0, Math.min(b.c0, cols - w.wc));
+        b.r0 = Math.max(0, Math.min(b.r0, playRows - w.rc));
+        if (b.c0 + b.wc > cols || b.r0 + b.rc > playRows) w.box = findBox(w);   // no cabe ni ajustada
+      } else if (reduceMotion) {
+        w.box = findBox(w);
+      }
+    }
     if (phase === "intro" && ilayout) ilayout = layoutQuestion(QUESTIONS[iq]);
     draw();
   }
