@@ -40,7 +40,11 @@
                "cuidados", "lenguaje común", "imaginación moral", "conectarnos"];
   var NQ = QUESTIONS.length, NW = WORDS.length, NAV_MAX = NQ + NW;   // nav: 0..NAV_MAX (==act3)
 
-  var FONT_FAM = '"DepartureMono Nerd Font", monospace';
+  // Fuente del texto de la animación (preguntas y palabras). En modo de lectura accesible
+  // (html.opendyslexic) se reemplaza por OpenDyslexic; en el modo normal, DepartureMono (H1).
+  var FONT_BASE = '"DepartureMono Nerd Font", monospace';
+  var FONT_DYS = '"OpenDyslexic", "DepartureMono Nerd Font", monospace';
+  function fontFam() { return document.documentElement.classList.contains("opendyslexic") ? FONT_DYS : FONT_BASE; }
   var HSCALE = { 1: 2, 2: 1.5, 3: 1.17, 4: 1, 5: 0.83, 6: 0.67 };    // tamaños originales H1..H6 (em)
   var ROOT = 16, Q_SCALE = 1.2;                                      // preguntas: H1 +20%
   var PALETTE = ["#d79921", "#66981a", "#458588", "#cc311d", "#cc241d", "#b16286", "#1a8598",
@@ -247,7 +251,7 @@
 
   // ---------- Acto 1: preguntas ----------
   function wrapLines(text, maxW, size) {
-    ctx.font = size + "px " + FONT_FAM;
+    ctx.font = size + "px " + fontFam();
     var ws = text.split(" "), lines = [], line = "";
     for (var i = 0; i < ws.length; i++) {
       var test = line ? line + " " + ws[i] : ws[i];
@@ -262,14 +266,14 @@
       size = Math.max(13, Math.floor(size * (maxH / (lines.length * lineH)) * 0.96));
       lines = wrapLines(text, maxWbox, size); lineH = size * 1.18;
     }
-    ctx.font = size + "px " + FONT_FAM;
+    ctx.font = size + "px " + fontFam();
     var maxW = 0, lineW = [];
     for (var i = 0; i < lines.length; i++) { var ww = ctx.measureText(lines[i]).width; lineW.push(ww); if (ww > maxW) maxW = ww; }
     return { lines: lines, size: size, lineH: lineH, totalH: lines.length * lineH, maxW: maxW, lineW: lineW };
   }
   function drawQuestion(lay, color, alpha, outlineColor) {
     ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.lineJoin = "round"; ctx.lineWidth = OUTLINE * 2;
-    ctx.font = lay.size + "px " + FONT_FAM; ctx.globalAlpha = alpha;
+    ctx.font = lay.size + "px " + fontFam(); ctx.globalAlpha = alpha;
     var y = (H - lay.totalH) / 2 + lay.size * 0.82;
     for (var i = 0; i < lay.lines.length; i++) {
       ctx.strokeStyle = outlineColor; ctx.strokeText(lay.lines[i], W / 2, y);
@@ -338,7 +342,7 @@
   // ---------- Medición / colocación de palabras (tamaño H4) ----------
   function measureWord(w) {
     var lvl = isDesktop ? 4 : 3;                      // palabras: H4 en desktop, H3 en móvil (un nivel más)
-    w.font = fontPx(lvl) + "px " + FONT_FAM; ctx.font = w.font;
+    w.font = fontPx(lvl) + "px " + fontFam(); ctx.font = w.font;
     var mt = ctx.measureText(w.text), px = fontPx(lvl);
     w.asc = mt.actualBoundingBoxAscent || px * 0.8; var desc = mt.actualBoundingBoxDescent || px * 0.25;
     w.wPx = Math.ceil(mt.width); w.hPx = Math.ceil(w.asc + desc);
@@ -362,6 +366,15 @@
       var w = words[i], b = w.box; if (!b) continue;
       if (b.wc !== w.wc || b.rc !== w.rc || b.c0 + b.wc > cols || b.r0 + b.rc > playRows) w.box = null;
     }
+  }
+  // Rehace las medidas con la fuente actual (cambia al activar/desactivar la lectura accesible): las
+  // métricas de OpenDyslexic difieren, así que recalculamos cajas de palabras y la pregunta en curso.
+  function relayout() {
+    if (!built) return;
+    measureAll(); revalidateBoxes();
+    if (reduceMotion) { for (var i = 0; i < words.length; i++) if (!words[i].box) words[i].box = findBox(words[i]); }
+    if (phase === "intro" && ilayout) ilayout = layoutQuestion(QUESTIONS[iq]);
+    draw();
   }
 
   function buildWords() {
@@ -437,14 +450,32 @@
   function setup() {
     if (started) return; started = true;
     var done = function () { buildWords(); if (reduceMotion) { emitWords(); emitButtons(); draw(); } };
-    if (document.fonts && document.fonts.load) document.fonts.load('32px ' + FONT_FAM).then(done, done);
-    else done();
+    if (document.fonts && document.fonts.load) {
+      // Carga la fuente activa antes de medir (si la lectura accesible ya viene activada, mide con
+      // OpenDyslexic y no con la de respaldo). Pide ambas por si el modo cambia enseguida.
+      var dys = document.documentElement.classList.contains("opendyslexic");
+      var need = dys ? ['32px "OpenDyslexic"', '32px ' + FONT_BASE] : ['32px ' + FONT_BASE];
+      Promise.all(need.map(function (f) { return document.fonts.load(f).catch(function () {}); })).then(done, done);
+    } else done();
   }
 
   resize();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(setup);
   else setup();
   setTimeout(setup, 1200);
+
+  // Lectura accesible: menu.js alterna html.opendyslexic al pulsar el botón de ajustes. Cuando cambia,
+  // reconstruimos las medidas con la nueva fuente (asegurando que OpenDyslexic ya esté cargada antes de
+  // medir, para no calcular con la fuente de respaldo). Vale también con prefers-reduced-motion.
+  var dyslexic = document.documentElement.classList.contains("opendyslexic");
+  var classObserver = new MutationObserver(function () {
+    var d = document.documentElement.classList.contains("opendyslexic");
+    if (d === dyslexic) return;                        // ignora otros cambios de clase (p. ej. .dark)
+    dyslexic = d;
+    if (d && document.fonts && document.fonts.load) document.fonts.load('32px "OpenDyslexic"').then(relayout, relayout);
+    else relayout();
+  });
+  classObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
 
   if (!reduceMotion) {
     requestAnimationFrame(frame);
