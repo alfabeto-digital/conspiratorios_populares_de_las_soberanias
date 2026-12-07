@@ -1,7 +1,6 @@
-{{- /* Menú de íconos del landing (botón flotante que se despliega). Cada ícono es un enlace
-       real: internos (buscar, inicio, próximamente) navegan en la misma pestaña; externos
-       (base de conocimientos, repositorio) abren en una pestaña nueva. La URL del KB se deriva
-       del baseURL: https://<dominio>/ -> https://info.<dominio>/. Glifos: Nerd Font. */ -}}
+{{- /* Menú de íconos del landing (botón flotante que se despliega). Cada ícono es un enlace real y
+       TODOS navegan en la misma pestaña (internos y externos), en desktop y móvil. La URL del KB se
+       deriva del baseURL: https://<dominio>/ -> https://info.<dominio>/. Glifos: Nerd Font. */ -}}
 {{- $info := replace (strings.TrimSuffix "/" .Site.BaseURL) "https://" "https://info." -}}
 <div id="floating-menu">
   <div class="menu-button" id="menu-button" role="button" tabindex="0" aria-label="abrir menú">
