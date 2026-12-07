@@ -33,7 +33,7 @@
     "¿Cómo construímos un mundo en el que quepan muchos mundos?"
   ];
   var WORDS = ["alfabeto.digital", "conspiratorios", "midu", "memorias", "interfaces", "infraestructuras",
-               "subjetividades", "soberanías", "servicios", "gobernanzas", "contextos", "replicas",
+               "subjetividades", "soberanías", "servicios", "gobernanzas", "contextos", "réplicas",
                "cuidados", "lenguaje común", "imaginación moral", "conectarnos"];
 
   var FONT_FAM = '"DepartureMono Nerd Font", monospace';
@@ -67,12 +67,12 @@
   var CELL = 8;                                     // px CSS objetivo por célula
   var STEP_MS = 560;                                // cadencia del paso de Conway
   var OUTLINE = 3;                                  // grosor (px) del contorno del texto
-  var EMIT_P = 0.22, EMIT_MARGIN = 2, Q_EMIT_P = 0.06;   // emisión de células (palabras / preguntas)
+  var EMIT_P = 0.22, EMIT_MARGIN = 2;               // emisión de células (mismas reglas: palabras y frases)
   var BTN_EMIT_P = 0.30, BTN_MARGIN = 1;            // emisión de acento de los botones del menú
-  var FADE_MS = 900;                                // fundido de palabras / fundido por fotograma
+  var FADE_MS = 350;                                // fundido de palabras (rápido)
   // Intro (lenta): retardo inicial, fundido, tiempo auto en pantalla (proporcional al largo).
   var INTRO_DELAY = 700, Q_FADE = 700, Q_HOLD_BASE = 2400, Q_HOLD_PER_CHAR = 50, Q_HOLD_MIN = 3000, Q_HOLD_MAX = 7000;
-  var REVEAL_MS = 2200, ACTION_THROTTLE = 350;      // auto-revelado de palabras; antirrebote de interacción
+  var REVEAL_MS = 450, ACTION_THROTTLE = 350;       // auto-revelado de palabras (rápido); antirrebote
 
   var W, H, cols, rows, N, cellW, cellH, isDesktop = true;
   var cur, next, col, colNext;
@@ -182,18 +182,21 @@
       }
     }
   }
-  // La pregunta actual siembra su color en el caldo, en el bloque de texto (ralo, área grande).
+  // La pregunta actual siembra su color en el caldo, línea por línea (mismas reglas que las palabras:
+  // EMIT_P + EMIT_MARGIN alrededor de la caja ajustada de cada línea de texto).
   function emitQuestion() {
     if (!intro.layout || intro.alpha < 0.45) return;
-    var lay = intro.layout, cc = intro.colorIdx;
-    var x0 = (W - lay.maxW) / 2, y0 = (H - lay.totalH) / 2;
-    var c0 = Math.floor(x0 / cellW) - EMIT_MARGIN, c1 = Math.ceil((x0 + lay.maxW) / cellW) + EMIT_MARGIN;
-    var r0 = Math.floor(y0 / cellH) - EMIT_MARGIN, r1 = Math.ceil((y0 + lay.totalH) / cellH) + EMIT_MARGIN;
-    for (var r = r0; r < r1; r++) {
-      if (r < 0 || r >= rows) continue;
-      for (var c = c0; c < c1; c++) {
-        if (c < 0 || c >= cols) continue;
-        if (Math.random() < Q_EMIT_P) { var i = idx(c, r); cur[i] = 1; col[i] = cc; }
+    var lay = intro.layout, cc = intro.colorIdx, top = (H - lay.totalH) / 2;
+    for (var li = 0; li < lay.lines.length; li++) {
+      var lw = lay.lineW[li], lx = (W - lw) / 2, ly = top + li * lay.lineH;
+      var c0 = Math.floor(lx / cellW) - EMIT_MARGIN, c1 = Math.ceil((lx + lw) / cellW) + EMIT_MARGIN;
+      var r0 = Math.floor(ly / cellH) - EMIT_MARGIN, r1 = Math.ceil((ly + lay.size) / cellH) + EMIT_MARGIN;
+      for (var r = r0; r < r1; r++) {
+        if (r < 0 || r >= rows) continue;
+        for (var c = c0; c < c1; c++) {
+          if (c < 0 || c >= cols) continue;
+          if (Math.random() < EMIT_P) { var i = idx(c, r); cur[i] = 1; col[i] = cc; }
+        }
       }
     }
   }
@@ -291,8 +294,9 @@
       lines = wrapLines(text, maxWbox, size); lineH = size * 1.18;
     }
     ctx.font = size + "px " + FONT_FAM;
-    var maxW = 0; for (var i = 0; i < lines.length; i++) maxW = Math.max(maxW, ctx.measureText(lines[i]).width);
-    return { lines: lines, size: size, lineH: lineH, totalH: lines.length * lineH, maxW: maxW };
+    var maxW = 0, lineW = [];
+    for (var i = 0; i < lines.length; i++) { var ww = ctx.measureText(lines[i]).width; lineW.push(ww); if (ww > maxW) maxW = ww; }
+    return { lines: lines, size: size, lineH: lineH, totalH: lines.length * lineH, maxW: maxW, lineW: lineW };
   }
   function drawQuestion(lay, color, alpha, outlineColor) {
     ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.lineJoin = "round"; ctx.lineWidth = OUTLINE * 2;
@@ -451,11 +455,11 @@
       interact(1);
     }, true);
     window.addEventListener("wheel", function (e) { interact(e.deltaY > 0 ? 1 : -1); }, { passive: true });
-    var tY = null;
-    host.addEventListener("touchstart", function (e) { tY = e.touches[0].clientY; }, { passive: true });
-    host.addEventListener("touchend", function (e) {
-      if (tY == null) return; var dy = e.changedTouches[0].clientY - tY; tY = null;
-      if (Math.abs(dy) > 40) interact(dy < 0 ? 1 : -1);
+    var tY = null;   // swipe en toda la pantalla (móvil): arriba = siguiente, abajo = anterior
+    document.addEventListener("touchstart", function (e) { tY = e.touches[0] ? e.touches[0].clientY : null; }, { passive: true });
+    document.addEventListener("touchend", function (e) {
+      if (tY == null || !e.changedTouches[0]) return; var dy = e.changedTouches[0].clientY - tY; tY = null;
+      if (Math.abs(dy) > 30) interact(dy < 0 ? 1 : -1);
     }, { passive: true });
   }
   var rtimer;
