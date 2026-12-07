@@ -1,10 +1,11 @@
-// Portada: juego de la vida de Conway de fondo (continuo), con dos actos encima:
-//  1) INTRO: una secuencia de preguntas a pantalla completa, cada una se disuelve para dar paso a la
-//     siguiente (texto centrado, tamaño H1, color aleatorio, con outline contrario al tema).
-//  2) PALABRAS: al terminar la intro, aparecen y desaparecen palabras en posiciones aleatorias (tamaño
-//     uniforme H1, colores aleatorios), emitiendo células de su color alrededor.
+// Portada: juego de la vida de Conway de fondo (continuo), con dos actos encima, ambos avanzables con
+// click / scroll / touch (y auto-avance lento):
+//  1) INTRO: preguntas a pantalla completa; cada una se disuelve para dar paso a la siguiente (texto
+//     centrado H1, color aleatorio, outline contrario al tema). La pregunta siembra su color en el caldo.
+//  2) PALABRAS: al terminar, las palabras aparecen UNA POR UNA (tamaño H3, colores aleatorios) y se
+//     acumulan hasta mostrarse todas; emiten células de su color alrededor.
 // Los botones del menú emiten células de acento (beige/café) en todo momento. Canvas transparente
-// (temático). Respeta prefers-reduced-motion (muestra el estado final estático, sin intro).
+// (temático). Respeta prefers-reduced-motion (estado final estático, sin intro).
 (function () {
   var canvas = document.getElementById("life-canvas");
   if (!canvas) return;
@@ -12,7 +13,6 @@
   var ctx = canvas.getContext("2d");               // alpha por defecto: canvas transparente
   if (!ctx) return;
 
-  // Acto 1: preguntas (a pantalla completa, una a una).
   var QUESTIONS = [
     "¿Qué es alfabeto.digital?",
     "¿Qué son los Conspiratorios populares de las soberanías?",
@@ -32,7 +32,6 @@
     "¿Cómo nos conectamos en internet?",
     "¿Cómo construímos un mundo en el que quepan muchos mundos?"
   ];
-  // Acto 2: palabras (aparecen y desaparecen).
   var WORDS = ["alfabeto.digital", "conspiratorios", "midu", "memorias", "interfaces", "infraestructuras",
                "subjetividades", "soberanías", "servicios", "gobernanzas", "contextos", "replicas",
                "cuidados", "lenguaje común", "imaginación moral", "conectarnos"];
@@ -44,8 +43,6 @@
                  "#af3a03", "#98971a", "#1a984c", "#b16276", "#926faf", "#d65d0e"];
   var MENU = PALETTE.length + 1;                     // centinela: células del menú (beige/café según tema)
 
-  // Tabla de pares EXCLUIDOS (bajo contraste) por distancia RGB: el color del texto y el de sus células
-  // nunca quedan demasiado parecidos.
   var RGB = PALETTE.map(function (h) { return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; });
   var CONTRAST_MIN = 80, EXCLUDED = {};
   (function () {
@@ -64,26 +61,26 @@
     var ti2 = (Math.random() * PALETTE.length) | 0, cj2 = (ti2 + 7) % PALETTE.length;
     return { hex: PALETTE[ti2], cellCol: cj2 + 1 };
   }
-  function randHex() { return PALETTE[(Math.random() * PALETTE.length) | 0]; }
 
   var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2));
   var CELL = 8;                                     // px CSS objetivo por célula
   var STEP_MS = 560;                                // cadencia del paso de Conway
   var OUTLINE = 3;                                  // grosor (px) del contorno del texto
-  var EMIT_P = 0.22, EMIT_MARGIN = 2;               // emisión alrededor del texto (palabras)
-  var BTN_EMIT_P = 0.30, BTN_MARGIN = 1;            // emisión de acento alrededor de los botones del menú
-  var FADE_MS = 900, HOLD_MS = 7000, HOLD_JITTER = 4000, WORD_STAGGER = 600;
-  // Intro (preguntas): retardo inicial, fundido y tiempo en pantalla (proporcional al largo).
-  var INTRO_DELAY = 700, Q_FADE = 650, Q_HOLD_BASE = 1100, Q_HOLD_PER_CHAR = 32, Q_HOLD_MIN = 1600, Q_HOLD_MAX = 4200;
+  var EMIT_P = 0.22, EMIT_MARGIN = 2, Q_EMIT_P = 0.06;   // emisión de células (palabras / preguntas)
+  var BTN_EMIT_P = 0.30, BTN_MARGIN = 1;            // emisión de acento de los botones del menú
+  var FADE_MS = 900;                                // fundido de palabras / fundido por fotograma
+  // Intro (lenta): retardo inicial, fundido, tiempo auto en pantalla (proporcional al largo).
+  var INTRO_DELAY = 700, Q_FADE = 700, Q_HOLD_BASE = 2400, Q_HOLD_PER_CHAR = 50, Q_HOLD_MIN = 3000, Q_HOLD_MAX = 7000;
+  var REVEAL_MS = 2200, ACTION_THROTTLE = 350;      // auto-revelado de palabras; antirrebote de interacción
 
   var W, H, cols, rows, N, cellW, cellH, isDesktop = true;
   var cur, next, col, colNext;
   var cand = new Uint8Array(8);
-  var stepCount = 0, lastStep = 0, started = false;
-  var words = [], built = false;
+  var stepCount = 0, lastStep = 0, started = false, lastFrameT = 0, lastAction = 0;
+  var words = [], built = false, shownCount = 0, nextReveal = 0;
   var phase = "intro";                              // "intro" | "words"
-  var intro = { inited: false, qi: 0, qphase: "in", qt0: 0, alpha: 0, layout: null, color: "#d65d0e" };
+  var intro = { inited: false, qi: 0, qphase: "in", qt0: 0, alpha: 0, layout: null, color: "#d65d0e", colorIdx: 13, pendingDir: 1 };
 
   function idx(c, r) { return r * cols + c; }
   function randColor() { return 1 + ((Math.random() * PALETTE.length) | 0); }
@@ -102,8 +99,7 @@
     isDesktop = !window.matchMedia || window.matchMedia("(min-width: 768px)").matches;
     var nc = Math.max(8, Math.floor(w / CELL)), nr = Math.max(8, Math.floor(h / CELL));
     cellW = w / nc; cellH = h / nr;
-    var regrid = !(cur && nc === cols && nr === rows);
-    if (regrid) {
+    if (!(cur && nc === cols && nr === rows)) {
       var oc = cur, ocol = col, ocols = cols, orows = rows;
       cols = nc; rows = nr; N = cols * rows;
       cur = new Uint8Array(N); next = new Uint8Array(N);
@@ -123,7 +119,6 @@
       if (Math.random() < 0.32) { cur[i] = 1; col[i] = randColor(); } else { cur[i] = 0; col[i] = 0; }
     }
   }
-
   function inject(blobs) {
     for (var b = 0; b < blobs; b++) {
       var bc = (Math.random() * cols) | 0, br = (Math.random() * rows) | 0, color = randColor();
@@ -142,7 +137,6 @@
     else if (pop < N * 0.18) inject(6);
   }
 
-  // Un paso de Conway (B3/S23) toroidal; al nacer hereda el color de una vecina viva. Reglas intactas.
   function step() {
     for (var r = 0; r < rows; r++) {
       var rU = (r - 1 + rows) % rows, rD = (r + 1) % rows;
@@ -185,6 +179,21 @@
           if (c < 0 || c >= cols) continue;
           if (Math.random() < EMIT_P) { var i = idx(c, r); cur[i] = 1; col[i] = cc; }
         }
+      }
+    }
+  }
+  // La pregunta actual siembra su color en el caldo, en el bloque de texto (ralo, área grande).
+  function emitQuestion() {
+    if (!intro.layout || intro.alpha < 0.45) return;
+    var lay = intro.layout, cc = intro.colorIdx;
+    var x0 = (W - lay.maxW) / 2, y0 = (H - lay.totalH) / 2;
+    var c0 = Math.floor(x0 / cellW) - EMIT_MARGIN, c1 = Math.ceil((x0 + lay.maxW) / cellW) + EMIT_MARGIN;
+    var r0 = Math.floor(y0 / cellH) - EMIT_MARGIN, r1 = Math.ceil((y0 + lay.totalH) / cellH) + EMIT_MARGIN;
+    for (var r = r0; r < r1; r++) {
+      if (r < 0 || r >= rows) continue;
+      for (var c = c0; c < c1; c++) {
+        if (c < 0 || c >= cols) continue;
+        if (Math.random() < Q_EMIT_P) { var i = idx(c, r); cur[i] = 1; col[i] = cc; }
       }
     }
   }
@@ -235,11 +244,11 @@
   }
 
   function draw() {
-    ctx.clearRect(0, 0, W, H);                      // transparente: deja ver el panel temático detrás
+    ctx.clearRect(0, 0, W, H);
     var dark = document.documentElement.classList.contains("dark");
-    var menuHex = dark ? "#f9f5d7" : "#32302f";     // células del menú: contraste con el fondo
+    var menuHex = dark ? "#f9f5d7" : "#32302f";
     var cw = Math.ceil(cellW), ch = Math.ceil(cellH), r, c, i, m;
-    for (r = 0; r < rows; r++) {                    // caldo (células rellenas)
+    for (r = 0; r < rows; r++) {
       for (c = 0; c < cols; c++) {
         i = idx(c, r); m = col[i]; if (!cur[i]) continue;
         ctx.fillStyle = (m === MENU) ? menuHex : PALETTE[(m - 1) % PALETTE.length];
@@ -275,13 +284,15 @@
     return lines;
   }
   function layoutQuestion(text) {
-    var pad = Math.max(16, Math.round(W * 0.06)), maxW = W - 2 * pad, maxH = H - 2 * pad;
-    var size = fontPx(1), lines = wrapLines(text, maxW, size), lineH = size * 1.18;
-    for (var it = 0; it < 6 && lines.length * lineH > maxH; it++) {   // reducir para caber a pantalla completa
+    var pad = Math.max(16, Math.round(W * 0.06)), maxWbox = W - 2 * pad, maxH = H - 2 * pad;
+    var size = fontPx(1), lines = wrapLines(text, maxWbox, size), lineH = size * 1.18;
+    for (var it = 0; it < 6 && lines.length * lineH > maxH; it++) {
       size = Math.max(13, Math.floor(size * (maxH / (lines.length * lineH)) * 0.96));
-      lines = wrapLines(text, maxW, size); lineH = size * 1.18;
+      lines = wrapLines(text, maxWbox, size); lineH = size * 1.18;
     }
-    return { lines: lines, size: size, lineH: lineH, totalH: lines.length * lineH };
+    ctx.font = size + "px " + FONT_FAM;
+    var maxW = 0; for (var i = 0; i < lines.length; i++) maxW = Math.max(maxW, ctx.measureText(lines[i]).width);
+    return { lines: lines, size: size, lineH: lineH, totalH: lines.length * lineH, maxW: maxW };
   }
   function drawQuestion(lay, color, alpha, outlineColor) {
     ctx.textAlign = "center"; ctx.textBaseline = "alphabetic"; ctx.lineJoin = "round"; ctx.lineWidth = OUTLINE * 2;
@@ -294,12 +305,15 @@
     }
     ctx.globalAlpha = 1; ctx.textAlign = "left";
   }
-  function startQuestion(i) { intro.layout = layoutQuestion(QUESTIONS[i]); intro.color = randHex(); }
+  function startQuestion(i) {
+    intro.layout = layoutQuestion(QUESTIONS[i]);
+    var ci = (Math.random() * PALETTE.length) | 0; intro.color = PALETTE[ci]; intro.colorIdx = ci + 1;
+  }
   function relayout() { if (intro.layout) intro.layout = layoutQuestion(QUESTIONS[intro.qi]); }
   function questionHold(text) { return Math.max(Q_HOLD_MIN, Math.min(Q_HOLD_MAX, Q_HOLD_BASE + text.length * Q_HOLD_PER_CHAR)); }
 
   function updateIntro(t) {
-    if (!intro.inited) { intro.inited = true; intro.qt0 = t + INTRO_DELAY; intro.qphase = "in"; intro.qi = 0; startQuestion(0); }
+    if (!intro.inited) { intro.inited = true; intro.qt0 = t + INTRO_DELAY; intro.qphase = "in"; intro.qi = 0; intro.pendingDir = 1; startQuestion(0); }
     if (t < intro.qt0) { intro.alpha = 0; return; }
     var e = t - intro.qt0;
     if (intro.qphase === "in") {
@@ -307,28 +321,37 @@
       if (e >= Q_FADE) { intro.qphase = "hold"; intro.qt0 = t; }
     } else if (intro.qphase === "hold") {
       intro.alpha = 1;
-      if (e >= questionHold(QUESTIONS[intro.qi])) { intro.qphase = "out"; intro.qt0 = t; }
+      if (e >= questionHold(QUESTIONS[intro.qi])) { intro.qphase = "out"; intro.qt0 = t; intro.pendingDir = 1; }
     } else {
       intro.alpha = 1 - easeInOut(Math.min(1, e / Q_FADE));
       if (e >= Q_FADE) {
-        intro.qi++;
-        if (intro.qi >= QUESTIONS.length) { startWordsPhase(t); return; }
-        intro.qphase = "in"; intro.qt0 = t; startQuestion(intro.qi);
+        var ni = intro.qi + (intro.pendingDir || 1); intro.pendingDir = 1;
+        if (ni >= QUESTIONS.length) { startWordsPhase(t); return; }
+        intro.qi = ni < 0 ? 0 : ni; intro.qphase = "in"; intro.qt0 = t; startQuestion(intro.qi);
       }
     }
   }
-  function startWordsPhase(t) {
-    phase = "words";
+  function startWordsPhase(t) { phase = "words"; shownCount = 0; nextReveal = t + 400; lastFrameT = t; }
+
+  // ---------- Palabras: revelado acumulativo (una por una), tamaño H3 ----------
+  function updateWords(t) {
+    if (shownCount < words.length && t >= nextReveal) { shownCount++; nextReveal = t + REVEAL_MS; }
+    var dt = Math.min(100, t - (lastFrameT || t)); lastFrameT = t;
+    var st = dt / FADE_MS;
     for (var i = 0; i < words.length; i++) {
-      var w = words[i]; w.alpha = 0; w.box = null; w.phase = "in"; w.pt = t + i * WORD_STAGGER;
+      var w = words[i], target = (i < shownCount) ? 1 : 0;
+      if (target && !w.box) w.box = findBox(w);
+      if (w.alpha < target) w.alpha = Math.min(target, w.alpha + st);
+      else if (w.alpha > target) w.alpha = Math.max(target, w.alpha - st);
+      if (!target && w.alpha <= 0.02 && w.box) w.box = null;
     }
   }
 
-  // ---------- Medir cada palabra (caja en células, tamaño H1 uniforme) ----------
+  // ---------- Medir cada palabra (caja en células, tamaño H3) ----------
   function measureWord(w) {
-    w.font = fontPx(1) + "px " + FONT_FAM;
+    w.font = fontPx(3) + "px " + FONT_FAM;
     ctx.font = w.font;
-    var mt = ctx.measureText(w.text), px = fontPx(1);
+    var mt = ctx.measureText(w.text), px = fontPx(3);
     w.asc = mt.actualBoundingBoxAscent || px * 0.8;
     var desc = mt.actualBoundingBoxDescent || px * 0.25;
     w.wPx = Math.ceil(mt.width); w.hPx = Math.ceil(w.asc + desc);
@@ -336,7 +359,6 @@
   }
   function measureAll() { for (var i = 0; i < words.length; i++) measureWord(words[i]); }
 
-  // ---------- Colocación: sin solapar, sin cortar, fuera de la franja de los menús ----------
   function boxOverlap(a, b, m) {
     return a.c0 < b.c0 + b.wc + m && a.c0 + a.wc + m > b.c0 && a.r0 < b.r0 + b.rc + m && a.r0 + a.rc + m > b.r0;
   }
@@ -354,40 +376,44 @@
     }
     return null;
   }
-  function placeAll() { for (var i = 0; i < words.length; i++) words[i].box = findBox(words[i]); }
   function revalidateBoxes() {
-    var playRows = Math.min(rows, bandTopRow()), now = (window.performance && performance.now) ? performance.now() : 0;
+    var playRows = Math.min(rows, bandTopRow());
     for (var i = 0; i < words.length; i++) {
       var w = words[i], b = w.box; if (!b) continue;
-      if (b.wc !== w.wc || b.rc !== w.rc || b.c0 + b.wc > cols || b.r0 + b.rc > playRows) {
-        w.box = null; w.phase = "in"; w.pt = now; w.alpha = 0;
-      }
-    }
-  }
-
-  // ---------- Fundido / reaparición (acto 2) ----------
-  function updateFade(w, t) {
-    if (w.phase === "in") {
-      if (!w.box) { w.box = findBox(w); w.alpha = 0; w.pt = t; if (!w.box) return; }
-      var a = Math.max(0, Math.min(1, (t - w.pt) / FADE_MS)); w.alpha = easeInOut(a);
-      if (t - w.pt >= FADE_MS) { w.alpha = 1; w.phase = "hold"; w.pt = t; w.hold = HOLD_MS + Math.random() * HOLD_JITTER; }
-    } else if (w.phase === "hold") {
-      w.alpha = 1; if (t - w.pt >= w.hold) { w.phase = "out"; w.pt = t; }
-    } else if (w.phase === "out") {
-      var b = Math.max(0, Math.min(1, (t - w.pt) / FADE_MS)); w.alpha = 1 - easeInOut(b);
-      if (t - w.pt >= FADE_MS) { w.alpha = 0; w.box = null; reroll(w); w.phase = "in"; w.pt = t; }
+      if (b.wc !== w.wc || b.rc !== w.rc || b.c0 + b.wc > cols || b.r0 + b.rc > playRows) w.box = null;
     }
   }
 
   function buildWords() {
-    words = WORDS.map(function (text) { return { text: text, alpha: 0 }; });
+    words = WORDS.map(function (text) { return { text: text, alpha: 0, box: null }; });
     measureAll();
     for (var i = 0; i < words.length; i++) reroll(words[i]);
-    if (reduceMotion) {                             // sin intro: estado final estático
-      phase = "words";
-      for (var j = 0; j < words.length; j++) { var w = words[j]; w.phase = "hold"; w.alpha = 1; w.hold = Infinity; w.box = findBox(w); }
+    if (reduceMotion) {                             // sin intro: todas visibles, estáticas
+      phase = "words"; shownCount = words.length;
+      for (var j = 0; j < words.length; j++) { words[j].alpha = 1; words[j].box = findBox(words[j]); }
     }
     built = true;
+  }
+
+  // ---------- Interacción: avanzar con click / scroll / touch ----------
+  function uiOpen() {
+    var em = document.getElementById("expanded-menu"), es = document.getElementById("expanded-settings");
+    if ((em && em.classList.contains("active")) || (es && es.classList.contains("active"))) return true;
+    var sd = document.getElementById("hextra-search-dialog");
+    return !!(sd && sd.getClientRects().length);
+  }
+  function interact(dir) {
+    if (uiOpen()) return;
+    var now = (window.performance && performance.now) ? performance.now() : Date.now();
+    if (now - lastAction < ACTION_THROTTLE) return; lastAction = now;
+    if (phase === "intro") {
+      if (!intro.inited) return;
+      intro.pendingDir = dir < 0 ? -1 : 1;
+      if (intro.qphase !== "out") { intro.qphase = "out"; intro.qt0 = now; }
+    } else {
+      if (dir > 0) { shownCount = Math.min(words.length, shownCount + 1); nextReveal = now + REVEAL_MS; }
+      else shownCount = Math.max(0, shownCount - 1);
+    }
   }
 
   // ---------- Bucle ----------
@@ -396,30 +422,43 @@
     if (reduceMotion) return;
     if (t - lastStep >= STEP_MS) {
       step(); maybeInject();
-      if (phase === "words") emitWords();
+      if (phase === "intro") emitQuestion(); else emitWords();
       emitButtons();
       lastStep = t; stepCount++;
     }
-    if (phase === "intro") { if (built) updateIntro(t); }   // la intro espera a que carguen las fuentes
-    else for (var i = 0; i < words.length; i++) updateFade(words[i], t);
+    if (phase === "intro") { if (built) updateIntro(t); }
+    else updateWords(t);
     draw();
   }
 
   function setup() {
     if (started) return; started = true;
     var done = function () { buildWords(); if (reduceMotion) { emitWords(); emitButtons(); draw(); } };
-    if (document.fonts && document.fonts.load) {
-      document.fonts.load('32px ' + FONT_FAM).then(done, done);
-    } else done();
+    if (document.fonts && document.fonts.load) document.fonts.load('32px ' + FONT_FAM).then(done, done);
+    else done();
   }
 
   resize();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(setup);
   else setup();
-  setTimeout(setup, 1200);                          // respaldo por si fonts.ready no resuelve
+  setTimeout(setup, 1200);
 
-  if (!reduceMotion) requestAnimationFrame(frame);
-  var rtimer;                                       // debounce: en iOS el ResizeObserver dispara mucho
+  if (!reduceMotion) {
+    requestAnimationFrame(frame);
+    // Captura: corre antes que el cierre de menú de menu.js, así clic-afuera cierra el menú sin avanzar.
+    document.addEventListener("click", function (e) {
+      if (e.target && e.target.closest && e.target.closest("#floating-menu, #floating-settings, #expanded-menu-container, #expanded-settings-container, #hextra-search-dialog")) return;
+      interact(1);
+    }, true);
+    window.addEventListener("wheel", function (e) { interact(e.deltaY > 0 ? 1 : -1); }, { passive: true });
+    var tY = null;
+    host.addEventListener("touchstart", function (e) { tY = e.touches[0].clientY; }, { passive: true });
+    host.addEventListener("touchend", function (e) {
+      if (tY == null) return; var dy = e.changedTouches[0].clientY - tY; tY = null;
+      if (Math.abs(dy) > 40) interact(dy < 0 ? 1 : -1);
+    }, { passive: true });
+  }
+  var rtimer;
   function onResize() { clearTimeout(rtimer); rtimer = setTimeout(resize, 120); }
   if (window.ResizeObserver) new ResizeObserver(onResize).observe(host);
 })();
