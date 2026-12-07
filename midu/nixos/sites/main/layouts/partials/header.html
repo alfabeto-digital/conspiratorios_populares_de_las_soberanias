@@ -4,3 +4,22 @@
     <h2>{{ .Site.Params.tagline }}</h2>
   </a>
 </header>
+{{- /* El subtítulo (tagline) nunca se parte en dos líneas: se reduce proporcionalmente para caber en una
+       sola, con tope en su tamaño de CSS. Se reajusta al cargar la fuente y al cambiar el ancho. */ -}}
+<script>
+  (function () {
+    var h2 = document.querySelector(".header h2");
+    if (!h2) return;
+    function fit() {
+      h2.style.whiteSpace = "nowrap";
+      h2.style.fontSize = "";                        // partir del tamaño base de CSS
+      var container = h2.closest(".header") || h2.parentElement;
+      var avail = container.clientWidth - 12, need = h2.scrollWidth;   // ancho completo del header (menos margen)
+      if (need > avail && need > 0) h2.style.fontSize = Math.floor(parseFloat(getComputedStyle(h2).fontSize) * avail / need) + "px";
+    }
+    function schedule() { requestAnimationFrame(fit); }
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(schedule);
+    schedule();
+    window.addEventListener("resize", schedule);
+  })();
+</script>

@@ -135,6 +135,13 @@ body {
    propias células dentro del canvas (life.js), no con elementos HTML. */
 #life-canvas { display: block; width: 100%; height: 100%; border-radius: 15px; }
 
+/* En la portada, la simulación se extiende por debajo de la barra de navegación del navegador (móvil):
+   el panel usa la altura GRANDE del viewport (lvh), que es estable (no cambia al ocultarse/mostrarse la
+   barra, evitando parpadeos), y su borde inferior sangra bajo la barra. Los menús flotantes (fixed) y el
+   header siguen por encima. En escritorio lvh == vh, así que no cambia nada. */
+body.home { min-height: 100vh; min-height: 100lvh; }
+body.home .dynamic-content { margin-bottom: calc(-1 * (10px + env(safe-area-inset-bottom))); }
+
 /* ---- Botones flotantes (disparadores) ----
    El corazón (derecha) abre el menú principal; el engranaje (izquierda) abre ajustes. Al abrir un
    menú, el disparador NO desaparece: se desvanece (opacity) y el ícono del menú que ocupa su misma

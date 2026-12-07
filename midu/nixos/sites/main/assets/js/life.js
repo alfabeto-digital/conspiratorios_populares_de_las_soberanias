@@ -52,7 +52,7 @@
   var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2));
   var CELL = 8;                                     // px CSS objetivo por célula
-  var STEP_MS = 90;                                 // cadencia del paso de Conway
+  var STEP_MS = 112;                                // cadencia del paso de Conway (−20% de velocidad)
   var OUTLINE = 3;                                  // grosor (px) del contorno del texto
   var EMIT_P = 0.22, EMIT_MARGIN = 2;               // emisión alrededor del texto
   var BTN_EMIT_P = 0.30, BTN_MARGIN = 1;            // emisión de acento alrededor de los botones del menú
@@ -81,12 +81,17 @@
     isDesktop = !window.matchMedia || window.matchMedia("(min-width: 768px)").matches;
     var nc = Math.max(8, Math.floor(w / CELL)), nr = Math.max(8, Math.floor(h / CELL));
     cellW = w / nc; cellH = h / nr;
-    if (cur && nc === cols && nr === rows) { if (built) { measureAll(); placeAll(); } draw(); return; }
+    if (cur && nc === cols && nr === rows) { if (built) { measureAll(); revalidateBoxes(); } draw(); return; }
+    var oc = cur, ocol = col, ocols = cols, orows = rows;
     cols = nc; rows = nr; N = cols * rows;
     cur = new Uint8Array(N); next = new Uint8Array(N);
     col = new Uint8Array(N); colNext = new Uint8Array(N);
-    seed();
-    if (built) { measureAll(); placeAll(); }
+    if (oc) {                                        // preservar la simulación (sin re-sembrar): evita parpadeos en iOS
+      var mr = Math.min(orows, rows), mco = Math.min(ocols, cols), r2, c2;
+      for (r2 = 0; r2 < mr; r2++) for (c2 = 0; c2 < mco; c2++) { var ni = r2 * cols + c2, oi = r2 * ocols + c2; cur[ni] = oc[oi]; col[ni] = ocol[oi]; }
+      for (var i2 = 0; i2 < N; i2++) { if (((i2 % cols) >= mco || ((i2 / cols) | 0) >= mr) && Math.random() < 0.32) { cur[i2] = 1; col[i2] = randColor(); } }
+    } else { seed(); }
+    if (built) { measureAll(); revalidateBoxes(); }
     draw();
   }
 
@@ -265,6 +270,16 @@
     return null;                                     // sin hueco libre ahora (reintenta luego)
   }
   function placeAll() { for (var i = 0; i < words.length; i++) words[i].box = findBox(words[i]); }
+  // Tras un cambio de tamaño: conserva las cajas que siguen cabiendo; reubica (fundido) solo las que no.
+  function revalidateBoxes() {
+    var playRows = Math.min(rows, bandTopRow()), now = (window.performance && performance.now) ? performance.now() : 0;
+    for (var i = 0; i < words.length; i++) {
+      var w = words[i], b = w.box; if (!b) continue;
+      if (b.wc !== w.wc || b.rc !== w.rc || b.c0 + b.wc > cols || b.r0 + b.rc > playRows) {
+        w.box = null; w.phase = "in"; w.pt = now; w.alpha = 0;
+      }
+    }
+  }
 
   // ---------- Fundido / reaparición ----------
   function updateFade(w, t) {
@@ -316,5 +331,7 @@
   setTimeout(setup, 1200);                          // respaldo por si fonts.ready no resuelve
 
   if (!reduceMotion) requestAnimationFrame(frame);
-  if (window.ResizeObserver) new ResizeObserver(resize).observe(host);
+  var rtimer;                                       // debounce: en iOS el ResizeObserver dispara mucho al mostrar/ocultar barras
+  function onResize() { clearTimeout(rtimer); rtimer = setTimeout(resize, 120); }
+  if (window.ResizeObserver) new ResizeObserver(onResize).observe(host);
 })();
