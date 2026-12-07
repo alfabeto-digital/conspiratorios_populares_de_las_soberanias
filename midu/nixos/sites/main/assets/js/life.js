@@ -52,7 +52,7 @@
   var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   var dpr = Math.max(1, Math.min(window.devicePixelRatio || 1, 2));
   var CELL = 8;                                     // px CSS objetivo por célula
-  var STEP_MS = 140;                                // cadencia del paso de Conway (−20% adicional)
+  var STEP_MS = 280;                                // cadencia del paso de Conway (mitad de velocidad)
   var OUTLINE = 3;                                  // grosor (px) del contorno del texto
   var EMIT_P = 0.22, EMIT_MARGIN = 2;               // emisión alrededor del texto
   var BTN_EMIT_P = 0.30, BTN_MARGIN = 1;            // emisión de acento alrededor de los botones del menú
@@ -216,7 +216,7 @@
   function draw() {
     ctx.clearRect(0, 0, W, H);                      // transparente: deja ver el panel temático detrás
     var dark = document.documentElement.classList.contains("dark");
-    var menuHex = dark ? "#ffffff" : "#000000";
+    var menuHex = dark ? "#32302f" : "#f9f5d7";     // color de los botones (--btn-bg): café en oscuro, beige en claro
     var cw = Math.ceil(cellW), ch = Math.ceil(cellH), r, c, i, m;
     for (r = 0; r < rows; r++) {                    // caldo (células rellenas)
       for (c = 0; c < cols; c++) {

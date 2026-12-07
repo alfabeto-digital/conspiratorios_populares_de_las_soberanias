@@ -195,14 +195,6 @@ body.home .dynamic-content { margin-bottom: calc(-1 * (10px + env(safe-area-inse
   box-shadow: inset 6px 6px 12px var(--glass-shadow), inset -6px -6px 12px var(--glass-hi);
 }
 .menu-button .icon { font-family: var(--font-ui); color: var(--g-peach); font-size: 32px; }
-/* Los íconos se ink-centran por JS con translateX. En iOS, aplicar un transform tras el pintado inicial
-   deja un "fantasma" (duplicado) hasta el primer repintado. Los promovemos a su propia capa desde el
-   inicio (will-change + backface-visibility) para que el translateX no deje rastro. */
-.menu-button .icon, #expanded-menu .icon, .settings-item .icon {
-  will-change: transform;
-  -webkit-backface-visibility: hidden;
-  backface-visibility: hidden;
-}
 
 /* Los menús NO se despliegan: sus botones EMERGEN (materializan). El contenedor solo controla
    visibilidad; al cerrar se desvanece. Está anclado a la línea de los disparadores (bottom:15+safe,
