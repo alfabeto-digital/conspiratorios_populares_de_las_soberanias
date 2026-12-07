@@ -396,6 +396,27 @@
     nav = Math.max(0, Math.min(NAV_MAX, nav + (dir < 0 ? -1 : 1)));   // atrás/adelante: una sola
     scheduleAuto(t);   // tras devolverse, espera el tiempo completo antes de seguir (como la primera vez)
   }
+  // ¿Hay una palabra visible (acto 2/3) bajo este punto de la pantalla? Devuelve la palabra o null.
+  function hitWord(clientX, clientY) {
+    if (phase !== "words") return null;
+    var cr = canvas.getBoundingClientRect(), x = clientX - cr.left, y = clientY - cr.top;
+    for (var i = 0; i < words.length; i++) {
+      var w = words[i]; if (!present(w)) continue; var b = w.box;
+      if (x >= b.c0 * cellW && x <= (b.c0 + b.wc) * cellW && y >= b.r0 * cellH && y <= (b.r0 + b.rc) * cellH) return w;
+    }
+    return null;
+  }
+  // Abre el cuadro de búsqueda con el término ya escrito y dispara la búsqueda (carga resultados del KB).
+  function openSearch(term) {
+    var dialog = document.getElementById("hextra-search-dialog"); if (!dialog) return;
+    var input = dialog.querySelector(".hextra-search-input");
+    var openBtn = document.querySelector("[data-search-open]");
+    if (openBtn) openBtn.click();                     // reusa la lógica de apertura de search-dialog.js
+    else if (dialog.showModal && !dialog.open) { try { dialog.showModal(); } catch (e) {} }
+    if (!input) return;
+    input.value = term;
+    input.dispatchEvent(new Event("input", { bubbles: true }));   // runSearch -> resultados
+  }
 
   // ---------- Bucle ----------
   function frame(t) {
@@ -427,19 +448,31 @@
 
   if (!reduceMotion) {
     requestAnimationFrame(frame);
+    var lastTouch = 0, MENUSEL = "#floating-menu, #floating-settings, #expanded-menu-container, #expanded-settings-container, #hextra-search-dialog";
+    // Clic/tap en una palabra -> abre el buscador con esa palabra. (En desktop el clic solo hace esto;
+    // navegar es con rueda/flechas.)
+    document.addEventListener("click", function (e) {
+      if (now() - lastTouch < 600) return;            // en móvil ya lo gestionó touchend
+      if (e.target && e.target.closest && e.target.closest(MENUSEL)) return;
+      var w = hitWord(e.clientX, e.clientY); if (w) openSearch(w.text);
+    });
     // Desktop: rueda del mouse (bloquea el scroll de página para navegar) + flechas arriba/abajo.
     window.addEventListener("wheel", function (e) { if (uiOpen()) return; e.preventDefault(); interact(e.deltaY > 0 ? 1 : -1); }, { passive: false });
     document.addEventListener("keydown", function (e) {
       if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return; if (uiOpen()) return;
       e.preventDefault(); interact(e.key === "ArrowDown" ? 1 : -1);
     });
-    // Móvil: touch a la izquierda (atrás) o derecha (adelante) de la pantalla (un toque, no un swipe).
+    // Móvil: tap en una palabra -> buscador; tap a la izquierda (atrás) / derecha (adelante) -> navegar;
+    // swipe -> scroll nativo.
     var tS = null;
     document.addEventListener("touchstart", function (e) { var tc = e.touches[0]; tS = tc ? { x: tc.clientX, y: tc.clientY } : null; }, { passive: true });
     document.addEventListener("touchend", function (e) {
       var ts = tS; tS = null; var tc = e.changedTouches && e.changedTouches[0]; if (!ts || !tc) return;
       if (Math.abs(tc.clientX - ts.x) > 30 || Math.abs(tc.clientY - ts.y) > 30) return;   // swipe/scroll, no tap
-      if (e.target && e.target.closest && e.target.closest("#floating-menu, #floating-settings, #expanded-menu-container, #expanded-settings-container, #hextra-search-dialog")) return;
+      if (e.target && e.target.closest && e.target.closest(MENUSEL)) return;
+      lastTouch = now();
+      var w = hitWord(tc.clientX, tc.clientY);
+      if (w) { openSearch(w.text); return; }          // tap en palabra -> búsqueda
       interact(ts.x < window.innerWidth / 2 ? -1 : 1);
     }, { passive: true });
   }
