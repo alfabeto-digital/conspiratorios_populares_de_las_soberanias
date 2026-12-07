@@ -10,12 +10,16 @@
 </div>
 <div id="expanded-menu-container">
   <nav class="expanded-menu" id="expanded-menu" aria-label="navegación principal">
+    {{- /* Orden al abrir (izquierda a derecha): próximamente, github, base de conocimientos, lupa. El 5º
+           lugar (derecha) lo ocupa el corazón, que es el disparador: no cambia de sitio, no lleva a inicio,
+           solo abre/cierra el menú. El spacer reserva ese 5º hueco para que la lupa quede en la 4ª posición
+           y no sobre el corazón. */ -}}
     <div class="navbar">
-      <button type="button" class="icon-box" data-search-open aria-haspopup="dialog" aria-controls="hextra-search-dialog" aria-label="buscar en la base de conocimientos"><span class="icon">&#xe68f;</span></button>
-      <a class="icon-box" href="{{ $info }}/" rel="noreferrer" aria-label="base de conocimientos"><span class="icon">&#xf52d;</span></a>
-      <a class="icon-box icon-box-home" href="{{ "/" | relLangURL }}" aria-label="inicio"><span class="icon">&#xe23a;</span></a>
-      <a class="icon-box" href="{{ .Site.Params.github }}" rel="noreferrer" aria-label="repositorio en GitHub"><span class="icon">&#xf489;</span></a>
       <a class="icon-box" href="{{ "/proximamente/" | relLangURL }}" aria-label="próximamente"><span class="icon">&#xf16a5;</span></a>
+      <a class="icon-box" href="{{ .Site.Params.github }}" rel="noreferrer" aria-label="repositorio en GitHub"><span class="icon">&#xf489;</span></a>
+      <a class="icon-box" href="{{ $info }}/" rel="noreferrer" aria-label="base de conocimientos"><span class="icon">&#xf52d;</span></a>
+      <button type="button" class="icon-box" data-search-open aria-haspopup="dialog" aria-controls="hextra-search-dialog" aria-label="buscar en la base de conocimientos"><span class="icon">&#xe68f;</span></button>
+      <div class="icon-spacer" aria-hidden="true"></div>
     </div>
   </nav>
 </div>

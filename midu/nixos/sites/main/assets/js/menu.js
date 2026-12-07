@@ -20,10 +20,9 @@ document.addEventListener("DOMContentLoaded", function () {
   function render() {
     if (navMenu) navMenu.classList.toggle("active", state === "main");
     if (cfgMenu) cfgMenu.classList.toggle("active", state === "settings");
-    // El corazón se oculta solo con el menú principal abierto (su esquina pasa a 'próximamente').
-    if (navFloat) navFloat.classList.toggle("floating-hidden", state === "main");
-    // El engranaje se oculta SOLO con el menú principal (la lupa lo releva). Con ajustes abierto el
-    // engranaje queda intacto y los controles emergen hacia arriba.
+    // El corazón es el disparador del menú principal y NO cambia de sitio: queda siempre visible (abre
+    // y cierra). Solo el engranaje se oculta con el menú principal (la 1ª esquina pasa a 'próximamente').
+    if (navFloat) navFloat.classList.remove("floating-hidden");
     if (cfgFloat) cfgFloat.classList.toggle("floating-hidden", state === "main");
   }
   function set(next) { state = next; render(); }
@@ -112,7 +111,15 @@ document.addEventListener("DOMContentLoaded", function () {
       if (l == null || r == null) return;                 // navegador sin soporte: no tocar
       if (l === 0 && r === 0 && m.width === 0) return;     // glifo ausente
       var offset = m.width / 2 - (r - l) / 2;              // centrar la tinta en la caja de avance
-      el.style.transform = "translateX(" + offset.toFixed(2) + "px)";
+      if (el.closest && el.closest(".menu-button")) {
+        // Disparadores (engranaje / corazón): desplazar por MARGEN (layout), no por transform. En iOS un
+        // transform aplicado tras el pintado deja un "fantasma"; el margen repinta limpio y no recorta.
+        el.style.transform = "";
+        el.style.marginLeft = offset.toFixed(2) + "px";
+        el.style.marginRight = (-offset).toFixed(2) + "px";
+      } else {
+        el.style.transform = "translateX(" + offset.toFixed(2) + "px)";
+      }
     } catch (e) {}
   }
   function centerAllGlyphs() {

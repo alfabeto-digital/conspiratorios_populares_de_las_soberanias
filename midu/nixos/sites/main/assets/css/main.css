@@ -370,6 +370,9 @@ body.home .dynamic-content { margin-bottom: calc(-1 * (10px + env(safe-area-inse
 }
 .icon-box:hover .icon { color: var(--g-peach); }
 .icon-box-home .icon { color: var(--g-peach); }
+/* Hueco invisible que reserva el 5º lugar del menú (el del corazón/disparador), para que los 4 íconos
+   queden en las posiciones 1–4 y el corazón no quede tapado. No captura clics (deja cerrar y abrir). */
+.icon-spacer { width: 60px; height: 60px; flex-shrink: 0; visibility: hidden; }
 
 /* ---- Tipografía de las páginas de contenido (próximamente, buscar) ---- */
 .page-content h1 { font-family: var(--font-h1); color: var(--g-peach); margin-top: 0; }

@@ -216,7 +216,7 @@
   function draw() {
     ctx.clearRect(0, 0, W, H);                      // transparente: deja ver el panel temático detrás
     var dark = document.documentElement.classList.contains("dark");
-    var menuHex = dark ? "#32302f" : "#f9f5d7";     // color de los botones (--btn-bg): café en oscuro, beige en claro
+    var menuHex = dark ? "#f9f5d7" : "#32302f";     // contraste con el fondo: beige en oscuro, café en claro
     var cw = Math.ceil(cellW), ch = Math.ceil(cellH), r, c, i, m;
     for (r = 0; r < rows; r++) {                    // caldo (células rellenas)
       for (c = 0; c < cols; c++) {
