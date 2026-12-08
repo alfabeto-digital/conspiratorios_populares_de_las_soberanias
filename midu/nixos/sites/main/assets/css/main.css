@@ -75,7 +75,9 @@ body {
   backdrop-filter: blur(3px);
   border: 1px solid var(--glass-edge);
   border-radius: 15px;
-  box-shadow: 8px 8px 15px var(--glass-shadow);
+  /* Mismo vidrio neumórfico que los botones y los paneles: reflejo (--glass-hi) arriba-izquierda y
+     sombra (--glass-shadow) abajo-derecha, para que el header se vea igual que todo lo demás. */
+  box-shadow: 8px 8px 15px var(--glass-shadow), -8px -8px 15px var(--glass-hi);
   transition: box-shadow 0.3s ease;
   -webkit-user-select: none;
   user-select: none;
@@ -112,8 +114,8 @@ body {
 }
 .header:hover {
   box-shadow:
-    inset 8px 8px 15px var(--glass-shadow),
-    inset -8px -8px 15px var(--glass-hi);
+    10px 10px 18px var(--glass-shadow),
+    -10px -10px 18px var(--glass-hi);
 }
 
 /* ---- Panel de contenido ---- */
@@ -123,8 +125,9 @@ body {
   flex-direction: column;
   background: var(--panel-bg);
   backdrop-filter: blur(3px);
+  border: 1px solid var(--glass-edge);
   border-radius: 15px;
-  box-shadow: 8px 8px 15px var(--glass-shadow);
+  box-shadow: 8px 8px 15px var(--glass-shadow), -8px -8px 15px var(--glass-hi);
   /* Solo margen superior de 10px (separación del header); los lados y el fondo ya tienen 10px por
      el padding del body, así el panel queda con un margen pequeño uniforme, igual al del header. */
   margin: 10px 0 0 0;
@@ -133,12 +136,52 @@ body {
   transition: box-shadow 0.3s ease;
 }
 .page-content { padding: 1.5rem; }
-/* La animación llena todo el panel disponible (flex:1 dentro del contenedor en columna). El canvas
-   del juego de la vida (life.js) ocupa el contenedor; redondeado para seguir la forma del panel. */
-.landing-animation { flex: 1; width: 100%; min-height: 60vh; position: relative; }
-/* El canvas transparente del juego de la vida ocupa el contenedor; el texto (palabras) se dibuja con las
+
+/* ---- Portada: marco de vidrio con dos paneles (animación + sección nueva) ----
+   En la portada, el panel de contenido no lleva vidrio propio: el vidrio lo pone el marco #landing
+   (así no se duplica). #landing recorta (overflow:hidden) para ocultar el panel que no está a la vista;
+   #landing-track apila los dos paneles (200% de alto) y se desplaza hacia arriba para pasar de uno a otro. */
+body.home .dynamic-content {
+  background: none;
+  backdrop-filter: none;
+  border: none;
+  box-shadow: none;
+}
+.landing {
+  flex: 1;
+  width: 100%;
+  min-height: 60vh;
+  position: relative;
+  overflow: hidden;
+  box-sizing: border-box;
+  background: var(--panel-bg);
+  backdrop-filter: blur(3px);
+  border: 1px solid var(--glass-edge);
+  border-radius: 15px;
+  /* Mismo vidrio neumórfico de los botones (el marco recorta, así que la sombra va aquí, no en cada panel). */
+  box-shadow: 8px 8px 15px var(--glass-shadow), -8px -8px 15px var(--glass-hi);
+}
+.landing-track {
+  display: flex;
+  flex-direction: column;
+  height: 200%;                                   /* dos paneles, cada uno 50% del track == 100% de #landing */
+  transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.landing-track.to-next { transform: translateY(-50%); }   /* sube: oculta la animación, muestra la sección nueva */
+.panel { position: relative; height: 50%; width: 100%; box-sizing: border-box; }
+/* Borde entre las dos secciones (divisor). El borde inferior del marco #landing cierra la pantalla abajo. */
+.next-panel { border-top: 1px solid var(--glass-edge); }
+/* El canvas transparente del juego de la vida ocupa su panel; el texto (palabras) se dibuja con las
    propias células dentro del canvas (life.js), no con elementos HTML. */
-#life-canvas { display: block; width: 100%; height: 100%; border-radius: 15px; }
+#life-canvas { display: block; width: 100%; height: 100%; }
+
+/* Lectura reducida: sin transición ni segundo panel. Solo la animación llena el marco (estática). */
+@media (prefers-reduced-motion: reduce) {
+  .landing-track { height: 100%; transition: none; transform: none; }
+  .landing-track.to-next { transform: none; }
+  .panel { height: 100%; }
+  .next-panel { display: none; }
+}
 
 /* En la portada, la simulación se extiende por debajo de la barra de navegación del navegador (móvil):
    el panel usa la altura GRANDE del viewport (lvh) y su borde inferior sangra bajo la barra. Los menús

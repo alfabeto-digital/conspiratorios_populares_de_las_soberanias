@@ -18,26 +18,30 @@
 
   var QUESTIONS = [
     "¿Qué es alfabeto.digital?",
-    "¿Qué son los Conspiratorios populares de las soberanías?",
+    "¿Qué son los conspiratorios populares de las soberanías?",
     "¿Qué es una midu?",
     "¿Dónde están nuestras memorias?",
     "¿Quién las gobierna?",
-    "¿Cuáles son las interfaces con las que interactuamos con nuestras memorias?",
+    "¿Cuáles son las interfaces con las que interactuamos con ellas?",
     "¿Cuáles son las infraestructuras en donde existen?",
     "¿Cuáles son las subjetividades que se transfieren a nuestras memorias?",
-    "¿Cómo recuperamos nuestras soberanías?",
-    "¿Qué servicios necesitamos para cuidar nuestras memorias?",
-    "¿Qué acuerdos de gobernanzas participativas de las memorias podríamos hacer?",
+    "¿Cómo recuperamos la soberanía sobre nuestras memorias?",
+    "¿Cómo las cuidamos?",
+    "¿Qué servicios soberanos necesitamos?",
+    "¿Qué acuerdos de gobernanza participativa de las memorias podríamos hacer?",
     "¿En qué contextos?",
-    "¿Cómo replicamos nuestras infraestructuras?",
+    "¿Cómo replicamos nuestras propias infraestructuras?",
     "¿Cómo construímos un lenguaje común?",
     "¿Qué futuros morales podemos imaginar?",
     "¿Cómo nos conectamos en internet?",
     "¿Cómo construímos un mundo en el que quepan muchos mundos?"
   ];
   var WORDS = ["alfabeto.digital", "conspiratorios", "midu", "memorias", "interfaces", "infraestructuras",
-               "subjetividades", "soberanías", "servicios", "gobernanzas", "contextos", "réplicas",
+               "subjetividades", "soberanías", "servicios", "gobernanza", "contexto", "réplicas",
                "cuidados", "lenguaje común", "imaginación moral", "conectarnos"];
+  // Algunas palabras buscan en el KB un término distinto al que muestran (una raíz que arroja resultados).
+  var SEARCH_OVERRIDE = { "conectarnos": "conectar", "réplicas": "replica", "alfabeto.digital": "alfabet" };
+  function searchTerm(w) { return SEARCH_OVERRIDE[w.text] || w.text; }
   var NQ = QUESTIONS.length, NW = WORDS.length, NAV_MAX = NQ + NW;   // nav: 0..NAV_MAX (==act3)
 
   // Fuente del texto de la animación (preguntas y palabras). En modo de lectura accesible
@@ -87,6 +91,8 @@
   var stepCount = 0, lastStep = 0, started = false, lastFrameT = 0, lastAction = 0;
   var words = [], built = false, act3Inited = false, act3Next = 0;
   var nav = 0, autoAt = Infinity;
+  var track = document.getElementById("landing-track");   // paneles: 0 = animación, 1 = sección nueva
+  var panel = 0, act2Done = false;                   // act2Done: la nueva sección ya subió sola (una vez)
   var phase = "intro";                               // "intro" | "words"
   var iq = 0, ialpha = 0, istate = "in", it0 = 0, ilayout = null, icolor = "#d65d0e";
 
@@ -242,9 +248,13 @@
         var w = words[wi]; if (!present(w)) continue;
         ctx.globalAlpha = w.alpha; ctx.font = w.font;
         var x = w.box.c0 * cellW, y = w.box.r0 * cellH + w.asc + 1;
+        // Afordancia de "clickeable": halo peach alrededor de la palabra (hover de ratón en desktop;
+        // en móvil, 3 palabras al azar por ciclo del acto 3). El resplandor aplica a contorno y relleno.
+        if (w.hovered) { ctx.shadowColor = "#d65d0e"; ctx.shadowBlur = 16; } else { ctx.shadowBlur = 0; }
         ctx.strokeText(w.text, x, y);
         ctx.fillStyle = w.hex; ctx.fillText(w.text, x, y);
       }
+      ctx.shadowBlur = 0; ctx.shadowColor = "transparent";
       ctx.globalAlpha = 1;
     }
   }
@@ -303,6 +313,13 @@
   }
 
   // ---------- Actos 2 y 3: palabras ----------
+  // Móvil (sin ratón): cada ciclo del acto 3 resaltamos 3 palabras presentes al azar con el halo peach,
+  // excluyendo la que empieza a desaparecer ese ciclo, para que se entienda que las palabras son clickeables.
+  function assignMobileHover(excludeIdx) {
+    var pool = [];
+    for (var i = 0; i < words.length; i++) { words[i].hovered = false; if (i !== excludeIdx && present(words[i])) pool.push(i); }
+    for (var n = 0; n < 3 && pool.length; n++) { var k = (Math.random() * pool.length) | 0; words[pool[k]].hovered = true; pool.splice(k, 1); }
+  }
   function cycleWord(w, st) {                         // acto 3: aparece/desaparece; el disparo lo hace un timer global
     if (w.a3phase === "hold") { if (w.alpha < 1) w.alpha = Math.min(1, w.alpha + st); }
     else if (w.a3phase === "out") { w.alpha = Math.max(0, w.alpha - st); if (w.alpha <= 0.02) { w.box = null; reroll(w); w.a3phase = "wait"; } }
@@ -314,14 +331,16 @@
     for (var i = 0; i < words.length; i++) { var w = words[i]; if (!w.box) w.box = findBox(w); w.alpha = Math.max(w.alpha, 0.6); w.a3phase = "hold"; }
   }
   function updateWords(t) {
-    if (nav < NQ) { phase = "intro"; iq = Math.min(nav, NQ - 1); startQuestion(iq); istate = "in"; ialpha = 0; it0 = t; act3Inited = false; return; }
+    if (nav < NQ) { phase = "intro"; iq = Math.min(nav, NQ - 1); startQuestion(iq); istate = "in"; ialpha = 0; it0 = t; act3Inited = false; act2Done = false; goPanel(0); return; }
     var dt = Math.min(100, t - (lastFrameT || t)); lastFrameT = t;
     if (nav >= NAV_MAX) {                             // acto 3 permanente: lento, ~1 palabra/segundo
       if (!act3Inited) initAct3(t);
       if (t >= act3Next) {                            // cada ACT3_INTERVAL: una palabra "hold" empieza a desaparecer
         var holds = [];
         for (var h = 0; h < words.length; h++) if (words[h].a3phase === "hold" && words[h].alpha > 0.9) holds.push(h);
-        if (holds.length) words[holds[(Math.random() * holds.length) | 0]].a3phase = "out";
+        var outIdx = -1;
+        if (holds.length) { outIdx = holds[(Math.random() * holds.length) | 0]; words[outIdx].a3phase = "out"; }
+        if (!isDesktop) assignMobileHover(outIdx);     // móvil: 3 palabras con halo por ciclo (no la que se va)
         act3Next = t + ACT3_INTERVAL;
       }
       var st3 = dt / ACT3_FADE_MS;
@@ -335,6 +354,12 @@
         if (w.alpha < target) w.alpha = Math.min(target, w.alpha + st);
         else if (w.alpha > target) w.alpha = Math.max(target, w.alpha - st);
         if (!target && w.alpha <= 0.02 && w.box) w.box = null;
+      }
+      // Fin del acto 2: cuando las 16 palabras están reveladas, la sección nueva sube sola (una vez).
+      if (!act2Done && shownCount >= NW) {
+        var allIn = true;
+        for (var m = 0; m < words.length; m++) if (words[m].alpha < 0.95) { allIn = false; break; }
+        if (allIn) { act2Done = true; goPanel(1); }
       }
     }
   }
@@ -422,6 +447,13 @@
     nav = Math.max(0, Math.min(NAV_MAX, nav + (dir < 0 ? -1 : 1)));   // atrás/adelante: una sola
     scheduleAuto(t);   // tras devolverse, espera el tiempo completo antes de seguir (como la primera vez)
   }
+  // Paneles de la portada: 0 = animación, 1 = sección nueva. El track se desplaza hacia arriba (CSS) para
+  // que la animación salga por arriba y la sección nueva suba a la vista; la animación (acto 3) sigue viva.
+  function goPanel(p) {
+    if (!track) return;
+    p = p ? 1 : 0; if (p === panel) return;
+    panel = p; track.classList.toggle("to-next", panel === 1);
+  }
   // ¿Hay una palabra visible (acto 2/3) bajo este punto de la pantalla? Devuelve la palabra o null.
   function hitWord(clientX, clientY) {
     if (phase !== "words") return null;
@@ -497,30 +529,51 @@
     // navegar es con rueda/flechas.)
     document.addEventListener("click", function (e) {
       if (now() - lastTouch < 600) return;            // en móvil ya lo gestionó touchend
+      if (panel !== 0) return;                         // solo hay palabras en el panel de la animación
       if (e.target && e.target.closest && e.target.closest(MENUSEL)) return;
-      var w = hitWord(e.clientX, e.clientY); if (w) openSearch(w.text);
+      var w = hitWord(e.clientX, e.clientY); if (w) openSearch(searchTerm(w));
     });
-    // Desktop: rueda del mouse (bloquea el scroll de página para navegar) + flechas arriba/abajo.
-    window.addEventListener("wheel", function (e) { if (uiOpen()) return; e.preventDefault(); interact(e.deltaY > 0 ? 1 : -1); }, { passive: false });
+    // Desktop: hover de ratón sobre una palabra -> halo peach + cursor de mano (señala que es clickeable).
+    document.addEventListener("mousemove", function (e) {
+      if (!isDesktop) return;
+      var w = panel === 0 ? hitWord(e.clientX, e.clientY) : null;
+      for (var i = 0; i < words.length; i++) words[i].hovered = false;
+      if (w) w.hovered = true;
+      canvas.style.cursor = w ? "pointer" : "";
+    });
+    // Desktop: rueda y flechas. En la animación navegan los actos; en el acto 3, bajar pasa a la sección
+    // nueva (sube el panel). En la sección nueva, subir vuelve a la animación. (Bloquea el scroll de página.)
+    function nav2(down) {
+      if (panel === 1) { if (!down) goPanel(0); return; }
+      if (down) { if (nav >= NAV_MAX) goPanel(1); else interact(1); } else interact(-1);
+    }
+    window.addEventListener("wheel", function (e) { if (uiOpen()) return; e.preventDefault(); nav2(e.deltaY > 0); }, { passive: false });
     document.addEventListener("keydown", function (e) {
       if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return; if (uiOpen()) return;
-      e.preventDefault(); interact(e.key === "ArrowDown" ? 1 : -1);
+      e.preventDefault(); nav2(e.key === "ArrowDown");
     });
-    // Móvil: tap en una palabra -> buscador; tap a la izquierda (atrás) / derecha (adelante) -> navegar;
-    // swipe -> scroll nativo.
+    // Móvil: swipe vertical cambia de panel (dedo hacia arriba = sube la sección nueva). En la animación,
+    // tap en palabra -> buscador; tap izquierda (atrás) / derecha (adelante) -> navega los actos.
     var tS = null;
     document.addEventListener("touchstart", function (e) { var tc = e.touches[0]; tS = tc ? { x: tc.clientX, y: tc.clientY } : null; }, { passive: true });
     document.addEventListener("touchend", function (e) {
       var ts = tS; tS = null; var tc = e.changedTouches && e.changedTouches[0]; if (!ts || !tc) return;
-      if (Math.abs(tc.clientX - ts.x) > 30 || Math.abs(tc.clientY - ts.y) > 30) return;   // swipe/scroll, no tap
+      var dx = tc.clientX - ts.x, dy = tc.clientY - ts.y;
+      if (Math.abs(dy) > 45 && Math.abs(dy) > Math.abs(dx)) {   // swipe vertical -> panel
+        if (e.cancelable) e.preventDefault();
+        if (dy < 0) goPanel(1); else goPanel(0);
+        return;
+      }
+      if (Math.abs(dx) > 30 || Math.abs(dy) > 30) return;   // otro movimiento: ignorar
       if (e.target && e.target.closest && e.target.closest(MENUSEL)) return;
       // Tap que gestionamos nosotros: cancelamos el click sintético que el navegador emite tras el
       // touchend. Sin esto, ese click cae sobre el fondo del diálogo modal y lo cierra de inmediato
       // (search-dialog.js cierra al hacer click en el backdrop), abriendo y cerrando buscador y teclado.
       if (e.cancelable) e.preventDefault();
       lastTouch = now();
+      if (panel !== 0) return;                         // en la sección nueva no hay palabras ni nav de actos
       var w = hitWord(tc.clientX, tc.clientY);
-      if (w) { openSearch(w.text); return; }          // tap en palabra -> búsqueda
+      if (w) { openSearch(searchTerm(w)); return; }   // tap en palabra -> búsqueda
       interact(ts.x < window.innerWidth / 2 ? -1 : 1);
     }, { passive: false });
   }
