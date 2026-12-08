@@ -161,32 +161,31 @@ body.home .dynamic-content {
   /* Mismo vidrio neumórfico de los botones (el marco recorta, así que la sombra va aquí, no en cada panel). */
   box-shadow: 8px 8px 15px var(--glass-shadow), -8px -8px 15px var(--glass-hi);
 }
-/* Ambos paneles llenan el marco. La animación va detrás (z-index 1); la sección nueva, encima
-   (z-index 2) y empieza FUERA de cuadro por abajo (translateY 100%) -> 100% oculta al inicio. */
+/* Ambos paneles llenan el marco. La sección nueva (z-index 2) empieza FUERA de cuadro por ARRIBA
+   (translateY -100%) -> 100% oculta al inicio; la animación (z-index 1) llena la vista. */
 .panel { position: absolute; inset: 0; box-sizing: border-box; }
 .landing-animation {
   z-index: 1;
-  transform-origin: center;
-  transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1), filter 0.6s ease;
+  transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .next-panel {
   z-index: 2;
   background: var(--panel-bg);
   backdrop-filter: blur(6px);
-  transform: translateY(100%);
+  transform: translateY(-100%);
   transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
 }
-/* Transición "carrete": la sección nueva sube a cubrir; la animación RETROCEDE (se encoge y se
-   atenúa) quedando debajo, visible tenue a través del vidrio esmerilado. */
+/* Transición "carrete": todo se desliza hacia ABAJO. La sección nueva baja desde arriba a cubrir la
+   vista; la animación baja y sale por abajo, quedando disponible debajo (se vuelve a ella subiendo). */
 .landing.to-next .next-panel { transform: translateY(0); }
-.landing.to-next .landing-animation { transform: scale(0.92); filter: brightness(0.5); }
+.landing.to-next .landing-animation { transform: translateY(100%); }
 /* El canvas transparente del juego de la vida ocupa su panel; el texto (palabras) se dibuja con las
    propias células dentro del canvas (life.js), no con elementos HTML. */
 #life-canvas { display: block; width: 100%; height: 100%; }
 
 /* Lectura reducida: sin transición ni segundo panel. Solo la animación llena el marco (estática). */
 @media (prefers-reduced-motion: reduce) {
-  .landing-animation { transform: none !important; filter: none !important; }
+  .landing-animation { transform: none !important; }
   .next-panel { display: none; }
 }
 

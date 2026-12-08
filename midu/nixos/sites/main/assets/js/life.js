@@ -84,6 +84,7 @@
   var Q_FADE = 700, Q_HOLD_BASE = 2400, Q_HOLD_PER_CHAR = 50, Q_HOLD_MIN = 3000, Q_HOLD_MAX = 7000;
   var REVEAL_MS = 625, ACTION_THROTTLE = 300;        // 16 palabras * 625ms ≈ 10s de revelado (acto 2)
   var ACT3_INTERVAL = 2000, ACT3_FADE_MS = 800;      // acto 3 (estado permanente): una palabra cada 2s
+  var ACT2_END_DELAY = 2500;                         // pausa tras revelarse las 16 palabras antes de subir la sección nueva
 
   var W, H, cols, rows, N, cellW, cellH, isDesktop = true;
   var cur, next, col, colNext;
@@ -92,7 +93,7 @@
   var words = [], built = false, act3Inited = false, act3Next = 0;
   var nav = 0, autoAt = Infinity;
   var landingEl = document.getElementById("landing");     // paneles: 0 = animación, 1 = sección nueva
-  var panel = 0, act2Done = false;                   // act2Done: la nueva sección ya subió sola (una vez)
+  var panel = 0, autoPanelFired = false, act2EndAt = 0;   // transición automática al fin del acto 2 (una vez, con delay)
   var phase = "intro";                               // "intro" | "words"
   var iq = 0, ialpha = 0, istate = "in", it0 = 0, ilayout = null, icolor = "#d65d0e";
 
@@ -331,8 +332,11 @@
     for (var i = 0; i < words.length; i++) { var w = words[i]; if (!w.box) w.box = findBox(w); w.alpha = Math.max(w.alpha, 0.6); w.a3phase = "hold"; }
   }
   function updateWords(t) {
-    if (nav < NQ) { phase = "intro"; iq = Math.min(nav, NQ - 1); startQuestion(iq); istate = "in"; ialpha = 0; it0 = t; act3Inited = false; act2Done = false; goPanel(0); return; }
+    if (nav < NQ) { phase = "intro"; iq = Math.min(nav, NQ - 1); startQuestion(iq); istate = "in"; ialpha = 0; it0 = t; act3Inited = false; autoPanelFired = false; act2EndAt = 0; goPanel(0); return; }
     var dt = Math.min(100, t - (lastFrameT || t)); lastFrameT = t;
+    // Transición automática (una vez): tras revelarse las 16 palabras se programa act2EndAt; al vencer el
+    // delay, la sección nueva sube. Corre en acto 2 y 3 (el delay puede vencer ya empezado el acto 3).
+    if (act2EndAt && t >= act2EndAt && panel === 0) goPanel(1);
     if (nav >= NAV_MAX) {                             // acto 3 permanente: lento, ~1 palabra/segundo
       if (!act3Inited) initAct3(t);
       if (t >= act3Next) {                            // cada ACT3_INTERVAL: una palabra "hold" empieza a desaparecer
@@ -355,11 +359,11 @@
         else if (w.alpha > target) w.alpha = Math.max(target, w.alpha - st);
         if (!target && w.alpha <= 0.02 && w.box) w.box = null;
       }
-      // Fin del acto 2: cuando las 16 palabras están reveladas, la sección nueva sube sola (una vez).
-      if (!act2Done && shownCount >= NW) {
+      // Fin del acto 2: cuando las 16 palabras están reveladas, programa la subida tras ACT2_END_DELAY (una vez).
+      if (!autoPanelFired && act2EndAt === 0 && shownCount >= NW) {
         var allIn = true;
         for (var m = 0; m < words.length; m++) if (words[m].alpha < 0.95) { allIn = false; break; }
-        if (allIn) { act2Done = true; goPanel(1); }
+        if (allIn) act2EndAt = t + ACT2_END_DELAY;
       }
     }
   }
@@ -453,6 +457,7 @@
     if (!landingEl) return;
     p = p ? 1 : 0; if (p === panel) return;
     panel = p; landingEl.classList.toggle("to-next", panel === 1);
+    if (p === 1) { autoPanelFired = true; act2EndAt = 0; }   // mostrada la sección nueva: cancela/consuma el auto
   }
   // ¿Hay una palabra visible (acto 2/3) bajo este punto de la pantalla? Devuelve la palabra o null.
   function hitWord(clientX, clientY) {
@@ -559,9 +564,9 @@
     document.addEventListener("touchend", function (e) {
       var ts = tS; tS = null; var tc = e.changedTouches && e.changedTouches[0]; if (!ts || !tc) return;
       var dx = tc.clientX - ts.x, dy = tc.clientY - ts.y;
-      if (Math.abs(dy) > 45 && Math.abs(dy) > Math.abs(dx)) {   // swipe vertical -> panel
+      if (Math.abs(dy) > 45 && Math.abs(dy) > Math.abs(dx)) {   // swipe vertical -> panel (abajo = baja a la sección nueva)
         if (e.cancelable) e.preventDefault();
-        if (dy < 0) goPanel(1); else goPanel(0);
+        if (dy > 0) goPanel(1); else goPanel(0);
         return;
       }
       if (Math.abs(dx) > 30 || Math.abs(dy) > 30) return;   // otro movimiento: ignorar
