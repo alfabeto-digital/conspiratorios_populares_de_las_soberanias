@@ -137,10 +137,10 @@ body {
 }
 .page-content { padding: 1.5rem; }
 
-/* ---- Portada: marco de vidrio con dos paneles (animación + sección nueva) ----
+/* ---- Portada: marco de vidrio con dos paneles superpuestos (animación + sección nueva) ----
    En la portada, el panel de contenido no lleva vidrio propio: el vidrio lo pone el marco #landing
-   (así no se duplica). #landing recorta (overflow:hidden) para ocultar el panel que no está a la vista;
-   #landing-track apila los dos paneles (200% de alto) y se desplaza hacia arriba para pasar de uno a otro. */
+   (así no se duplica). #landing recorta (overflow:hidden) y cada panel llena el marco por completo
+   (absoluto, inset:0), de modo que ambos ocupan una pantalla entera respetando los bordes. */
 body.home .dynamic-content {
   background: none;
   backdrop-filter: none;
@@ -161,35 +161,34 @@ body.home .dynamic-content {
   /* Mismo vidrio neumórfico de los botones (el marco recorta, así que la sombra va aquí, no en cada panel). */
   box-shadow: 8px 8px 15px var(--glass-shadow), -8px -8px 15px var(--glass-hi);
 }
-.landing-track {
-  display: flex;
-  flex-direction: column;
-  height: 200%;                                   /* dos paneles, cada uno 50% del track == 100% de #landing */
+/* Ambos paneles llenan el marco. La animación va detrás (z-index 1); la sección nueva, encima
+   (z-index 2) y empieza FUERA de cuadro por abajo (translateY 100%) -> 100% oculta al inicio. */
+.panel { position: absolute; inset: 0; box-sizing: border-box; }
+.landing-animation {
+  z-index: 1;
+  transform-origin: center;
+  transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1), filter 0.6s ease;
+}
+.next-panel {
+  z-index: 2;
+  background: var(--panel-bg);
+  backdrop-filter: blur(6px);
+  transform: translateY(100%);
   transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
 }
-.landing-track.to-next { transform: translateY(-50%); }   /* sube: oculta la animación, muestra la sección nueva */
-.panel { position: relative; height: 50%; width: 100%; box-sizing: border-box; }
-/* Borde entre las dos secciones (divisor). El borde inferior del marco #landing cierra la pantalla abajo. */
-.next-panel { border-top: 1px solid var(--glass-edge); }
+/* Transición "carrete": la sección nueva sube a cubrir; la animación RETROCEDE (se encoge y se
+   atenúa) quedando debajo, visible tenue a través del vidrio esmerilado. */
+.landing.to-next .next-panel { transform: translateY(0); }
+.landing.to-next .landing-animation { transform: scale(0.92); filter: brightness(0.5); }
 /* El canvas transparente del juego de la vida ocupa su panel; el texto (palabras) se dibuja con las
    propias células dentro del canvas (life.js), no con elementos HTML. */
 #life-canvas { display: block; width: 100%; height: 100%; }
 
 /* Lectura reducida: sin transición ni segundo panel. Solo la animación llena el marco (estática). */
 @media (prefers-reduced-motion: reduce) {
-  .landing-track { height: 100%; transition: none; transform: none; }
-  .landing-track.to-next { transform: none; }
-  .panel { height: 100%; }
+  .landing-animation { transform: none !important; filter: none !important; }
   .next-panel { display: none; }
 }
-
-/* En la portada, la simulación se extiende por debajo de la barra de navegación del navegador (móvil):
-   el panel usa la altura GRANDE del viewport (lvh) y su borde inferior sangra bajo la barra. Los menús
-   flotantes (fixed) y el header siguen por encima. En escritorio lvh == vh, así que no cambia nada.
-   (Nota: esto hace la portada scrolleable en iOS; al colapsar las barras, el primer toque en los botones
-   las restaura — contrapartida inevitable de este efecto en Safari.) */
-body.home { min-height: 100vh; min-height: 100lvh; }
-body.home .dynamic-content { margin-bottom: calc(-1 * (10px + env(safe-area-inset-bottom))); }
 
 /* ---- Botones flotantes (disparadores) ----
    El corazón (derecha) abre el menú principal; el engranaje (izquierda) abre ajustes. Al abrir un

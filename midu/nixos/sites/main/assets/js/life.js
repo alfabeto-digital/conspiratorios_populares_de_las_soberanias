@@ -91,7 +91,7 @@
   var stepCount = 0, lastStep = 0, started = false, lastFrameT = 0, lastAction = 0;
   var words = [], built = false, act3Inited = false, act3Next = 0;
   var nav = 0, autoAt = Infinity;
-  var track = document.getElementById("landing-track");   // paneles: 0 = animación, 1 = sección nueva
+  var landingEl = document.getElementById("landing");     // paneles: 0 = animación, 1 = sección nueva
   var panel = 0, act2Done = false;                   // act2Done: la nueva sección ya subió sola (una vez)
   var phase = "intro";                               // "intro" | "words"
   var iq = 0, ialpha = 0, istate = "in", it0 = 0, ilayout = null, icolor = "#d65d0e";
@@ -447,12 +447,12 @@
     nav = Math.max(0, Math.min(NAV_MAX, nav + (dir < 0 ? -1 : 1)));   // atrás/adelante: una sola
     scheduleAuto(t);   // tras devolverse, espera el tiempo completo antes de seguir (como la primera vez)
   }
-  // Paneles de la portada: 0 = animación, 1 = sección nueva. El track se desplaza hacia arriba (CSS) para
-  // que la animación salga por arriba y la sección nueva suba a la vista; la animación (acto 3) sigue viva.
+  // Paneles de la portada: 0 = animación, 1 = sección nueva. La clase .to-next en #landing dispara la
+  // transición (CSS): la sección nueva sube a cubrir y la animación retrocede detrás; el acto 3 sigue vivo.
   function goPanel(p) {
-    if (!track) return;
+    if (!landingEl) return;
     p = p ? 1 : 0; if (p === panel) return;
-    panel = p; track.classList.toggle("to-next", panel === 1);
+    panel = p; landingEl.classList.toggle("to-next", panel === 1);
   }
   // ¿Hay una palabra visible (acto 2/3) bajo este punto de la pantalla? Devuelve la palabra o null.
   function hitWord(clientX, clientY) {
