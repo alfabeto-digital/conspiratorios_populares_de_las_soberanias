@@ -200,10 +200,10 @@
     var fm = document.getElementById("floating-menu"), fs = document.getElementById("floating-settings");
     if (fm && !fm.classList.contains("floating-hidden")) push(fm.querySelector(".menu-button"));
     if (fs && !fs.classList.contains("floating-hidden")) push(fs.querySelector(".menu-button"));
+    var nb = document.getElementById("floating-nav");   // barra de navegación (siempre visible salvo menú principal)
+    if (nb && !nb.classList.contains("hidden")) nb.querySelectorAll(".icon-box").forEach(push);
     var em = document.getElementById("expanded-menu");
     if (em && em.classList.contains("active")) em.querySelectorAll(".icon-box").forEach(push);
-    var en = document.getElementById("expanded-nav");
-    if (en && en.classList.contains("active")) en.querySelectorAll(".icon-box").forEach(push);
     var es = document.getElementById("expanded-settings");
     if (es && es.classList.contains("active")) es.querySelectorAll(".settings-item").forEach(push);
     return out;
@@ -582,7 +582,7 @@
 
   if (!reduceMotion) {
     requestAnimationFrame(frame);
-    var lastTouch = 0, MENUSEL = ".header, #floating-menu, #floating-settings, #expanded-menu-container, #expanded-nav-container, #expanded-settings-container, #hextra-search-dialog";
+    var lastTouch = 0, MENUSEL = ".header, #floating-menu, #floating-settings, #floating-nav, #expanded-menu-container, #expanded-settings-container, #hextra-search-dialog";
 
     // nav2 = un paso. En la animación navega los actos; en el acto 3, "abajo" pasa a la sección nueva
     // (carrusel); en la sección nueva, cualquier sentido sigue el ciclo. Lo usan rueda, flechas, touch,
@@ -603,14 +603,43 @@
     function ffSchedule(down) { ffHoldTimer = setTimeout(function () { ffHoldTimer = null; ffStart(down); }, FF_HOLD_DELAY); }
     window.addEventListener("blur", ffStop);
 
-    // Botones del menú: un paso atrás / adelante (misma función que nav2).
+    // Botones del menú: izquierda = un paso atrás, derecha = un paso adelante (misma función que nav2).
     var navBackBtn = document.querySelector("[data-nav-back]"), navFwdBtn = document.querySelector("[data-nav-forward]");
     if (navBackBtn) navBackBtn.addEventListener("click", function () { nav2(false, true); });
     if (navFwdBtn) navFwdBtn.addEventListener("click", function () { nav2(true, true); });
 
+    // Botón CENTRAL: rota entre 3 glifos y salta de capítulo en cada clic: inicio del acto 1 (glifo 1),
+    // inicio del acto 2 (glifo 2), sección 2 (glifo 3). El glifo mostrado = el capítulo al que acaba de ir.
+    var CENTER_GLYPHS = ["", "", ""];   // ○ ◉ ● (progresión de los 3 capítulos)
+    var centerChapter = 0, centerIcon = null;
+    function setCenterGlyph(c) {
+      if (!centerIcon) return;
+      centerIcon.textContent = CENTER_GLYPHS[c];
+      if (window.__centerGlyph) window.__centerGlyph(centerIcon);   // re-centrar el glifo (menu.js)
+    }
+    function jumpChapter(c) {
+      var t = now();
+      if (c === 0) {                                     // inicio del acto 1 (primera pregunta)
+        resetPanel(); autoPanelFired = false; act2EndAt = 0;
+        nav = 0; phase = "intro"; iq = 0; istate = "in"; ialpha = 0; it0 = t; startQuestion(0); scheduleAuto(t);
+      } else if (c === 1) {                              // inicio del acto 2 (primera palabra revelándose)
+        resetPanel(); autoPanelFired = false; act2EndAt = 0;
+        phase = "words"; nav = NQ; act3Inited = false; lastFrameT = t;
+        for (var i = 0; i < words.length; i++) { words[i].alpha = 0; words[i].box = null; reroll(words[i]); }
+        scheduleAuto(t);
+      } else {                                           // sección 2 (animación en acto 3 por detrás)
+        phase = "words"; nav = NAV_MAX; act3Inited = false; autoPanelFired = true; act2EndAt = 0;
+        if (panel !== 1) slide(1);
+      }
+    }
+    function centerJump() { centerChapter = (centerChapter + 1) % 3; jumpChapter(centerChapter); setCenterGlyph(centerChapter); }
+    var centerBtn = document.querySelector("[data-nav-center]");
+    if (centerBtn) { centerIcon = centerBtn.querySelector(".icon"); centerBtn.addEventListener("click", centerJump); }
+
     // Clic/tap en una palabra -> abre el buscador con esa palabra.
     document.addEventListener("click", function (e) {
       if (now() - lastTouch < 600) return;             // en móvil ya lo gestionó touchend
+      if (uiOpen()) return;                            // con un menú/diálogo abierto, el clic solo lo cierra
       if (panel !== 0) return;                         // solo hay palabras en el panel de la animación
       if (e.target && e.target.closest && e.target.closest(MENUSEL)) return;
       var w = hitWord(e.clientX, e.clientY); if (w) openSearch(searchTerm(w));
@@ -632,21 +661,25 @@
       if (wheelLock) return;
       wheelLock = true; nav2(e.deltaY > 0);
     }, { passive: false });
-    // Desktop: las FLECHAS dan un paso (pulsación corta); mantenidas -> fast-forward.
+    // Desktop: FLECHAS. Derecha/abajo = adelante; izquierda/arriba = atrás. Pulsación corta = un paso;
+    // mantenidas -> fast-forward.
+    function isNavKey(k) { return k === "ArrowDown" || k === "ArrowUp" || k === "ArrowLeft" || k === "ArrowRight"; }
     document.addEventListener("keydown", function (e) {
-      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return; if (uiOpen()) return;
+      if (!isNavKey(e.key)) return; if (uiOpen()) return;
       e.preventDefault(); if (e.repeat) return;        // el auto-repeat del SO no; usamos nuestro propio FF
-      var down = e.key === "ArrowDown";
+      var down = (e.key === "ArrowDown" || e.key === "ArrowRight");
       nav2(down); ffSchedule(down);
     });
-    document.addEventListener("keyup", function (e) { if (e.key === "ArrowDown" || e.key === "ArrowUp") ffStop(); });
+    document.addEventListener("keyup", function (e) { if (isNavKey(e.key)) ffStop(); });
 
     // Móvil: swipe vertical cambia de sección (carrusel); tap en palabra -> buscador; tap izq/der -> un paso;
     // MANTENER en la mitad izquierda (atrás) o derecha (adelante) -> fast-forward.
-    var tS = null, tMoved = false;
+    var tS = null, tMoved = false, tUiOpen = false;
     document.addEventListener("touchstart", function (e) {
       var tc = e.touches[0]; if (!tc) { tS = null; return; }
       tS = { x: tc.clientX, y: tc.clientY }; tMoved = false;
+      tUiOpen = uiOpen();   // si hay un menú/diálogo abierto, este toque solo lo cierra (menu.js); no navegamos
+      if (tUiOpen) return;
       if (e.target && e.target.closest && e.target.closest(MENUSEL)) return;   // sobre el menú/header: no FF
       ffSchedule(tc.clientX >= window.innerWidth / 2);   // derecha = adelante; izquierda = atrás
     }, { passive: true });
@@ -660,6 +693,7 @@
       var wasFF = ffTimer != null; ffStop();            // fin del toque: detén el fast-forward
       var ts = tS; tS = null; var tc = e.changedTouches && e.changedTouches[0];
       if (wasFF) return;                                // ya avanzamos en FF: sin paso único extra
+      if (tUiOpen) return;                              // había un menú abierto: el toque solo lo cerró
       if (!ts || !tc) return;
       var dx = tc.clientX - ts.x, dy = tc.clientY - ts.y;
       if (Math.abs(dy) > 45 && Math.abs(dy) > Math.abs(dx)) {   // swipe vertical -> sección (carrusel)

@@ -1,6 +1,9 @@
-{{- /* Menú de íconos del landing (botón flotante que se despliega). Cada ícono es un enlace real y
-       TODOS navegan en la misma pestaña (internos y externos), en desktop y móvil. La URL del KB se
-       deriva del baseURL: https://<dominio>/ -> https://info.<dominio>/. Glifos: Nerd Font. */ -}}
+{{- /* Menú de íconos del landing. El corazón (abajo-derecha) y el engranaje (abajo-izquierda) son los
+       disparadores. En la PORTADA, además, hay una barra de navegación de la animación SIEMPRE visible
+       entre ambos: izquierda · botón central (rota 3 glifos: inicio acto 1 / inicio acto 2 / sección 2) ·
+       derecha. Al pulsar el corazón, esa barra se oculta y emerge el menú de contenido (próximamente,
+       github, base de conocimientos, buscar): "cambian todos los íconos". La URL del KB se deriva del
+       baseURL: https://<dominio>/ -> https://info.<dominio>/. Glifos: Nerd Font; la barra la cablea life.js. */ -}}
 {{- $info := replace (strings.TrimSuffix "/" .Site.BaseURL) "https://" "https://info." -}}
 <div id="floating-menu">
   <div class="menu-button" id="menu-button" role="button" tabindex="0" aria-label="abrir menú">
@@ -8,23 +11,21 @@
   </div>
 </div>
 {{- if .IsHome -}}
-{{- /* Solo en la portada: dos botones de navegación de la animación (un paso atrás / adelante). Emergen
-       sobre el corazón al abrir el menú principal; los cablea life.js. Heredan el aspecto de .icon-box. */ -}}
-<div id="expanded-nav-container">
-  <nav class="expanded-menu expanded-nav" id="expanded-nav" aria-label="navegación de la animación">
-    <div class="navbar">
-      <button type="button" class="icon-box" data-nav-back aria-label="un paso atrás"><span class="icon">&#xf077;</span></button>
-      <button type="button" class="icon-box" data-nav-forward aria-label="un paso adelante"><span class="icon">&#xf078;</span></button>
-    </div>
-  </nav>
+<div id="floating-nav" aria-label="navegación de la animación">
+  <div class="navbar">
+    <div class="icon-spacer" aria-hidden="true"></div>
+    <button type="button" class="icon-box" data-nav-back aria-label="un paso atrás"><span class="icon">&#xf053;</span></button>
+    <button type="button" class="icon-box" data-nav-center aria-label="saltar entre actos"><span class="icon">&#xf10c;</span></button>
+    <button type="button" class="icon-box" data-nav-forward aria-label="un paso adelante"><span class="icon">&#xf054;</span></button>
+    <div class="icon-spacer" aria-hidden="true"></div>
+  </div>
 </div>
 {{- end -}}
 <div id="expanded-menu-container">
   <nav class="expanded-menu" id="expanded-menu" aria-label="navegación principal">
     {{- /* Orden al abrir (izquierda a derecha): próximamente, github, base de conocimientos, lupa. El 5º
-           lugar (derecha) lo ocupa el corazón, que es el disparador: no cambia de sitio, no lleva a inicio,
-           solo abre/cierra el menú. El spacer reserva ese 5º hueco para que la lupa quede en la 4ª posición
-           y no sobre el corazón. */ -}}
+           lugar (derecha) lo ocupa el corazón (disparador); el spacer reserva ese hueco. El engranaje se
+           desvanece y su esquina la toma 'próximamente'. */ -}}
     <div class="navbar">
       <a class="icon-box" href="{{ "/proximamente/" | relLangURL }}" aria-label="próximamente"><span class="icon">&#xf16a5;</span></a>
       <a class="icon-box" href="{{ .Site.Params.github }}" rel="noreferrer" aria-label="repositorio en GitHub"><span class="icon">&#xf489;</span></a>

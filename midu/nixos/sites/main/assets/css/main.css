@@ -255,7 +255,9 @@ body.home.section2 .dynamic-content { margin-top: 10px; }
   transform: scale(0.95);
   box-shadow: inset 6px 6px 12px var(--glass-shadow), inset -6px -6px 12px var(--glass-hi);
 }
-.menu-button .icon { font-family: var(--font-ui); color: var(--g-peach); font-size: 32px; }
+/* Color por defecto de los íconos = --gfg (beige en oscuro / gris oscuro en claro). Peach SOLO al interactuar. */
+.menu-button .icon { font-family: var(--font-ui); color: var(--gfg); font-size: 32px; transition: color 0.2s ease; }
+.menu-button:hover .icon, .menu-button:active .icon { color: var(--g-peach); }
 
 /* Los menús NO se despliegan: sus botones EMERGEN (materializan). El contenedor solo controla
    visibilidad; al cerrar se desvanece. Está anclado a la línea de los disparadores (bottom:15+safe,
@@ -286,6 +288,25 @@ body.home.section2 .dynamic-content { margin-top: 10px; }
 #expanded-menu { left: 15px; right: 15px; }
 #expanded-menu .navbar { justify-content: space-between; gap: 0; flex-wrap: nowrap; }
 
+/* Barra de navegación de la animación (solo portada): SIEMPRE visible entre el engranaje y el corazón
+   (izquierda · centro · derecha, en los huecos 25/50/75%). Se oculta cuando se abre el menú principal
+   (su lugar lo toman los enlaces de contenido). Mismo ancho/anclaje que #expanded-menu para que los
+   íconos "cambien" en el sitio. */
+#floating-nav {
+  position: fixed;
+  left: 15px;
+  right: 15px;
+  bottom: calc(15px + env(safe-area-inset-bottom));
+  padding: 15px;
+  z-index: 1000;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+#floating-nav .navbar { justify-content: space-between; gap: 0; flex-wrap: nowrap; }
+#floating-nav .icon-box { pointer-events: auto; }
+#floating-nav.hidden { opacity: 0; }
+#floating-nav.hidden .icon-box { pointer-events: none; }
+
 /* Menú de ajustes: se abre HACIA ARRIBA. El engranaje NO cambia (queda visible); encima emergen dos
    controles con etiqueta (tema claro/oscuro y lectura accesible), apilados en vertical y alineados
    sobre el engranaje. Contenedor sin padding (transparente); ancla 10px por encima del botón. */
@@ -301,24 +322,6 @@ body.home.section2 .dynamic-content { margin-top: 10px; }
   align-items: flex-start;
   gap: 12px;
 }
-/* Navegación de la animación (solo portada): dos botones (atrás arriba / adelante abajo) que EMERGEN
-   hacia arriba sobre el corazón, a la misma altura que los controles de ajustes. Heredan .icon-box. */
-.expanded-nav {
-  left: auto;
-  right: 30px;
-  bottom: calc(100px + env(safe-area-inset-bottom));
-  width: max-content;
-  padding: 0;
-}
-.expanded-nav .navbar {
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 12px;
-}
-.expanded-nav.active .icon-box {
-  animation: settings-materialize 0.45s cubic-bezier(0.16, 1, 0.3, 1) backwards;
-}
-.expanded-nav.active .icon-box:nth-child(1) { animation-delay: 0.08s; }
 /* Control del menú de ajustes: píldora de vidrio con ícono (alineado sobre el engranaje) + etiqueta. */
 .settings-item {
   display: flex;
@@ -355,7 +358,7 @@ body.home.section2 .dynamic-content { margin-top: 10px; }
 }
 .settings-label { font-family: var(--font-ui); font-size: 0.92rem; }
 .settings-item:hover { transform: scale(1.03); color: var(--g-peach); }
-.settings-item:active { transform: scale(0.97); }
+.settings-item:active { transform: scale(0.97); color: var(--g-peach); }
 /* Estado activo (lectura accesible ON): distinto del hover —fondo y borde peach, no solo el color—
    para que alternar se note aunque el cursor/toque siga encima del botón. */
 .settings-item[aria-pressed="true"] {
@@ -406,7 +409,6 @@ body.home.section2 .dynamic-content { margin-top: 10px; }
 }
 @media (prefers-reduced-motion: reduce) {
   #expanded-menu.active .icon-box,
-  .expanded-nav.active .icon-box,
   .expanded-settings.active .settings-item { animation: menu-cornerfade 0.15s ease backwards; }
 }
 .icon-box {
@@ -448,8 +450,7 @@ body.home.section2 .dynamic-content { margin-top: 10px; }
   transition: color 0.2s ease, transform 0.2s ease;
   user-select: none;
 }
-.icon-box:hover .icon { color: var(--g-peach); }
-.icon-box-home .icon { color: var(--g-peach); }
+.icon-box:hover .icon, .icon-box:active .icon { color: var(--g-peach); }
 /* Hueco invisible que reserva el 5º lugar del menú (el del corazón/disparador), para que los 4 íconos
    queden en las posiciones 1–4 y el corazón no quede tapado. No captura clics (deja cerrar y abrir). */
 .icon-spacer { width: 60px; height: 60px; flex-shrink: 0; visibility: hidden; }
