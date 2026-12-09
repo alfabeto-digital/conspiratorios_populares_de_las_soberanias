@@ -255,16 +255,17 @@
         var w = words[wi]; if (!present(w)) continue;
         ctx.globalAlpha = w.alpha; ctx.font = w.font;
         var x = w.box.c0 * cellW, y = w.box.r0 * cellH + w.asc + 1;
-        // Afordancia de "clickeable": la palabra hace ZOOM (hover de ratón en desktop; en móvil, 3 palabras
-        // al azar por ciclo del acto 3). Escalamos alrededor del centro del texto.
-        if (w.hovered) {
+        // Afordancia de "clickeable": la palabra hace ZOOM. Dos fuentes de hover que se suman: rhover = 3
+        // palabras al azar por ciclo del acto 3 (desktop y móvil); mhover = la palabra bajo el ratón (desktop).
+        var hov = w.rhover || w.mhover;
+        if (hov) {
           ctx.save();
           var cx = x + w.wPx / 2, cy = y - w.asc + w.hPx / 2;
           ctx.translate(cx, cy); ctx.scale(HOVER_ZOOM, HOVER_ZOOM); ctx.translate(-cx, -cy);
         }
         ctx.strokeText(w.text, x, y);
         ctx.fillStyle = w.hex; ctx.fillText(w.text, x, y);
-        if (w.hovered) ctx.restore();
+        if (hov) ctx.restore();
       }
       ctx.globalAlpha = 1;
     }
@@ -282,14 +283,25 @@
   }
   function layoutQuestion(text) {
     var pad = Math.max(16, Math.round(W * 0.06)), maxWbox = W - 2 * pad, maxH = H - 2 * pad;
-    var size = Math.round(fontPx(1) * Q_SCALE), lines = wrapLines(text, maxWbox, size), lineH = size * 1.18;
-    for (var it = 0; it < 6 && lines.length * lineH > maxH; it++) {
-      size = Math.max(13, Math.floor(size * (maxH / (lines.length * lineH)) * 0.96));
+    var size = Math.round(fontPx(1) * Q_SCALE), lines, lineH;
+    // Encoge la fuente hasta que quepa por ALTO y por ANCHO. El ancho importa porque una palabra larga sin
+    // espacios (p. ej. "alfabeto.digital?") no se parte y, si no, se desbordaría en pantallas angostas.
+    for (var it = 0; it < 12; it++) {
       lines = wrapLines(text, maxWbox, size); lineH = size * 1.18;
+      ctx.font = size + "px " + fontFam();
+      var maxLW = 0;
+      for (var i = 0; i < lines.length; i++) { var lw = ctx.measureText(lines[i]).width; if (lw > maxLW) maxLW = lw; }
+      var scale = 1;
+      if (lines.length * lineH > maxH) scale = Math.min(scale, maxH / (lines.length * lineH));
+      if (maxLW > maxWbox) scale = Math.min(scale, maxWbox / maxLW);
+      if (scale >= 1) break;                                   // cabe por alto y por ancho
+      var newSize = Math.max(10, Math.floor(size * scale * 0.98));
+      if (newSize >= size) break;                              // no se puede reducir más
+      size = newSize;
     }
     ctx.font = size + "px " + fontFam();
     var maxW = 0, lineW = [];
-    for (var i = 0; i < lines.length; i++) { var ww = ctx.measureText(lines[i]).width; lineW.push(ww); if (ww > maxW) maxW = ww; }
+    for (var j = 0; j < lines.length; j++) { var ww = ctx.measureText(lines[j]).width; lineW.push(ww); if (ww > maxW) maxW = ww; }
     return { lines: lines, size: size, lineH: lineH, totalH: lines.length * lineH, maxW: maxW, lineW: lineW };
   }
   function drawQuestion(lay, color, alpha, outlineColor) {
@@ -324,12 +336,13 @@
   }
 
   // ---------- Actos 2 y 3: palabras ----------
-  // Móvil (sin ratón): cada ciclo del acto 3 resaltamos 3 palabras presentes al azar con el halo peach,
-  // excluyendo la que empieza a desaparecer ese ciclo, para que se entienda que las palabras son clickeables.
-  function assignMobileHover(excludeIdx) {
+  // Cada ciclo del acto 3 resaltamos con ZOOM 3 palabras presentes al azar (rhover), excluyendo la que
+  // empieza a desaparecer ese ciclo, para que se entienda que son clickeables. Corre en desktop y móvil;
+  // en desktop se suma al hover del ratón (mhover).
+  function assignRandomHover(excludeIdx) {
     var pool = [];
-    for (var i = 0; i < words.length; i++) { words[i].hovered = false; if (i !== excludeIdx && present(words[i])) pool.push(i); }
-    for (var n = 0; n < 3 && pool.length; n++) { var k = (Math.random() * pool.length) | 0; words[pool[k]].hovered = true; pool.splice(k, 1); }
+    for (var i = 0; i < words.length; i++) { words[i].rhover = false; if (i !== excludeIdx && present(words[i])) pool.push(i); }
+    for (var n = 0; n < 3 && pool.length; n++) { var k = (Math.random() * pool.length) | 0; words[pool[k]].rhover = true; pool.splice(k, 1); }
   }
   function cycleWord(w, st) {                         // acto 3: aparece/desaparece; el disparo lo hace un timer global
     if (w.a3phase === "hold") { if (w.alpha < 1) w.alpha = Math.min(1, w.alpha + st); }
@@ -354,7 +367,7 @@
         for (var h = 0; h < words.length; h++) if (words[h].a3phase === "hold" && words[h].alpha > 0.9) holds.push(h);
         var outIdx = -1;
         if (holds.length) { outIdx = holds[(Math.random() * holds.length) | 0]; words[outIdx].a3phase = "out"; }
-        if (!isDesktop) assignMobileHover(outIdx);     // móvil: 3 palabras con halo por ciclo (no la que se va)
+        assignRandomHover(outIdx);                     // 3 palabras con zoom por ciclo (no la que se va), desktop y móvil
         act3Next = t + ACT3_INTERVAL;
       }
       var st3 = dt / ACT3_FADE_MS;
@@ -364,6 +377,8 @@
       var st = dt / FADE_MS, shownCount = nav - NQ + 1;
       for (var j = 0; j < words.length; j++) {
         var w = words[j], target = (j < shownCount) ? 1 : 0;
+        w.rhover = false;                               // el zoom aleatorio es solo del acto 3, no del revelado
+
         if (target && !w.box) w.box = findBox(w);
         if (w.alpha < target) w.alpha = Math.min(target, w.alpha + st);
         else if (w.alpha > target) w.alpha = Math.max(target, w.alpha - st);
@@ -556,13 +571,13 @@
 
   // Hover de ratón en desktop: se RECALCULA cada frame (como el hover de móvil) a partir de la última
   // posición del ratón, para que el zoom esté puesto en el mismo momento que se dibuja (y siga a las
-  // palabras del acto 3 aunque ciclen). En móvil el hover lo pone assignMobileHover.
+  // palabras del acto 3 aunque ciclen). El zoom aleatorio por ciclo (rhover) lo pone assignRandomHover.
   function updateHover() {
     if (!isDesktop) return;
     if (phase !== "words" || mouseX < 0) { if (canvas.style.cursor) canvas.style.cursor = ""; return; }
     var w = hitWord(mouseX, mouseY);
-    for (var i = 0; i < words.length; i++) words[i].hovered = false;
-    if (w) w.hovered = true;
+    for (var i = 0; i < words.length; i++) words[i].mhover = false;
+    if (w) w.mhover = true;
     canvas.style.cursor = w ? "pointer" : "";
   }
 
