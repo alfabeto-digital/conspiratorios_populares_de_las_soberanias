@@ -96,8 +96,7 @@
   var stepCount = 0, lastStep = 0, started = false, lastFrameT = 0, lastAction = 0;
   var words = [], built = false, act3Inited = false, act3Next = 0;
   var nav = 0, autoAt = Infinity;
-  var landingEl = document.getElementById("landing");     // paneles: 0 = animación, 1 = sección nueva
-  var panel = 0, autoPanelFired = false, act2EndAt = 0;   // transición automática al fin del acto 2 (una vez, con delay)
+  var panel = 0, autoPanelFired = false, act2EndAt = 0;   // 0 = animación pantalla completa, 1 = sección 2
   var phase = "intro";                               // "intro" | "words"
   var iq = 0, ialpha = 0, istate = "in", it0 = 0, ilayout = null, icolor = "#d65d0e";
 
@@ -223,10 +222,6 @@
     }
   }
   function bandTopRow() {
-    // Si la animación no es el panel a la vista (está desplazada fuera por el carrusel), su rect está
-    // trasladado y el cálculo contra los botones fijos da basura (todo al borde superior). En ese caso
-    // no restringimos: las palabras se colocan por todo el alto.
-    if (panel !== 0) return rows;
     var cr = canvas.getBoundingClientRect(), top = Infinity;
     ["floating-menu", "floating-settings"].forEach(function (id) {
       var f = document.getElementById(id); if (!f) return; var b = f.querySelector(".menu-button"); if (!b) return;
@@ -469,48 +464,17 @@
     nav = Math.max(0, Math.min(NAV_MAX, nav + (dir < 0 ? -1 : 1)));   // atrás/adelante: una sola
     scheduleAuto(t);   // tras devolverse, espera el tiempo completo antes de seguir (como la primera vez)
   }
-  // Carrusel de la portada: 0 = animación, 1 = sección nueva. Las dos secciones giran en ciclo infinito;
-  // life.js controla las transformaciones (inline) de cada panel para que, en cada paso, el entrante entre
-  // por un borde y el saliente salga por el opuesto (sentido = dirección del scroll).
-  var panels = null;
-  function initPanels() {
-    if (!landingEl) return;
-    var a = document.getElementById("landing-animation"), b = document.getElementById("next-panel");
-    if (!a || !b) return;
-    panels = [a, b];
-    a.style.transform = "translateY(0)";
-    b.style.transform = "translateY(-100%)";           // sección nueva aparcada arriba (fuera de cuadro)
-  }
+  // Portada: 0 = animación a pantalla completa, 1 = sección 2. La animación (canvas) NO desaparece: es
+  // SIEMPRE el fondo. En la sección 2 reaparece el header (body.section2), el marco se encoge para caber
+  // bajo el header (la animación "se ajusta" al tamaño de la sección 2) y encima aparece la capa de la
+  // sección 2 (80% transparente). Al volver a la animación, el header se esconde y la animación crece a
+  // pantalla completa; header y sección 2 quedan ocultos detrás. Todo lo controla la clase body.section2.
   function applyPanelState() {
-    // Animación (panel 0) = pantalla completa con el header colapsado (por defecto en body.home). En la
-    // sección nueva (panel 1) reaparece el header -> body.section2.
     document.body.classList.toggle("section2", panel === 1);
     if (panel === 1) { autoPanelFired = true; act2EndAt = 0; }      // mostrada una vez: consume el auto
   }
-  function slide(dir) {                                 // dir>0: baja (siguiente); dir<0: sube (anterior)
-    if (!panels) return;
-    dir = dir > 0 ? 1 : -1;
-    var cur = panels[panel], nxt = panels[1 - panel];
-    nxt.style.transition = "none";                      // aparca el entrante en el borde de entrada, sin animar
-    nxt.style.transform = "translateY(" + (dir > 0 ? -100 : 100) + "%)";
-    void nxt.offsetHeight;                              // reflow para fijar la posición de partida
-    nxt.style.transition = "";
-    nxt.style.transform = "translateY(0)";              // entra
-    cur.style.transform = "translateY(" + (dir > 0 ? 100 : -100) + "%)";   // el actual sale por el borde opuesto
-    panel = 1 - panel;
-    applyPanelState();
-  }
-  function resetPanel() {                               // vuelve a la animación al instante (sin animación)
-    if (!panels) return;
-    if (panel !== 0) {
-      panels[0].style.transition = "none"; panels[1].style.transition = "none";
-      panels[0].style.transform = "translateY(0)"; panels[1].style.transform = "translateY(-100%)";
-      void panels[0].offsetHeight;
-      panels[0].style.transition = ""; panels[1].style.transition = "";
-      panel = 0;
-    }
-    applyPanelState();
-  }
+  function slide(dir) { panel = panel === 0 ? 1 : 0; applyPanelState(); }   // alterna animación <-> sección 2
+  function resetPanel() { panel = 0; applyPanelState(); }
   // ¿Hay una palabra visible (acto 2/3) bajo este punto de la pantalla? Devuelve la palabra o null.
   function hitWord(clientX, clientY) {
     if (phase !== "words") return null;
@@ -561,7 +525,6 @@
     } else done();
   }
 
-  initPanels();
   resize();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(setup);
   else setup();
@@ -610,7 +573,7 @@
 
     // Botón CENTRAL: rota entre 3 glifos y salta de capítulo en cada clic: inicio del acto 1 (glifo 1),
     // inicio del acto 2 (glifo 2), sección 2 (glifo 3). El glifo mostrado = el capítulo al que acaba de ir.
-    var CENTER_GLYPHS = ["", "", ""];   // ○ ◉ ● (progresión de los 3 capítulos)
+    var CENTER_GLYPHS = [String.fromCodePoint(0xF0ED5), String.fromCodePoint(0xEB80), String.fromCodePoint(0xE834)];   // glifos de los 3 capítulos
     var centerChapter = 0, centerIcon = null;
     function setCenterGlyph(c) {
       if (!centerIcon) return;

@@ -16,6 +16,7 @@ html { background-color: var(--gbg); }
   --glass-edge:   rgba(255, 251, 224, 0.40);  /* borde claro del vidrio */
   --glass-shadow: rgba(0, 0, 0, 0.20);        /* sombra de profundidad */
   --panel-bg:     rgba(249, 245, 215, 0.42);  /* header + panel de contenido (vidrio translúcido) */
+  --panel-bg-2:   rgba(249, 245, 215, 0.20);  /* sección 2: 80% transparente (sobre la animación) */
   --btn-bg:       rgba(249, 245, 215, 0.95);  /* botones e íconos */
   --page-grad:    linear-gradient(0deg, #f9f5d7, #f9f5d7c5);  /* velo sobre la textura del fondo */
 }
@@ -26,6 +27,7 @@ html[class~="dark"] {
   --glass-edge:   rgba(213, 196, 161, 0.16);
   --glass-shadow: rgba(0, 0, 0, 0.45);
   --panel-bg:     rgba(29, 32, 33, 0.42);
+  --panel-bg-2:   rgba(40, 40, 40, 0.20);
   --btn-bg:       rgba(50, 48, 47, 0.92);
   --page-grad:    linear-gradient(0deg, #282828, #282828c5);
 }
@@ -157,28 +159,26 @@ body.home .dynamic-content {
   position: relative;
   overflow: hidden;
   box-sizing: border-box;
-  background: var(--panel-bg);
-  backdrop-filter: blur(3px);
+  background: transparent;           /* animación 100% transparente: se ve el fondo del body a través */
   border: 1px solid var(--glass-edge);
   border-radius: 15px;
-  /* Mismo vidrio neumórfico de los botones (el marco recorta, así que la sombra va aquí, no en cada panel). */
   box-shadow: 8px 8px 15px var(--glass-shadow), -8px -8px 15px var(--glass-hi);
 }
-/* Ambos paneles llenan el marco (absoluto, inset:0). life.js controla las transformaciones (translateY)
-   para el CARRUSEL infinito: en cada paso, el panel entrante entra desde un borde y el saliente sale por
-   el opuesto, y luego se reposiciona para seguir el ciclo. La sección nueva empieza fuera de cuadro por
-   arriba -> 100% oculta al inicio; la animación (z-index 1) llena la vista. */
-.panel {
-  position: absolute; inset: 0; box-sizing: border-box;
-  transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
-}
+/* La animación (canvas) es SIEMPRE el fondo (z-index 1, inset:0); no desaparece. La sección 2 es una capa
+   superpuesta (z-index 2, 80% transparente) que aparece SOBRE la animación en body.section2 y se oculta
+   en modo pantalla completa. La animación solo cambia de tamaño con el header (colapsado = pantalla
+   completa; visible = encogida bajo el header -> "se ajusta" al tamaño de la sección 2). */
+.panel { position: absolute; inset: 0; box-sizing: border-box; }
 .landing-animation { z-index: 1; }
 .next-panel {
   z-index: 2;
-  background: var(--panel-bg);
+  background: var(--panel-bg-2);
   backdrop-filter: blur(6px);
-  transform: translateY(-100%);   /* valor inicial antes de que life.js tome el control */
+  opacity: 0;                        /* oculta detrás de la animación en modo pantalla completa */
+  pointer-events: none;
+  transition: opacity 0.5s ease;
 }
+body.section2 .next-panel { opacity: 1; pointer-events: auto; }
 /* El canvas transparente del juego de la vida ocupa su panel; el texto (palabras) se dibuja con las
    propias células dentro del canvas (life.js), no con elementos HTML. */
 #life-canvas { display: block; width: 100%; height: 100%; }
@@ -202,10 +202,8 @@ body.home.section2 .header {
 body.home .dynamic-content { margin-top: 0; }
 body.home.section2 .dynamic-content { margin-top: 10px; }
 
-/* Lectura reducida: sin transición ni segundo panel. Solo la animación llena el marco (estática). */
+/* Lectura reducida: solo la animación a pantalla completa (sin la capa de la sección 2). */
 @media (prefers-reduced-motion: reduce) {
-  .panel { transition: none; }
-  .landing-animation { transform: none !important; }
   .next-panel { display: none; }
 }
 
