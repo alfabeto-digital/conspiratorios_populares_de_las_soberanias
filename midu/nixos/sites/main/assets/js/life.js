@@ -546,6 +546,7 @@
     return null;
   }
   // Abre el cuadro de búsqueda con el término ya escrito y dispara la búsqueda (carga resultados del KB).
+  var wordSearchOpening = false;
   function openSearch(term) {
     var dialog = document.getElementById("hextra-search-dialog"); if (!dialog) return;
     var input = dialog.querySelector(".hextra-search-input");
@@ -553,13 +554,26 @@
     // inputmode y la clase se fijan ANTES de abrir, para que el autofocus de showModal no despliegue teclado.
     dialog.classList.add("word-search");
     if (input) input.setAttribute("inputmode", "none");
+    wordSearchOpening = true;                          // avisa al listener de la lupa que NO borre el término
     var openBtn = document.querySelector("[data-search-open]");
     if (openBtn) openBtn.click();                     // reusa la lógica de apertura de search-dialog.js
     else if (dialog.showModal && !dialog.open) { try { dialog.showModal(); } catch (e) {} }
+    wordSearchOpening = false;
     if (!input) return;
     input.value = term;
     input.dispatchEvent(new Event("input", { bubbles: true }));   // runSearch -> resultados
   }
+  // Buscador normal (lupa del menú del corazón): empieza SIEMPRE vacío, para escribir desde cero. (life.js
+  // corre antes que search-dialog.js, así que este listener limpia el input antes de que se muestre.)
+  (function () {
+    var ob = document.querySelector("[data-search-open]"); if (!ob) return;
+    ob.addEventListener("click", function () {
+      if (wordSearchOpening) return;                  // abierto desde una palabra: conserva su término
+      var sd = document.getElementById("hextra-search-dialog");
+      var inp = sd && sd.querySelector(".hextra-search-input");
+      if (inp) { inp.value = ""; inp.dispatchEvent(new Event("input", { bubbles: true })); }
+    });
+  })();
   // Al cerrar, quita el modo "palabra" para que el buscador normal (lupa) vuelva a su tamaño y teclado.
   (function () {
     var sd = document.getElementById("hextra-search-dialog"); if (!sd) return;

@@ -117,11 +117,14 @@ body {
   font-weight: normal;
   margin: 0.25rem 0 0;
 }
-/* Hover del header = efecto de HUNDIR (inset), al revés del reposo levantado. */
-.header:hover {
-  box-shadow:
-    inset 8px 8px 15px var(--glass-shadow),
-    inset -8px -8px 15px var(--glass-hi);
+/* Hover del header = efecto de HUNDIR (inset), al revés del reposo levantado. Solo en dispositivos con
+   hover real (ratón): en táctil el :hover se queda "pegado" tras tocar, así que no lo aplicamos. */
+@media (hover: hover) {
+  .header:hover {
+    box-shadow:
+      inset 8px 8px 15px var(--glass-shadow),
+      inset -8px -8px 15px var(--glass-hi);
+  }
 }
 
 /* ---- Panel de contenido ---- */
@@ -246,17 +249,21 @@ body.home.section2 .dynamic-content { margin-top: 10px; }
   pointer-events: auto;
   user-select: none;
 }
-.menu-button:hover {
-  transform: scale(1.05);
-  box-shadow: 10px 10px 18px var(--glass-shadow), -10px -10px 18px var(--glass-hi);
+@media (hover: hover) {
+  .menu-button:hover {
+    transform: scale(1.05);
+    box-shadow: 10px 10px 18px var(--glass-shadow), -10px -10px 18px var(--glass-hi);
+  }
+  .menu-button:hover .icon { color: var(--g-peach); }
 }
 .menu-button:active {
   transform: scale(0.95);
   box-shadow: inset 6px 6px 12px var(--glass-shadow), inset -6px -6px 12px var(--glass-hi);
 }
-/* Color por defecto de los íconos = --gfg (beige en oscuro / gris oscuro en claro). Peach SOLO al interactuar. */
+/* Color por defecto de los íconos = --gfg (beige en oscuro / gris oscuro en claro). Peach SOLO al interactuar
+   (:active, momentáneo) o mientras el menú del disparador está ABIERTO (.open, lo pone menu.js). */
 .menu-button .icon { font-family: var(--font-ui); color: var(--gfg); font-size: 32px; transition: color 0.2s ease; }
-.menu-button:hover .icon, .menu-button:active .icon { color: var(--g-peach); }
+.menu-button:active .icon, .menu-button.open .icon { color: var(--g-peach); }
 
 /* Los menús NO se despliegan: sus botones EMERGEN (materializan). El contenedor solo controla
    visibilidad; al cerrar se desvanece. Está anclado a la línea de los disparadores (bottom:15+safe,
@@ -356,7 +363,9 @@ body.home.section2 .dynamic-content { margin-top: 10px; }
   color: inherit;   /* hereda del botón: --gfg, peach en hover/activo */
 }
 .settings-label { font-family: var(--font-ui); font-size: 0.92rem; }
-.settings-item:hover { transform: scale(1.03); color: var(--g-peach); }
+@media (hover: hover) {
+  .settings-item:hover { transform: scale(1.03); color: var(--g-peach); }
+}
 .settings-item:active { transform: scale(0.97); color: var(--g-peach); }
 /* Estado activo (lectura accesible ON): distinto del hover —fondo y borde peach, no solo el color—
    para que alternar se note aunque el cursor/toque siga encima del botón. */
@@ -430,11 +439,14 @@ body.home.section2 .dynamic-content { margin-top: 10px; }
   font: inherit;
   color: inherit;
 }
-.icon-box:hover {
-  transform: scale(1.05);
-  box-shadow:
-    6px 6px 10px var(--glass-shadow),
-    -6px -6px 10px var(--glass-hi);
+@media (hover: hover) {
+  .icon-box:hover {
+    transform: scale(1.05);
+    box-shadow:
+      6px 6px 10px var(--glass-shadow),
+      -6px -6px 10px var(--glass-hi);
+  }
+  .icon-box:hover .icon { color: var(--g-peach); }
 }
 .icon-box:active {
   transform: scale(0.95);
@@ -449,7 +461,7 @@ body.home.section2 .dynamic-content { margin-top: 10px; }
   transition: color 0.2s ease, transform 0.2s ease;
   user-select: none;
 }
-.icon-box:hover .icon, .icon-box:active .icon { color: var(--g-peach); }
+.icon-box:active .icon { color: var(--g-peach); }
 /* Hueco invisible que reserva el 5º lugar del menú (el del corazón/disparador), para que los 4 íconos
    queden en las posiciones 1–4 y el corazón no quede tapado. No captura clics (deja cerrar y abrir). */
 .icon-spacer { width: 60px; height: 60px; flex-shrink: 0; visibility: hidden; }

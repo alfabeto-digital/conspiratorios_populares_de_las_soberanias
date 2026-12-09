@@ -27,6 +27,9 @@ document.addEventListener("DOMContentLoaded", function () {
     if (navFloat) navFloat.classList.remove("floating-hidden");
     if (cfgFloat) cfgFloat.classList.toggle("floating-hidden", state === "main");
     if (navBar) navBar.classList.toggle("hidden", state !== "closed");
+    // Peach del disparador SOLO mientras su menú está abierto; al cerrar vuelve al color por defecto.
+    if (navBtn) navBtn.classList.toggle("open", state === "main");
+    if (cfgBtn) cfgBtn.classList.toggle("open", state === "settings");
   }
   function set(next) { state = next; render(); }
 
