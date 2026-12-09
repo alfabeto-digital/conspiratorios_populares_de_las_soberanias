@@ -368,11 +368,12 @@
         else if (w.alpha > target) w.alpha = Math.max(target, w.alpha - st);
         if (!target && w.alpha <= 0.02 && w.box) w.box = null;
       }
-      // Fin del acto 2: cuando las 16 palabras están reveladas, programa la subida tras ACT2_END_DELAY (una vez).
+      // Fin del acto 2: al revelarse la última palabra entra YA al acto 3 (escena dinámica, sin pausa
+      // estática) y programa la subida de la sección 2 tras ACT2_END_DELAY (una sola vez).
       if (!autoPanelFired && act2EndAt === 0 && shownCount >= NW) {
         var allIn = true;
         for (var m = 0; m < words.length; m++) if (words[m].alpha < 0.95) { allIn = false; break; }
-        if (allIn) act2EndAt = t + ACT2_END_DELAY;
+        if (allIn) { act2EndAt = t + ACT2_END_DELAY; nav = NAV_MAX; }
       }
     }
   }
@@ -461,16 +462,21 @@
   function interact(dir, force) {
     if (!force && uiOpen()) return;   // force: los botones del menú navegan aunque el menú esté abierto
     var t = now();   // sin throttle propio: la cadencia la fijan el gesto de rueda (1 por tap) y el fast-forward
-    // Atrás dentro del acto 2: en vez de quitar palabra por palabra, salta del FIN al INICIO y REINICIA la
-    // animación de revelación (todas las palabras vuelven a aparecer desde la primera).
-    if (dir < 0 && phase === "words" && nav > NQ && nav < NAV_MAX) {
-      nav = NQ;
-      for (var i = 0; i < words.length; i++) { words[i].alpha = 0; words[i].box = null; reroll(words[i]); }
-      lastFrameT = t; scheduleAuto(t);
-      return;
+    if (dir < 0) {
+      // Atrás, por tramos (no palabra por palabra):
+      if (nav >= NAV_MAX) {                 // acto 3 -> REINICIA el acto 2 (todas las palabras desaparecen a la
+        nav = NQ; phase = "words";          // vez y la revelación vuelve a empezar desde la primera)
+        for (var i = 0; i < words.length; i++) { words[i].alpha = 0; words[i].box = null; reroll(words[i]); }
+        lastFrameT = t; scheduleAuto(t); return;
+      }
+      if (nav >= NQ) {                      // acto 2 -> acto 1 (desde la ÚLTIMA frase)
+        for (var j = 0; j < words.length; j++) { words[j].alpha = 0; words[j].box = null; }
+        nav = NQ - 1; scheduleAuto(t); return;
+      }
+      nav = Math.max(0, nav - 1); scheduleAuto(t); return;   // acto 1 -> frase anterior, hasta la primera
     }
-    nav = Math.max(0, Math.min(NAV_MAX, nav + (dir < 0 ? -1 : 1)));   // atrás/adelante: una sola
-    scheduleAuto(t);   // tras devolverse, espera el tiempo completo antes de seguir (como la primera vez)
+    nav = Math.min(NAV_MAX, nav + 1);   // adelante: un paso
+    scheduleAuto(t);
   }
   // Portada: 0 = animación a pantalla completa, 1 = sección 2. La animación (canvas) NO desaparece: es
   // SIEMPRE el fondo. En la sección 2 reaparece el header (body.section2), el marco se encoge para caber
@@ -483,6 +489,36 @@
   }
   function slide(dir) { panel = panel === 0 ? 1 : 0; applyPanelState(); }   // alterna animación <-> sección 2
   function resetPanel() { panel = 0; applyPanelState(); }
+
+  // Botón central del menú de navegación: 3 glifos según el CAPÍTULO ACTUAL (acto 1 / palabras-acto 3 /
+  // sección 2). El glifo se mantiene sincronizado con el estado real (auto, flechas, clic, lo que sea) vía
+  // syncCenterGlyph() en el bucle. Clic = salta al siguiente capítulo.
+  var CENTER_GLYPHS = [String.fromCodePoint(0xF0ED5), String.fromCodePoint(0xEDA7), String.fromCodePoint(0xF13B7)];
+  var centerBtn = document.querySelector("[data-nav-center]");
+  var centerIcon = centerBtn ? centerBtn.querySelector(".icon") : null;
+  var shownChapter = -1;
+  function currentChapter() { if (panel === 1) return 2; if (nav < NQ) return 0; return 1; }
+  function setCenterGlyph(c) {
+    if (!centerIcon) return;
+    centerIcon.textContent = CENTER_GLYPHS[c];
+    if (window.__centerGlyph) window.__centerGlyph(centerIcon);   // re-centrar el glifo (menu.js)
+  }
+  function syncCenterGlyph() { var c = currentChapter(); if (c !== shownChapter) { shownChapter = c; setCenterGlyph(c); } }
+  function jumpChapter(c) {
+    var t = now();
+    if (c === 0) {                                       // inicio del acto 1 (primera pregunta)
+      resetPanel(); autoPanelFired = false; act2EndAt = 0;
+      nav = 0; phase = "intro"; iq = 0; istate = "in"; ialpha = 0; it0 = t; startQuestion(0); scheduleAuto(t);
+    } else if (c === 1) {                                // acto 3: palabras reveladas, escena DINÁMICA (cíclica), pantalla completa
+      resetPanel(); autoPanelFired = true; act2EndAt = 0;
+      phase = "words"; nav = NAV_MAX; act3Inited = false; lastFrameT = t; scheduleAuto(t);
+      for (var i = 0; i < words.length; i++) { words[i].alpha = 1; if (!words[i].box) words[i].box = findBox(words[i]); }
+    } else {                                             // sección 2 (acto 3 por detrás)
+      phase = "words"; nav = NAV_MAX; act3Inited = false; autoPanelFired = true; act2EndAt = 0;
+      if (panel !== 1) slide(1);
+    }
+  }
+  function centerJump() { jumpChapter((currentChapter() + 1) % 3); }
   // ¿Hay una palabra visible (acto 2/3) bajo este punto de la pantalla? Devuelve la palabra o null.
   function hitWord(clientX, clientY) {
     if (phase !== "words") return null;
@@ -518,6 +554,7 @@
     }
     if (phase === "intro") { if (built) updateIntro(t); }
     else updateWords(t);
+    if (built) syncCenterGlyph();   // mantiene el glifo del botón central al día con el estado actual
     draw();
   }
 
@@ -579,32 +616,9 @@
     if (navBackBtn) navBackBtn.addEventListener("click", function () { nav2(false, true); });
     if (navFwdBtn) navFwdBtn.addEventListener("click", function () { nav2(true, true); });
 
-    // Botón CENTRAL: rota entre 3 glifos y salta de capítulo en cada clic: inicio del acto 1 (glifo 1),
-    // inicio del acto 2 (glifo 2), sección 2 (glifo 3). El glifo mostrado = el capítulo al que acaba de ir.
-    var CENTER_GLYPHS = [String.fromCodePoint(0xF0ED5), String.fromCodePoint(0xEB80), String.fromCodePoint(0xF13B7)];   // acto1 / fin acto2 / sección 2
-    var centerChapter = 0, centerIcon = null;
-    function setCenterGlyph(c) {
-      if (!centerIcon) return;
-      centerIcon.textContent = CENTER_GLYPHS[c];
-      if (window.__centerGlyph) window.__centerGlyph(centerIcon);   // re-centrar el glifo (menu.js)
-    }
-    function jumpChapter(c) {
-      var t = now();
-      if (c === 0) {                                     // inicio del acto 1 (primera pregunta)
-        resetPanel(); autoPanelFired = false; act2EndAt = 0;
-        nav = 0; phase = "intro"; iq = 0; istate = "in"; ialpha = 0; it0 = t; startQuestion(0); scheduleAuto(t);
-      } else if (c === 1) {                              // FINAL del acto 2: las 16 palabras reveladas, estático
-        resetPanel(); autoPanelFired = true; act2EndAt = 0;
-        phase = "words"; nav = NAV_MAX - 1; act3Inited = false; lastFrameT = t; autoAt = Infinity;   // no avanza al acto 3
-        for (var i = 0; i < words.length; i++) { words[i].alpha = 1; if (!words[i].box) words[i].box = findBox(words[i]); }
-      } else {                                           // sección 2 (animación en acto 3 por detrás)
-        phase = "words"; nav = NAV_MAX; act3Inited = false; autoPanelFired = true; act2EndAt = 0;
-        if (panel !== 1) slide(1);
-      }
-    }
-    function centerJump() { centerChapter = (centerChapter + 1) % 3; jumpChapter(centerChapter); setCenterGlyph(centerChapter); }
-    var centerBtn = document.querySelector("[data-nav-center]");
-    if (centerBtn) { centerIcon = centerBtn.querySelector(".icon"); centerBtn.addEventListener("click", centerJump); }
+    // Botón CENTRAL: salta al siguiente capítulo (acto 1 -> acto 3 -> sección 2 -> ...). Su glifo lo
+    // sincroniza el bucle (syncCenterGlyph), así que refleja el estado aunque se navegue de otra forma.
+    if (centerBtn) centerBtn.addEventListener("click", centerJump);
 
     // Clic/tap en una palabra -> abre el buscador con esa palabra.
     document.addEventListener("click", function (e) {
