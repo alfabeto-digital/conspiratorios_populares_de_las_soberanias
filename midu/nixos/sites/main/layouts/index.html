@@ -1,15 +1,15 @@
 {{ define "main" }}
   {{/* Portada: dos paneles a pantalla completa dentro de un marco de vidrio (#landing). El track
        (#landing-track) los apila y se desplaza hacia arriba (translateY) para pasar de la animación a la
-       sección nueva. Panel 0: la simulación del juego de la vida (life.js), cuyo texto (las palabras) se
+       home. Panel 0: la simulación del juego de la vida (life.js), cuyo texto (las palabras) se
        forma con las propias células dentro del canvas; decorativo, el nombre "real" está en el <h1> del
-       header. Panel 1: sección nueva (vacía por ahora). La transición y la navegación entre paneles las
+       header. Panel 1: home (vacía por ahora). La transición y la navegación entre paneles las
        controla life.js: sube sola al terminar de revelarse las palabras (fin del acto 2) y, además, el
        usuario puede moverse libremente entre ambos (rueda / flechas / swipe, con ajuste a pantalla). */}}
   <div id="landing" class="landing">
     <section id="landing-animation" class="landing-animation panel" aria-label="animación de fondo: un juego de la vida">
       <canvas id="life-canvas" aria-hidden="true"></canvas>
     </section>
-    <section id="next-panel" class="next-panel panel" aria-label="sección"></section>
+    <section id="home-panel" class="home-panel panel" aria-label="home"></section>
   </div>
 {{ end }}

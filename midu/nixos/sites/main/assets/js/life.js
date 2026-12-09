@@ -84,7 +84,7 @@
   var Q_FADE = 700, Q_HOLD_BASE = 2400, Q_HOLD_PER_CHAR = 50, Q_HOLD_MIN = 3000, Q_HOLD_MAX = 7000;
   var REVEAL_MS = 625, ACTION_THROTTLE = 300;        // 16 palabras * 625ms ≈ 10s de revelado (acto 2)
   var ACT3_INTERVAL = 2000, ACT3_FADE_MS = 800;      // acto 3 (estado permanente): una palabra cada 2s
-  var ACT2_END_DELAY = 10000;                        // espera del acto 3 antes de subir la sección 2 (10 s)
+  var ACT2_END_DELAY = 10000;                        // espera del acto 3 antes de subir la home (10 s)
   var HOVER_ZOOM = 1.22;                             // escala de la palabra al hacer hover (afordancia de clic)
   var WHEEL_GAP = 160;                               // rueda calibrada a 1 paso por gesto: ms de silencio para rearmar
   var FF_HOLD_DELAY = 320, FF_INTERVAL = 160;        // fast-forward: ms de mantener antes de arrancar y ms entre pasos
@@ -97,7 +97,7 @@
   var mouseX = -1, mouseY = -1;                      // última posición del ratón (hover de palabras en desktop)
   var words = [], built = false, act3Inited = false, act3Next = 0;
   var nav = 0, autoAt = Infinity;
-  var panel = 0, autoPanelFired = false, act2EndAt = 0;   // 0 = animación pantalla completa, 1 = sección 2
+  var panel = 0, autoPanelFired = false, act2EndAt = 0;   // 0 = animación pantalla completa, 1 = home
   var phase = "intro";                               // "intro" | "words"
   var iq = 0, ialpha = 0, istate = "in", it0 = 0, ilayout = null, icolor = "#d65d0e";
 
@@ -358,7 +358,7 @@
     if (nav < NQ) { phase = "intro"; iq = Math.min(nav, NQ - 1); startQuestion(iq); istate = "in"; ialpha = 0; it0 = t; act3Inited = false; autoPanelFired = false; act2EndAt = 0; resetPanel(); return; }
     var dt = Math.min(100, t - (lastFrameT || t)); lastFrameT = t;
     // Transición automática (una vez): tras revelarse las 16 palabras se programa act2EndAt; al vencer el
-    // delay, la sección nueva sube. Corre en acto 2 y 3 (el delay puede vencer ya empezado el acto 3).
+    // delay, la home sube. Corre en acto 2 y 3 (el delay puede vencer ya empezado el acto 3).
     if (act2EndAt && t >= act2EndAt && panel === 0) slide(1);
     if (nav >= NAV_MAX) {                             // acto 3 permanente: lento, ~1 palabra/segundo
       if (!act3Inited) initAct3(t);
@@ -385,7 +385,7 @@
         if (!target && w.alpha <= 0.02 && w.box) w.box = null;
       }
       // Fin del acto 2: al revelarse la última palabra entra YA al acto 3 (escena dinámica, sin pausa
-      // estática) y programa la subida de la sección 2 tras ACT2_END_DELAY (una sola vez).
+      // estática) y programa la subida de la home tras ACT2_END_DELAY (una sola vez).
       if (!autoPanelFired && act2EndAt === 0 && shownCount >= NW) {
         var allIn = true;
         for (var m = 0; m < words.length; m++) if (words[m].alpha < 0.95) { allIn = false; break; }
@@ -494,20 +494,20 @@
     nav = Math.min(NAV_MAX, nav + 1);   // adelante: un paso
     scheduleAuto(t);
   }
-  // Portada: 0 = animación a pantalla completa, 1 = sección 2. La animación (canvas) NO desaparece: es
-  // SIEMPRE el fondo. En la sección 2 reaparece el header (body.section2), el marco se encoge para caber
-  // bajo el header (la animación "se ajusta" al tamaño de la sección 2) y encima aparece la capa de la
-  // sección 2 (80% transparente). Al volver a la animación, el header se esconde y la animación crece a
-  // pantalla completa; header y sección 2 quedan ocultos detrás. Todo lo controla la clase body.section2.
+  // Portada: 0 = animación a pantalla completa, 1 = home. La animación (canvas) NO desaparece: es
+  // SIEMPRE el fondo. En la home reaparece el header (body.home-open), el marco se encoge para caber
+  // bajo el header (la animación "se ajusta" al tamaño de la home) y encima aparece la capa de la
+  // home (80% transparente). Al volver a la animación, el header se esconde y la animación crece a
+  // pantalla completa; header y home quedan ocultos detrás. Todo lo controla la clase body.home-open.
   function applyPanelState() {
-    document.body.classList.toggle("section2", panel === 1);
+    document.body.classList.toggle("home-open", panel === 1);
     if (panel === 1) { autoPanelFired = true; act2EndAt = 0; }      // mostrada una vez: consume el auto
   }
-  function slide(dir) { panel = panel === 0 ? 1 : 0; applyPanelState(); }   // alterna animación <-> sección 2
+  function slide(dir) { panel = panel === 0 ? 1 : 0; applyPanelState(); }   // alterna animación <-> home
   function resetPanel() { panel = 0; applyPanelState(); }
 
   // Botón central del menú de navegación: 3 glifos según el CAPÍTULO ACTUAL (acto 1 / palabras-acto 3 /
-  // sección 2). El glifo se mantiene sincronizado con el estado real (auto, flechas, clic, lo que sea) vía
+  // home). El glifo se mantiene sincronizado con el estado real (auto, flechas, clic, lo que sea) vía
   // syncCenterGlyph() en el bucle. Clic = salta al siguiente capítulo.
   var CENTER_GLYPHS = [String.fromCodePoint(0xF0ED5), String.fromCodePoint(0xEDA7), String.fromCodePoint(0xF13B7)];
   var centerBtn = document.querySelector("[data-nav-center]");
@@ -529,7 +529,7 @@
       resetPanel(); autoPanelFired = true; act2EndAt = 0;
       phase = "words"; nav = NAV_MAX; act3Inited = false; lastFrameT = t; scheduleAuto(t);
       for (var i = 0; i < words.length; i++) { words[i].alpha = 1; if (!words[i].box) words[i].box = findBox(words[i]); }
-    } else {                                             // sección 2 (acto 3 por detrás)
+    } else {                                             // home (acto 3 por detrás)
       phase = "words"; nav = NAV_MAX; act3Inited = false; autoPanelFired = true; act2EndAt = 0;
       if (panel !== 1) slide(1);
     }
@@ -588,7 +588,13 @@
   // palabras del acto 3 aunque ciclen). El zoom aleatorio por ciclo (rhover) lo pone assignRandomHover.
   function updateHover() {
     if (!isDesktop) return;
-    if (phase !== "words" || mouseX < 0) { if (canvas.style.cursor) canvas.style.cursor = ""; return; }
+    // Solo con la animación a pantalla completa (panel 0). Como fondo de home no es clickeable: sin hover
+    // de ratón (ni zoom ni cursor de mano).
+    if (panel !== 0 || phase !== "words" || mouseX < 0) {
+      for (var k = 0; k < words.length; k++) words[k].mhover = false;
+      if (canvas.style.cursor) canvas.style.cursor = "";
+      return;
+    }
     var w = hitWord(mouseX, mouseY);
     for (var i = 0; i < words.length; i++) words[i].mhover = false;
     if (w) w.mhover = true;
@@ -646,8 +652,8 @@
     requestAnimationFrame(frame);
     var lastTouch = 0, MENUSEL = ".header, #floating-menu, #floating-settings, #floating-nav, #expanded-menu-container, #expanded-settings-container, #hextra-search-dialog";
 
-    // nav2 = un paso. En la animación navega los actos; en el acto 3, "abajo" pasa a la sección nueva
-    // (carrusel); en la sección nueva, cualquier sentido sigue el ciclo. Lo usan rueda, flechas, touch,
+    // nav2 = un paso. En la animación navega los actos; en el acto 3, "abajo" pasa a la home
+    // (carrusel); en la home, cualquier sentido sigue el ciclo. Lo usan rueda, flechas, touch,
     // los botones del menú y el fast-forward.
     function nav2(down, force) {
       if (panel === 1) { slide(down ? 1 : -1); return; }
@@ -670,16 +676,18 @@
     if (navBackBtn) navBackBtn.addEventListener("click", function () { nav2(false, true); });
     if (navFwdBtn) navFwdBtn.addEventListener("click", function () { nav2(true, true); });
 
-    // Botón CENTRAL: salta al siguiente capítulo (acto 1 -> acto 3 -> sección 2 -> ...). Su glifo lo
+    // Botón CENTRAL: salta al siguiente capítulo (acto 1 -> acto 3 -> home -> ...). Su glifo lo
     // sincroniza el bucle (syncCenterGlyph), así que refleja el estado aunque se navegue de otra forma.
     if (centerBtn) centerBtn.addEventListener("click", centerJump);
 
-    // Clic/tap en una palabra -> abre el buscador con esa palabra.
+    // Clic/tap en una palabra -> abre el buscador con esa palabra. Solo cuando la animación es la pantalla
+    // (panel 0); como fondo de home (panel 1) las palabras NO son clickeables.
     document.addEventListener("click", function (e) {
       if (now() - lastTouch < 600) return;             // en móvil ya lo gestionó touchend
       if (uiOpen()) return;                            // con un menú/diálogo abierto, el clic solo lo cierra
+      if (panel !== 0) return;                         // detrás de home la animación es solo decorativa
       if (e.target && e.target.closest && e.target.closest(MENUSEL)) return;
-      var w = hitWord(e.clientX, e.clientY); if (w) openSearch(searchTerm(w));   // palabras del acto 2/3 en cualquier panel
+      var w = hitWord(e.clientX, e.clientY); if (w) openSearch(searchTerm(w));
     });
     // Desktop: solo guardamos la posición del ratón; el hover (zoom + cursor) lo recalcula updateHover()
     // cada frame, sincronizado con el dibujo (así el zoom sí se aplica y sigue a las palabras del acto 3).
@@ -739,9 +747,9 @@
       // (si no, cae sobre el fondo del diálogo modal y lo cierra, abriendo y cerrando buscador y teclado).
       if (e.cancelable) e.preventDefault();
       lastTouch = now();
+      if (panel !== 0) return;                           // detrás de home la animación es solo decorativa (ni búsqueda ni nav)
       var w = hitWord(tc.clientX, tc.clientY);
-      if (w) { openSearch(searchTerm(w)); return; }     // tap en palabra (acto 2/3) -> búsqueda, en cualquier panel
-      if (panel !== 0) return;                           // fuera de palabra: la nav de actos solo en pantalla completa
+      if (w) { openSearch(searchTerm(w)); return; }     // tap en palabra (acto 2/3) -> búsqueda
       interact(ts.x < window.innerWidth / 2 ? -1 : 1);  // tap izquierda (atrás) / derecha (adelante)
     }, { passive: false });
   }

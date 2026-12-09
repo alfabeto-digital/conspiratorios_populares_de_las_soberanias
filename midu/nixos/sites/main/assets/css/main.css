@@ -16,7 +16,7 @@ html { background-color: var(--gbg); }
   --glass-edge:   rgba(255, 251, 224, 0.40);  /* borde claro del vidrio */
   --glass-shadow: rgba(0, 0, 0, 0.20);        /* sombra de profundidad */
   --panel-bg:     rgba(249, 245, 215, 0.42);  /* header + panel de contenido (vidrio translúcido) */
-  --panel-bg-2:   rgba(249, 245, 215, 0.20);  /* sección 2: 80% transparente (sobre la animación) */
+  --panel-bg-2:   rgba(249, 245, 215, 0.20);  /* home: 80% transparente (sobre la animación) */
   --btn-bg:       rgba(249, 245, 215, 0.95);  /* botones e íconos */
   --page-grad:    linear-gradient(0deg, #f9f5d7, #f9f5d7c5);  /* velo sobre la textura del fondo */
 }
@@ -79,7 +79,7 @@ body {
   border: 1px solid var(--glass-edge);
   border-radius: 15px;
   /* Vidrio neumórfico LEVANTADO desde el fondo (reflejo --glass-hi arriba-izquierda, sombra abajo-derecha),
-     igual que los botones y los paneles. max-height permite colapsar el header (ciclo de la sección nueva). */
+     igual que los botones y los paneles. max-height permite colapsar el header (ciclo de la home). */
   box-shadow: 8px 8px 15px var(--glass-shadow), -8px -8px 15px var(--glass-hi);
   max-height: 220px;
   overflow: hidden;
@@ -146,7 +146,7 @@ body {
 }
 .page-content { padding: 1.5rem; }
 
-/* ---- Portada: marco de vidrio con dos paneles superpuestos (animación + sección nueva) ----
+/* ---- Portada: marco de vidrio con dos paneles superpuestos (animación + home) ----
    En la portada, el panel de contenido no lleva vidrio propio: el vidrio lo pone el marco #landing
    (así no se duplica). #landing recorta (overflow:hidden) y cada panel llena el marco por completo
    (absoluto, inset:0), de modo que ambos ocupan una pantalla entera respetando los bordes. */
@@ -168,13 +168,13 @@ body.home .dynamic-content {
   border-radius: 15px;
   box-shadow: 8px 8px 15px var(--glass-shadow), -8px -8px 15px var(--glass-hi);
 }
-/* La animación (canvas) es SIEMPRE el fondo (z-index 1, inset:0); no desaparece. La sección 2 es una capa
-   superpuesta (z-index 2, 80% transparente) que aparece SOBRE la animación en body.section2 y se oculta
+/* La animación (canvas) es SIEMPRE el fondo (z-index 1, inset:0); no desaparece. La home es una capa
+   superpuesta (z-index 2, 80% transparente) que aparece SOBRE la animación en body.home-open y se oculta
    en modo pantalla completa. La animación solo cambia de tamaño con el header (colapsado = pantalla
-   completa; visible = encogida bajo el header -> "se ajusta" al tamaño de la sección 2). */
+   completa; visible = encogida bajo el header -> "se ajusta" al tamaño de la home). */
 .panel { position: absolute; inset: 0; box-sizing: border-box; }
 .landing-animation { z-index: 1; }
-.next-panel {
+.home-panel {
   z-index: 2;
   background: var(--panel-bg-2);
   backdrop-filter: blur(6px);
@@ -182,13 +182,13 @@ body.home .dynamic-content {
   pointer-events: none;
   transition: opacity 0.5s ease;
 }
-body.section2 .next-panel { opacity: 1; pointer-events: auto; }
+body.home-open .home-panel { opacity: 1; pointer-events: auto; }
 /* El canvas transparente del juego de la vida ocupa su panel; el texto (palabras) se dibuja con las
    propias células dentro del canvas (life.js), no con elementos HTML. */
 #life-canvas { display: block; width: 100%; height: 100%; }
 
-/* Portada: la ANIMACIÓN ocupa toda la pantalla (header colapsado por defecto). En la sección nueva
-   (body.section2, lo pone life.js) el header reaparece y la sección se muestra junto a él. */
+/* Portada: la ANIMACIÓN ocupa toda la pantalla (header colapsado por defecto). En la home
+   (body.home-open, lo pone life.js) el header reaparece y la sección se muestra junto a él. */
 body.home .header {
   max-height: 0;
   opacity: 0;
@@ -197,18 +197,18 @@ body.home .header {
   border-width: 0;
   pointer-events: none;
 }
-body.home.section2 .header {
+body.home.home-open .header {
   max-height: 220px;
   opacity: 1;
   border-width: 1px;
   pointer-events: auto;
 }
 body.home .dynamic-content { margin-top: 0; }
-body.home.section2 .dynamic-content { margin-top: 10px; }
+body.home.home-open .dynamic-content { margin-top: 10px; }
 
-/* Lectura reducida: solo la animación a pantalla completa (sin la capa de la sección 2). */
+/* Lectura reducida: solo la animación a pantalla completa (sin la capa de la home). */
 @media (prefers-reduced-motion: reduce) {
-  .next-panel { display: none; }
+  .home-panel { display: none; }
 }
 
 /* ---- Botones flotantes (disparadores) ----

@@ -130,13 +130,13 @@
     top: 10px;
     left: 10px;
     right: 10px;
-    bottom: calc(110px + env(safe-area-inset-bottom));   /* menú (~90px) + ~20% de margen */
+    bottom: calc(20vh + env(safe-area-inset-bottom));    /* reserva el 20% inferior de la pantalla (menú incluido) */
     transform: none;
     width: auto;
     max-width: none;
     max-height: none;
     /* Los resultados se expanden para llenar el alto disponible (alto del diálogo menos la fila del input). */
-    --hextra-search-results-max-height: calc(100vh - 110px - 10px - 3.5rem - env(safe-area-inset-bottom));
+    --hextra-search-results-max-height: calc(80vh - 10px - 3.5rem - env(safe-area-inset-bottom));
   }
   .hextra-search-dialog.word-search .hextra-search { height: 100%; }
   /* Sin la animación de escala (translateX descolocaría el diálogo): solo fundido. */
