@@ -183,9 +183,9 @@ body.home .dynamic-content {
    propias células dentro del canvas (life.js), no con elementos HTML. */
 #life-canvas { display: block; width: 100%; height: 100%; }
 
-/* Ciclo de la sección nueva (body.landing-next, lo pone life.js): el header se colapsa para que la
-   sección ocupe TODA la pantalla; al volver a la animación, reaparece. */
-body.landing-next .header {
+/* Portada: la ANIMACIÓN ocupa toda la pantalla (header colapsado por defecto). En la sección nueva
+   (body.section2, lo pone life.js) el header reaparece y la sección se muestra junto a él. */
+body.home .header {
   max-height: 0;
   opacity: 0;
   margin: 0;
@@ -193,7 +193,14 @@ body.landing-next .header {
   border-width: 0;
   pointer-events: none;
 }
-body.landing-next .dynamic-content { margin-top: 0; }
+body.home.section2 .header {
+  max-height: 220px;
+  opacity: 1;
+  border-width: 1px;
+  pointer-events: auto;
+}
+body.home .dynamic-content { margin-top: 0; }
+body.home.section2 .dynamic-content { margin-top: 10px; }
 
 /* Lectura reducida: sin transición ni segundo panel. Solo la animación llena el marco (estática). */
 @media (prefers-reduced-motion: reduce) {
@@ -294,6 +301,24 @@ body.landing-next .dynamic-content { margin-top: 0; }
   align-items: flex-start;
   gap: 12px;
 }
+/* Navegación de la animación (solo portada): dos botones (atrás arriba / adelante abajo) que EMERGEN
+   hacia arriba sobre el corazón, a la misma altura que los controles de ajustes. Heredan .icon-box. */
+.expanded-nav {
+  left: auto;
+  right: 30px;
+  bottom: calc(100px + env(safe-area-inset-bottom));
+  width: max-content;
+  padding: 0;
+}
+.expanded-nav .navbar {
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 12px;
+}
+.expanded-nav.active .icon-box {
+  animation: settings-materialize 0.45s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+.expanded-nav.active .icon-box:nth-child(1) { animation-delay: 0.08s; }
 /* Control del menú de ajustes: píldora de vidrio con ícono (alineado sobre el engranaje) + etiqueta. */
 .settings-item {
   display: flex;
@@ -381,6 +406,7 @@ body.landing-next .dynamic-content { margin-top: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   #expanded-menu.active .icon-box,
+  .expanded-nav.active .icon-box,
   .expanded-settings.active .settings-item { animation: menu-cornerfade 0.15s ease backwards; }
 }
 .icon-box {

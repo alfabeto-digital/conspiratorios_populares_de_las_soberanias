@@ -86,6 +86,9 @@
   var ACT3_INTERVAL = 2000, ACT3_FADE_MS = 800;      // acto 3 (estado permanente): una palabra cada 2s
   var ACT2_END_DELAY = 2500;                         // pausa tras revelarse las 16 palabras antes de subir la sección nueva
   var HOVER_ZOOM = 1.22;                             // escala de la palabra al hacer hover (afordancia de clic)
+  var WHEEL_GAP = 160;                               // rueda calibrada a 1 paso por gesto: ms de silencio para rearmar
+  var FF_HOLD_DELAY = 320, FF_INTERVAL = 160;        // fast-forward: ms de mantener antes de arrancar y ms entre pasos
+  var EDGE_CELLS = 2;                                // borde invisible: las palabras no tocan los bordes (salvo el inferior)
 
   var W, H, cols, rows, N, cellW, cellH, isDesktop = true;
   var cur, next, col, colNext;
@@ -199,6 +202,8 @@
     if (fs && !fs.classList.contains("floating-hidden")) push(fs.querySelector(".menu-button"));
     var em = document.getElementById("expanded-menu");
     if (em && em.classList.contains("active")) em.querySelectorAll(".icon-box").forEach(push);
+    var en = document.getElementById("expanded-nav");
+    if (en && en.classList.contains("active")) en.querySelectorAll(".icon-box").forEach(push);
     var es = document.getElementById("expanded-settings");
     if (es && es.classList.contains("active")) es.querySelectorAll(".settings-item").forEach(push);
     return out;
@@ -389,9 +394,13 @@
   function measureAll() { for (var i = 0; i < words.length; i++) measureWord(words[i]); }
   function boxOverlap(a, b, m) { return a.c0 < b.c0 + b.wc + m && a.c0 + a.wc + m > b.c0 && a.r0 < b.r0 + b.rc + m && a.r0 + a.rc + m > b.r0; }
   function findBox(w) {
-    var playRows = Math.min(rows, bandTopRow()), maxC = Math.max(0, cols - w.wc), maxR = Math.max(0, playRows - w.rc);
+    // Borde invisible: las palabras no se colocan pegadas a los bordes (izq/der/arriba). El borde INFERIOR
+    // no lleva margen (se respeta la banda del menú vía bandTopRow).
+    var playRows = Math.min(rows, bandTopRow());
+    var minC = EDGE_CELLS, maxC = Math.max(minC, cols - w.wc - EDGE_CELLS);
+    var minR = EDGE_CELLS, maxR = Math.max(minR, playRows - w.rc);
     for (var a = 0; a < 60; a++) {
-      var box = { c0: (Math.random() * (maxC + 1)) | 0, r0: (Math.random() * (maxR + 1)) | 0, wc: w.wc, rc: w.rc };
+      var box = { c0: minC + ((Math.random() * (maxC - minC + 1)) | 0), r0: minR + ((Math.random() * (maxR - minR + 1)) | 0), wc: w.wc, rc: w.rc };
       var clash = false;
       for (var j = 0; j < words.length; j++) { var o = words[j]; if (o === w || !o.box) continue; if (boxOverlap(box, o.box, 1)) { clash = true; break; } }
       if (!clash) return box;
@@ -454,9 +463,9 @@
     var sd = document.getElementById("hextra-search-dialog");
     return !!(sd && sd.getClientRects().length);
   }
-  function interact(dir) {
-    if (uiOpen()) return;
-    var t = now(); if (t - lastAction < ACTION_THROTTLE) return; lastAction = t;
+  function interact(dir, force) {
+    if (!force && uiOpen()) return;   // force: los botones del menú navegan aunque el menú esté abierto
+    var t = now();   // sin throttle propio: la cadencia la fijan el gesto de rueda (1 por tap) y el fast-forward
     nav = Math.max(0, Math.min(NAV_MAX, nav + (dir < 0 ? -1 : 1)));   // atrás/adelante: una sola
     scheduleAuto(t);   // tras devolverse, espera el tiempo completo antes de seguir (como la primera vez)
   }
@@ -473,7 +482,9 @@
     b.style.transform = "translateY(-100%)";           // sección nueva aparcada arriba (fuera de cuadro)
   }
   function applyPanelState() {
-    document.body.classList.toggle("landing-next", panel === 1);   // colapsa el header en la sección nueva
+    // Animación (panel 0) = pantalla completa con el header colapsado (por defecto en body.home). En la
+    // sección nueva (panel 1) reaparece el header -> body.section2.
+    document.body.classList.toggle("section2", panel === 1);
     if (panel === 1) { autoPanelFired = true; act2EndAt = 0; }      // mostrada una vez: consume el auto
   }
   function slide(dir) {                                 // dir>0: baja (siguiente); dir<0: sube (anterior)
@@ -571,16 +582,40 @@
 
   if (!reduceMotion) {
     requestAnimationFrame(frame);
-    var lastTouch = 0, MENUSEL = ".header, #floating-menu, #floating-settings, #expanded-menu-container, #expanded-settings-container, #hextra-search-dialog";
-    // Clic/tap en una palabra -> abre el buscador con esa palabra. (En desktop el clic solo hace esto;
-    // navegar es con rueda/flechas.)
+    var lastTouch = 0, MENUSEL = ".header, #floating-menu, #floating-settings, #expanded-menu-container, #expanded-nav-container, #expanded-settings-container, #hextra-search-dialog";
+
+    // nav2 = un paso. En la animación navega los actos; en el acto 3, "abajo" pasa a la sección nueva
+    // (carrusel); en la sección nueva, cualquier sentido sigue el ciclo. Lo usan rueda, flechas, touch,
+    // los botones del menú y el fast-forward.
+    function nav2(down, force) {
+      if (panel === 1) { slide(down ? 1 : -1); return; }
+      if (down) { if (nav >= NAV_MAX) slide(1); else interact(1, force); } else interact(-1, force);
+    }
+
+    // Fast-forward: mantener (flecha en desktop; mitad izq/der en móvil) avanza en bucle. Un toque/pulsación
+    // corta da un solo paso; a partir de FF_HOLD_DELAY mantenido, empieza el avance rápido.
+    var ffTimer = null, ffHoldTimer = null;
+    function ffStop() {
+      if (ffTimer) { clearInterval(ffTimer); ffTimer = null; }
+      if (ffHoldTimer) { clearTimeout(ffHoldTimer); ffHoldTimer = null; }
+    }
+    function ffStart(down) { ffStop(); ffTimer = setInterval(function () { if (!uiOpen()) nav2(down); }, FF_INTERVAL); }
+    function ffSchedule(down) { ffHoldTimer = setTimeout(function () { ffHoldTimer = null; ffStart(down); }, FF_HOLD_DELAY); }
+    window.addEventListener("blur", ffStop);
+
+    // Botones del menú: un paso atrás / adelante (misma función que nav2).
+    var navBackBtn = document.querySelector("[data-nav-back]"), navFwdBtn = document.querySelector("[data-nav-forward]");
+    if (navBackBtn) navBackBtn.addEventListener("click", function () { nav2(false, true); });
+    if (navFwdBtn) navFwdBtn.addEventListener("click", function () { nav2(true, true); });
+
+    // Clic/tap en una palabra -> abre el buscador con esa palabra.
     document.addEventListener("click", function (e) {
-      if (now() - lastTouch < 600) return;            // en móvil ya lo gestionó touchend
+      if (now() - lastTouch < 600) return;             // en móvil ya lo gestionó touchend
       if (panel !== 0) return;                         // solo hay palabras en el panel de la animación
       if (e.target && e.target.closest && e.target.closest(MENUSEL)) return;
       var w = hitWord(e.clientX, e.clientY); if (w) openSearch(searchTerm(w));
     });
-    // Desktop: hover de ratón sobre una palabra -> halo peach + cursor de mano (señala que es clickeable).
+    // Desktop: hover de ratón sobre una palabra -> zoom + cursor de mano (señala que es clickeable).
     document.addEventListener("mousemove", function (e) {
       if (!isDesktop) return;
       var w = panel === 0 ? hitWord(e.clientX, e.clientY) : null;
@@ -588,40 +623,60 @@
       if (w) w.hovered = true;
       canvas.style.cursor = w ? "pointer" : "";
     });
-    // Desktop: rueda y flechas. En la animación navegan los actos; en el acto 3, bajar pasa a la sección
-    // nueva (sube el panel). En la sección nueva, subir vuelve a la animación. (Bloquea el scroll de página.)
-    function nav2(down) {
-      if (panel === 1) { slide(down ? 1 : -1); return; }   // sección nueva: cualquier scroll sigue el ciclo
-      if (down) { if (nav >= NAV_MAX) slide(1); else interact(1); } else interact(-1);
-    }
-    window.addEventListener("wheel", function (e) { if (uiOpen()) return; e.preventDefault(); nav2(e.deltaY > 0); }, { passive: false });
+    // Desktop: la RUEDA avanza PASO A PASO, calibrada a 1 por gesto de scroll (se rearma tras una pausa).
+    var wheelLock = false, wheelTimer = null;
+    window.addEventListener("wheel", function (e) {
+      if (uiOpen()) return; e.preventDefault();
+      if (wheelTimer) clearTimeout(wheelTimer);
+      wheelTimer = setTimeout(function () { wheelLock = false; }, WHEEL_GAP);
+      if (wheelLock) return;
+      wheelLock = true; nav2(e.deltaY > 0);
+    }, { passive: false });
+    // Desktop: las FLECHAS dan un paso (pulsación corta); mantenidas -> fast-forward.
     document.addEventListener("keydown", function (e) {
       if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return; if (uiOpen()) return;
-      e.preventDefault(); nav2(e.key === "ArrowDown");
+      e.preventDefault(); if (e.repeat) return;        // el auto-repeat del SO no; usamos nuestro propio FF
+      var down = e.key === "ArrowDown";
+      nav2(down); ffSchedule(down);
     });
-    // Móvil: swipe vertical cambia de panel (dedo hacia arriba = sube la sección nueva). En la animación,
-    // tap en palabra -> buscador; tap izquierda (atrás) / derecha (adelante) -> navega los actos.
-    var tS = null;
-    document.addEventListener("touchstart", function (e) { var tc = e.touches[0]; tS = tc ? { x: tc.clientX, y: tc.clientY } : null; }, { passive: true });
+    document.addEventListener("keyup", function (e) { if (e.key === "ArrowDown" || e.key === "ArrowUp") ffStop(); });
+
+    // Móvil: swipe vertical cambia de sección (carrusel); tap en palabra -> buscador; tap izq/der -> un paso;
+    // MANTENER en la mitad izquierda (atrás) o derecha (adelante) -> fast-forward.
+    var tS = null, tMoved = false;
+    document.addEventListener("touchstart", function (e) {
+      var tc = e.touches[0]; if (!tc) { tS = null; return; }
+      tS = { x: tc.clientX, y: tc.clientY }; tMoved = false;
+      if (e.target && e.target.closest && e.target.closest(MENUSEL)) return;   // sobre el menú/header: no FF
+      ffSchedule(tc.clientX >= window.innerWidth / 2);   // derecha = adelante; izquierda = atrás
+    }, { passive: true });
+    document.addEventListener("touchmove", function (e) {
+      if (!tS) return; var tc = e.touches[0]; if (!tc) return;
+      if (Math.abs(tc.clientX - tS.x) > 20 || Math.abs(tc.clientY - tS.y) > 20) {
+        tMoved = true; if (ffHoldTimer) { clearTimeout(ffHoldTimer); ffHoldTimer = null; }   // es swipe, no mantener
+      }
+    }, { passive: true });
     document.addEventListener("touchend", function (e) {
-      var ts = tS; tS = null; var tc = e.changedTouches && e.changedTouches[0]; if (!ts || !tc) return;
+      var wasFF = ffTimer != null; ffStop();            // fin del toque: detén el fast-forward
+      var ts = tS; tS = null; var tc = e.changedTouches && e.changedTouches[0];
+      if (wasFF) return;                                // ya avanzamos en FF: sin paso único extra
+      if (!ts || !tc) return;
       var dx = tc.clientX - ts.x, dy = tc.clientY - ts.y;
-      if (Math.abs(dy) > 45 && Math.abs(dy) > Math.abs(dx)) {   // swipe vertical -> panel (abajo = baja a la sección nueva)
+      if (Math.abs(dy) > 45 && Math.abs(dy) > Math.abs(dx)) {   // swipe vertical -> sección (carrusel)
         if (e.cancelable) e.preventDefault();
-        if (dy > 0) slide(1); else slide(-1);   // abajo = siguiente en el ciclo; arriba = anterior
+        if (dy > 0) slide(1); else slide(-1);           // abajo = siguiente; arriba = anterior
         return;
       }
       if (Math.abs(dx) > 30 || Math.abs(dy) > 30) return;   // otro movimiento: ignorar
       if (e.target && e.target.closest && e.target.closest(MENUSEL)) return;
-      // Tap que gestionamos nosotros: cancelamos el click sintético que el navegador emite tras el
-      // touchend. Sin esto, ese click cae sobre el fondo del diálogo modal y lo cierra de inmediato
-      // (search-dialog.js cierra al hacer click en el backdrop), abriendo y cerrando buscador y teclado.
+      // Tap que gestionamos nosotros: cancelamos el click sintético que el navegador emite tras el touchend
+      // (si no, cae sobre el fondo del diálogo modal y lo cierra, abriendo y cerrando buscador y teclado).
       if (e.cancelable) e.preventDefault();
       lastTouch = now();
-      if (panel !== 0) return;                         // en la sección nueva no hay palabras ni nav de actos
+      if (panel !== 0) return;                          // en la sección nueva no hay palabras ni nav de actos
       var w = hitWord(tc.clientX, tc.clientY);
-      if (w) { openSearch(searchTerm(w)); return; }   // tap en palabra -> búsqueda
-      interact(ts.x < window.innerWidth / 2 ? -1 : 1);
+      if (w) { openSearch(searchTerm(w)); return; }     // tap en palabra -> búsqueda
+      interact(ts.x < window.innerWidth / 2 ? -1 : 1);  // tap izquierda (atrás) / derecha (adelante)
     }, { passive: false });
   }
   var rtimer;

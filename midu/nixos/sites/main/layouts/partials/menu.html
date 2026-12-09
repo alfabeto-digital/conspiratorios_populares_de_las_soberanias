@@ -7,6 +7,18 @@
     <span class="icon icon-home-mark">&#xe23a;</span>
   </div>
 </div>
+{{- if .IsHome -}}
+{{- /* Solo en la portada: dos botones de navegación de la animación (un paso atrás / adelante). Emergen
+       sobre el corazón al abrir el menú principal; los cablea life.js. Heredan el aspecto de .icon-box. */ -}}
+<div id="expanded-nav-container">
+  <nav class="expanded-menu expanded-nav" id="expanded-nav" aria-label="navegación de la animación">
+    <div class="navbar">
+      <button type="button" class="icon-box" data-nav-back aria-label="un paso atrás"><span class="icon">&#xf077;</span></button>
+      <button type="button" class="icon-box" data-nav-forward aria-label="un paso adelante"><span class="icon">&#xf078;</span></button>
+    </div>
+  </nav>
+</div>
+{{- end -}}
 <div id="expanded-menu-container">
   <nav class="expanded-menu" id="expanded-menu" aria-label="navegación principal">
     {{- /* Orden al abrir (izquierda a derecha): próximamente, github, base de conocimientos, lupa. El 5º

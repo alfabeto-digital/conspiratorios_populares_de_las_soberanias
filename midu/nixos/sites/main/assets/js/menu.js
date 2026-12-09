@@ -10,6 +10,7 @@ document.addEventListener("DOMContentLoaded", function () {
   var meta = document.querySelector('meta[name="theme-color"]');
 
   var navMenu = document.getElementById("expanded-menu");
+  var navExtra = document.getElementById("expanded-nav");   // botones atrás/adelante (solo portada)
   var navBtn = document.getElementById("menu-button");
   var navFloat = document.getElementById("floating-menu");
   var cfgMenu = document.getElementById("expanded-settings");
@@ -19,6 +20,7 @@ document.addEventListener("DOMContentLoaded", function () {
   var state = "closed"; // "closed" | "main" | "settings"
   function render() {
     if (navMenu) navMenu.classList.toggle("active", state === "main");
+    if (navExtra) navExtra.classList.toggle("active", state === "main");   // atrás/adelante con el menú principal
     if (cfgMenu) cfgMenu.classList.toggle("active", state === "settings");
     // El corazón es el disparador del menú principal y NO cambia de sitio: queda siempre visible (abre
     // y cierra). Solo el engranaje se oculta con el menú principal (la 1ª esquina pasa a 'próximamente').
@@ -39,6 +41,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
   // Clic dentro de un menú no lo cierra (para alcanzar un ícono o alternar una preferencia); fuera, sí.
   if (navMenu) navMenu.addEventListener("click", function (e) { e.stopPropagation(); });
+  if (navExtra) navExtra.addEventListener("click", function (e) { e.stopPropagation(); });   // usar atrás/adelante no cierra el menú
   if (cfgMenu) cfgMenu.addEventListener("click", function (e) { e.stopPropagation(); });
   document.addEventListener("click", function () { set("closed"); });
 
@@ -118,7 +121,7 @@ document.addEventListener("DOMContentLoaded", function () {
     // Disparadores + menú principal + píldoras de ajustes. Las píldoras tienen slot fijo, así que el
     // translateX ink-centra el glifo DENTRO del slot (la etiqueta va después de la caja del slot y no
     // se mueve), igual que el engranaje -> los íconos quedan alineados en la misma vertical.
-    var icons = document.querySelectorAll("#floating-menu .icon, #floating-settings .icon, #expanded-menu .icon, .settings-item .icon");
+    var icons = document.querySelectorAll("#floating-menu .icon, #floating-settings .icon, #expanded-menu .icon, #expanded-nav .icon, .settings-item .icon");
     for (var i = 0; i < icons.length; i++) centerGlyph(icons[i]);
   }
   // Tras centrar, el translateX deja en iOS un "fantasma" del glifo en su posición previa, solo en los
