@@ -84,7 +84,7 @@
   var Q_FADE = 700, Q_HOLD_BASE = 2400, Q_HOLD_PER_CHAR = 50, Q_HOLD_MIN = 3000, Q_HOLD_MAX = 7000;
   var REVEAL_MS = 625, ACTION_THROTTLE = 300;        // 16 palabras * 625ms ≈ 10s de revelado (acto 2)
   var ACT3_INTERVAL = 2000, ACT3_FADE_MS = 800;      // acto 3 (estado permanente): una palabra cada 2s
-  var ACT2_END_DELAY = 5000;                         // espera del acto 3 antes de subir la sección 2 (5 s)
+  var ACT2_END_DELAY = 10000;                        // espera del acto 3 antes de subir la sección 2 (10 s)
   var HOVER_ZOOM = 1.22;                             // escala de la palabra al hacer hover (afordancia de clic)
   var WHEEL_GAP = 160;                               // rueda calibrada a 1 paso por gesto: ms de silencio para rearmar
   var FF_HOLD_DELAY = 320, FF_INTERVAL = 160;        // fast-forward: ms de mantener antes de arrancar y ms entre pasos
@@ -94,6 +94,7 @@
   var cur, next, col, colNext;
   var cand = new Uint8Array(8);
   var stepCount = 0, lastStep = 0, started = false, lastFrameT = 0, lastAction = 0;
+  var mouseX = -1, mouseY = -1;                      // última posición del ratón (hover de palabras en desktop)
   var words = [], built = false, act3Inited = false, act3Next = 0;
   var nav = 0, autoAt = Infinity;
   var panel = 0, autoPanelFired = false, act2EndAt = 0;   // 0 = animación pantalla completa, 1 = sección 2
@@ -553,6 +554,18 @@
     });
   })();
 
+  // Hover de ratón en desktop: se RECALCULA cada frame (como el hover de móvil) a partir de la última
+  // posición del ratón, para que el zoom esté puesto en el mismo momento que se dibuja (y siga a las
+  // palabras del acto 3 aunque ciclen). En móvil el hover lo pone assignMobileHover.
+  function updateHover() {
+    if (!isDesktop) return;
+    if (phase !== "words" || mouseX < 0) { if (canvas.style.cursor) canvas.style.cursor = ""; return; }
+    var w = hitWord(mouseX, mouseY);
+    for (var i = 0; i < words.length; i++) words[i].hovered = false;
+    if (w) w.hovered = true;
+    canvas.style.cursor = w ? "pointer" : "";
+  }
+
   // ---------- Bucle ----------
   function frame(t) {
     requestAnimationFrame(frame);
@@ -566,7 +579,7 @@
     }
     if (phase === "intro") { if (built) updateIntro(t); }
     else updateWords(t);
-    if (built) syncCenterGlyph();   // mantiene el glifo del botón central al día con el estado actual
+    if (built) { updateHover(); syncCenterGlyph(); }   // hover de ratón + glifo del botón central, antes de dibujar
     draw();
   }
 
@@ -639,15 +652,9 @@
       if (e.target && e.target.closest && e.target.closest(MENUSEL)) return;
       var w = hitWord(e.clientX, e.clientY); if (w) openSearch(searchTerm(w));   // palabras del acto 2/3 en cualquier panel
     });
-    // Desktop: hover de ratón sobre una palabra -> zoom + cursor de mano (igual que móvil, también sobre el
-    // acto 3 que corre detrás de la sección 2).
-    document.addEventListener("mousemove", function (e) {
-      if (!isDesktop) return;
-      var w = hitWord(e.clientX, e.clientY);
-      for (var i = 0; i < words.length; i++) words[i].hovered = false;
-      if (w) w.hovered = true;
-      canvas.style.cursor = w ? "pointer" : "";
-    });
+    // Desktop: solo guardamos la posición del ratón; el hover (zoom + cursor) lo recalcula updateHover()
+    // cada frame, sincronizado con el dibujo (así el zoom sí se aplica y sigue a las palabras del acto 3).
+    document.addEventListener("mousemove", function (e) { mouseX = e.clientX; mouseY = e.clientY; });
     // Desktop: la RUEDA avanza PASO A PASO, calibrada a 1 por gesto de scroll (se rearma tras una pausa).
     var wheelLock = false, wheelTimer = null;
     window.addEventListener("wheel", function (e) {
