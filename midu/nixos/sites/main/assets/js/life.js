@@ -84,7 +84,7 @@
   var Q_FADE = 700, Q_HOLD_BASE = 2400, Q_HOLD_PER_CHAR = 50, Q_HOLD_MIN = 3000, Q_HOLD_MAX = 7000;
   var REVEAL_MS = 625, ACTION_THROTTLE = 300;        // 16 palabras * 625ms ≈ 10s de revelado (acto 2)
   var ACT3_INTERVAL = 2000, ACT3_FADE_MS = 800;      // acto 3 (estado permanente): una palabra cada 2s
-  var ACT2_END_DELAY = 2500;                         // pausa tras revelarse las 16 palabras antes de subir la sección nueva
+  var ACT2_END_DELAY = 5000;                         // espera del acto 3 antes de subir la sección 2 (5 s)
   var HOVER_ZOOM = 1.22;                             // escala de la palabra al hacer hover (afordancia de clic)
   var WHEEL_GAP = 160;                               // rueda calibrada a 1 paso por gesto: ms de silencio para rearmar
   var FF_HOLD_DELAY = 320, FF_INTERVAL = 160;        // fast-forward: ms de mantener antes de arrancar y ms entre pasos
@@ -469,11 +469,11 @@
         for (var i = 0; i < words.length; i++) { words[i].alpha = 0; words[i].box = null; reroll(words[i]); }
         lastFrameT = t; scheduleAuto(t); return;
       }
-      if (nav >= NQ) {                      // acto 2 -> acto 1 (desde la ÚLTIMA frase)
+      if (nav >= NQ) {                      // acto 2 -> directamente al PRIMER frame del acto 1 (primera frase)
         for (var j = 0; j < words.length; j++) { words[j].alpha = 0; words[j].box = null; }
-        nav = NQ - 1; scheduleAuto(t); return;
+        nav = 0; scheduleAuto(t); return;
       }
-      nav = Math.max(0, nav - 1); scheduleAuto(t); return;   // acto 1 -> frase anterior, hasta la primera
+      nav = Math.max(0, nav - 1); scheduleAuto(t); return;   // dentro del acto 1 -> frase anterior
     }
     nav = Math.min(NAV_MAX, nav + 1);   // adelante: un paso
     scheduleAuto(t);
@@ -533,6 +533,10 @@
   function openSearch(term) {
     var dialog = document.getElementById("hextra-search-dialog"); if (!dialog) return;
     var input = dialog.querySelector(".hextra-search-input");
+    // Buscador abierto desde una palabra: a pantalla completa (menos el menú) y SIN teclado en móvil. El
+    // inputmode y la clase se fijan ANTES de abrir, para que el autofocus de showModal no despliegue teclado.
+    dialog.classList.add("word-search");
+    if (input) input.setAttribute("inputmode", "none");
     var openBtn = document.querySelector("[data-search-open]");
     if (openBtn) openBtn.click();                     // reusa la lógica de apertura de search-dialog.js
     else if (dialog.showModal && !dialog.open) { try { dialog.showModal(); } catch (e) {} }
@@ -540,6 +544,14 @@
     input.value = term;
     input.dispatchEvent(new Event("input", { bubbles: true }));   // runSearch -> resultados
   }
+  // Al cerrar, quita el modo "palabra" para que el buscador normal (lupa) vuelva a su tamaño y teclado.
+  (function () {
+    var sd = document.getElementById("hextra-search-dialog"); if (!sd) return;
+    sd.addEventListener("close", function () {
+      sd.classList.remove("word-search");
+      var inp = sd.querySelector(".hextra-search-input"); if (inp) inp.removeAttribute("inputmode");
+    });
+  })();
 
   // ---------- Bucle ----------
   function frame(t) {
@@ -624,14 +636,14 @@
     document.addEventListener("click", function (e) {
       if (now() - lastTouch < 600) return;             // en móvil ya lo gestionó touchend
       if (uiOpen()) return;                            // con un menú/diálogo abierto, el clic solo lo cierra
-      if (panel !== 0) return;                         // solo hay palabras en el panel de la animación
       if (e.target && e.target.closest && e.target.closest(MENUSEL)) return;
-      var w = hitWord(e.clientX, e.clientY); if (w) openSearch(searchTerm(w));
+      var w = hitWord(e.clientX, e.clientY); if (w) openSearch(searchTerm(w));   // palabras del acto 2/3 en cualquier panel
     });
-    // Desktop: hover de ratón sobre una palabra -> zoom + cursor de mano (señala que es clickeable).
+    // Desktop: hover de ratón sobre una palabra -> zoom + cursor de mano (igual que móvil, también sobre el
+    // acto 3 que corre detrás de la sección 2).
     document.addEventListener("mousemove", function (e) {
       if (!isDesktop) return;
-      var w = panel === 0 ? hitWord(e.clientX, e.clientY) : null;
+      var w = hitWord(e.clientX, e.clientY);
       for (var i = 0; i < words.length; i++) words[i].hovered = false;
       if (w) w.hovered = true;
       canvas.style.cursor = w ? "pointer" : "";
@@ -691,9 +703,9 @@
       // (si no, cae sobre el fondo del diálogo modal y lo cierra, abriendo y cerrando buscador y teclado).
       if (e.cancelable) e.preventDefault();
       lastTouch = now();
-      if (panel !== 0) return;                          // en la sección nueva no hay palabras ni nav de actos
       var w = hitWord(tc.clientX, tc.clientY);
-      if (w) { openSearch(searchTerm(w)); return; }     // tap en palabra -> búsqueda
+      if (w) { openSearch(searchTerm(w)); return; }     // tap en palabra (acto 2/3) -> búsqueda, en cualquier panel
+      if (panel !== 0) return;                           // fuera de palabra: la nav de actos solo en pantalla completa
       interact(ts.x < window.innerWidth / 2 ? -1 : 1);  // tap izquierda (atrás) / derecha (adelante)
     }, { passive: false });
   }

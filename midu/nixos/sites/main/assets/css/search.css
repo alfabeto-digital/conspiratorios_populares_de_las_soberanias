@@ -121,6 +121,25 @@
   .hextra-search-dialog { top: 1rem; max-height: calc(100vh - 2rem); }
 }
 
+/* Buscador abierto desde una palabra (clic/tap en el acto 3): ocupa toda la pantalla MENOS el espacio del
+   menú inferior (~100px). life.js le pone la clase .word-search y inputmode=none (sin teclado en móvil). */
+.hextra-search-dialog.word-search {
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  bottom: calc(100px + env(safe-area-inset-bottom));
+  transform: none;
+  width: auto;
+  max-width: none;
+  max-height: none;
+  /* Los resultados se expanden para llenar el alto disponible (alto del diálogo menos la fila del input). */
+  --hextra-search-results-max-height: calc(100vh - 100px - 10px - 3.5rem - env(safe-area-inset-bottom));
+}
+.hextra-search-dialog.word-search .hextra-search { height: 100%; }
+/* Sin la animación de escala (usa translateX, que descolocaría el diálogo a pantalla completa): solo fundido. */
+.hextra-search-dialog.word-search[open]:not([data-state="closing"]) { animation: hextra-search-backdrop-in 200ms ease; }
+.hextra-search-dialog.word-search[data-state="closing"] { animation: hextra-search-backdrop-out 200ms ease forwards; }
+
 /* ---- Modo oscuro ---- (grises NEUTROS, sin tinte azul: la caja es negra como en Hextra dark;
    el acento peach de coincidencias y selección se mantiene). La clase .dark la pone el menú de ajustes. */
 html[class~="dark"] .hextra-search-dialog {
