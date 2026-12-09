@@ -85,6 +85,7 @@
   var REVEAL_MS = 625, ACTION_THROTTLE = 300;        // 16 palabras * 625ms ≈ 10s de revelado (acto 2)
   var ACT3_INTERVAL = 2000, ACT3_FADE_MS = 800;      // acto 3 (estado permanente): una palabra cada 2s
   var ACT2_END_DELAY = 2500;                         // pausa tras revelarse las 16 palabras antes de subir la sección nueva
+  var HOVER_ZOOM = 1.22;                             // escala de la palabra al hacer hover (afordancia de clic)
 
   var W, H, cols, rows, N, cellW, cellH, isDesktop = true;
   var cur, next, col, colNext;
@@ -217,6 +218,10 @@
     }
   }
   function bandTopRow() {
+    // Si la animación no es el panel a la vista (está desplazada fuera por el carrusel), su rect está
+    // trasladado y el cálculo contra los botones fijos da basura (todo al borde superior). En ese caso
+    // no restringimos: las palabras se colocan por todo el alto.
+    if (panel !== 0) return rows;
     var cr = canvas.getBoundingClientRect(), top = Infinity;
     ["floating-menu", "floating-settings"].forEach(function (id) {
       var f = document.getElementById(id); if (!f) return; var b = f.querySelector(".menu-button"); if (!b) return;
@@ -249,13 +254,17 @@
         var w = words[wi]; if (!present(w)) continue;
         ctx.globalAlpha = w.alpha; ctx.font = w.font;
         var x = w.box.c0 * cellW, y = w.box.r0 * cellH + w.asc + 1;
-        // Afordancia de "clickeable": halo peach alrededor de la palabra (hover de ratón en desktop;
-        // en móvil, 3 palabras al azar por ciclo del acto 3). El resplandor aplica a contorno y relleno.
-        if (w.hovered) { ctx.shadowColor = "#d65d0e"; ctx.shadowBlur = 16; } else { ctx.shadowBlur = 0; }
+        // Afordancia de "clickeable": la palabra hace ZOOM (hover de ratón en desktop; en móvil, 3 palabras
+        // al azar por ciclo del acto 3). Escalamos alrededor del centro del texto.
+        if (w.hovered) {
+          ctx.save();
+          var cx = x + w.wPx / 2, cy = y - w.asc + w.hPx / 2;
+          ctx.translate(cx, cy); ctx.scale(HOVER_ZOOM, HOVER_ZOOM); ctx.translate(-cx, -cy);
+        }
         ctx.strokeText(w.text, x, y);
         ctx.fillStyle = w.hex; ctx.fillText(w.text, x, y);
+        if (w.hovered) ctx.restore();
       }
-      ctx.shadowBlur = 0; ctx.shadowColor = "transparent";
       ctx.globalAlpha = 1;
     }
   }
@@ -332,11 +341,11 @@
     for (var i = 0; i < words.length; i++) { var w = words[i]; if (!w.box) w.box = findBox(w); w.alpha = Math.max(w.alpha, 0.6); w.a3phase = "hold"; }
   }
   function updateWords(t) {
-    if (nav < NQ) { phase = "intro"; iq = Math.min(nav, NQ - 1); startQuestion(iq); istate = "in"; ialpha = 0; it0 = t; act3Inited = false; autoPanelFired = false; act2EndAt = 0; goPanel(0); return; }
+    if (nav < NQ) { phase = "intro"; iq = Math.min(nav, NQ - 1); startQuestion(iq); istate = "in"; ialpha = 0; it0 = t; act3Inited = false; autoPanelFired = false; act2EndAt = 0; resetPanel(); return; }
     var dt = Math.min(100, t - (lastFrameT || t)); lastFrameT = t;
     // Transición automática (una vez): tras revelarse las 16 palabras se programa act2EndAt; al vencer el
     // delay, la sección nueva sube. Corre en acto 2 y 3 (el delay puede vencer ya empezado el acto 3).
-    if (act2EndAt && t >= act2EndAt && panel === 0) goPanel(1);
+    if (act2EndAt && t >= act2EndAt && panel === 0) slide(1);
     if (nav >= NAV_MAX) {                             // acto 3 permanente: lento, ~1 palabra/segundo
       if (!act3Inited) initAct3(t);
       if (t >= act3Next) {                            // cada ACT3_INTERVAL: una palabra "hold" empieza a desaparecer
@@ -451,13 +460,45 @@
     nav = Math.max(0, Math.min(NAV_MAX, nav + (dir < 0 ? -1 : 1)));   // atrás/adelante: una sola
     scheduleAuto(t);   // tras devolverse, espera el tiempo completo antes de seguir (como la primera vez)
   }
-  // Paneles de la portada: 0 = animación, 1 = sección nueva. La clase .to-next en #landing dispara la
-  // transición (CSS): la sección nueva sube a cubrir y la animación retrocede detrás; el acto 3 sigue vivo.
-  function goPanel(p) {
+  // Carrusel de la portada: 0 = animación, 1 = sección nueva. Las dos secciones giran en ciclo infinito;
+  // life.js controla las transformaciones (inline) de cada panel para que, en cada paso, el entrante entre
+  // por un borde y el saliente salga por el opuesto (sentido = dirección del scroll).
+  var panels = null;
+  function initPanels() {
     if (!landingEl) return;
-    p = p ? 1 : 0; if (p === panel) return;
-    panel = p; landingEl.classList.toggle("to-next", panel === 1);
-    if (p === 1) { autoPanelFired = true; act2EndAt = 0; }   // mostrada la sección nueva: cancela/consuma el auto
+    var a = document.getElementById("landing-animation"), b = document.getElementById("next-panel");
+    if (!a || !b) return;
+    panels = [a, b];
+    a.style.transform = "translateY(0)";
+    b.style.transform = "translateY(-100%)";           // sección nueva aparcada arriba (fuera de cuadro)
+  }
+  function applyPanelState() {
+    document.body.classList.toggle("landing-next", panel === 1);   // colapsa el header en la sección nueva
+    if (panel === 1) { autoPanelFired = true; act2EndAt = 0; }      // mostrada una vez: consume el auto
+  }
+  function slide(dir) {                                 // dir>0: baja (siguiente); dir<0: sube (anterior)
+    if (!panels) return;
+    dir = dir > 0 ? 1 : -1;
+    var cur = panels[panel], nxt = panels[1 - panel];
+    nxt.style.transition = "none";                      // aparca el entrante en el borde de entrada, sin animar
+    nxt.style.transform = "translateY(" + (dir > 0 ? -100 : 100) + "%)";
+    void nxt.offsetHeight;                              // reflow para fijar la posición de partida
+    nxt.style.transition = "";
+    nxt.style.transform = "translateY(0)";              // entra
+    cur.style.transform = "translateY(" + (dir > 0 ? 100 : -100) + "%)";   // el actual sale por el borde opuesto
+    panel = 1 - panel;
+    applyPanelState();
+  }
+  function resetPanel() {                               // vuelve a la animación al instante (sin animación)
+    if (!panels) return;
+    if (panel !== 0) {
+      panels[0].style.transition = "none"; panels[1].style.transition = "none";
+      panels[0].style.transform = "translateY(0)"; panels[1].style.transform = "translateY(-100%)";
+      void panels[0].offsetHeight;
+      panels[0].style.transition = ""; panels[1].style.transition = "";
+      panel = 0;
+    }
+    applyPanelState();
   }
   // ¿Hay una palabra visible (acto 2/3) bajo este punto de la pantalla? Devuelve la palabra o null.
   function hitWord(clientX, clientY) {
@@ -509,6 +550,7 @@
     } else done();
   }
 
+  initPanels();
   resize();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(setup);
   else setup();
@@ -529,7 +571,7 @@
 
   if (!reduceMotion) {
     requestAnimationFrame(frame);
-    var lastTouch = 0, MENUSEL = "#floating-menu, #floating-settings, #expanded-menu-container, #expanded-settings-container, #hextra-search-dialog";
+    var lastTouch = 0, MENUSEL = ".header, #floating-menu, #floating-settings, #expanded-menu-container, #expanded-settings-container, #hextra-search-dialog";
     // Clic/tap en una palabra -> abre el buscador con esa palabra. (En desktop el clic solo hace esto;
     // navegar es con rueda/flechas.)
     document.addEventListener("click", function (e) {
@@ -549,8 +591,8 @@
     // Desktop: rueda y flechas. En la animación navegan los actos; en el acto 3, bajar pasa a la sección
     // nueva (sube el panel). En la sección nueva, subir vuelve a la animación. (Bloquea el scroll de página.)
     function nav2(down) {
-      if (panel === 1) { if (!down) goPanel(0); return; }
-      if (down) { if (nav >= NAV_MAX) goPanel(1); else interact(1); } else interact(-1);
+      if (panel === 1) { slide(down ? 1 : -1); return; }   // sección nueva: cualquier scroll sigue el ciclo
+      if (down) { if (nav >= NAV_MAX) slide(1); else interact(1); } else interact(-1);
     }
     window.addEventListener("wheel", function (e) { if (uiOpen()) return; e.preventDefault(); nav2(e.deltaY > 0); }, { passive: false });
     document.addEventListener("keydown", function (e) {
@@ -566,7 +608,7 @@
       var dx = tc.clientX - ts.x, dy = tc.clientY - ts.y;
       if (Math.abs(dy) > 45 && Math.abs(dy) > Math.abs(dx)) {   // swipe vertical -> panel (abajo = baja a la sección nueva)
         if (e.cancelable) e.preventDefault();
-        if (dy > 0) goPanel(1); else goPanel(0);
+        if (dy > 0) slide(1); else slide(-1);   // abajo = siguiente en el ciclo; arriba = anterior
         return;
       }
       if (Math.abs(dx) > 30 || Math.abs(dy) > 30) return;   // otro movimiento: ignorar
