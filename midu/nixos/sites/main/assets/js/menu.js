@@ -136,14 +136,21 @@ document.addEventListener("DOMContentLoaded", function () {
     for (var i = 0; i < icons.length; i++) centerGlyph(icons[i]);
   }
   // Tras centrar, el translateX deja en iOS un "fantasma" del glifo en su posición previa, solo en los
-  // disparadores (los íconos internos se repintan al abrirse). Lo limpiamos DESTRUYENDO y recreando su
-  // capa (display:none -> reflow -> display), que es justo lo que logra la primera interacción.
+  // elementos SIEMPRE visibles (los íconos internos de los menús se repintan al abrirse). Lo limpiamos
+  // DESTRUYENDO y recreando su capa (display:none -> reflow -> display), lo mismo que logra la primera
+  // interacción. Se aplica a los disparadores y a la barra de navegación (portada); esta última, además,
+  // re-centra el glifo del botón central en cada cambio de capítulo (life.js), así que la exponemos para
+  // que lo repinte tras cada rotación.
+  function repaint(el) {
+    if (!el) return;
+    var prev = el.style.display; el.style.display = "none"; void el.offsetHeight; el.style.display = prev;
+  }
   function forceRepaint() {
-    ["floating-menu", "floating-settings"].forEach(function (id) {
-      var el = document.getElementById(id); if (!el) return;
-      var prev = el.style.display; el.style.display = "none"; void el.offsetHeight; el.style.display = prev;
+    ["floating-menu", "floating-settings", "floating-nav"].forEach(function (id) {
+      repaint(document.getElementById(id));
     });
   }
+  window.__repaintGlyph = repaint;   // life.js lo usa tras rotar el glifo del botón central
   // Medir tras cargar las fuentes (si no, measureText usa la fuente de respaldo y da mal el cálculo).
   function runCenter() {
     requestAnimationFrame(function () {

@@ -518,6 +518,7 @@
     if (!centerIcon) return;
     centerIcon.textContent = CENTER_GLYPHS[c];
     if (window.__centerGlyph) window.__centerGlyph(centerIcon);   // re-centrar el glifo (menu.js)
+    if (window.__repaintGlyph) window.__repaintGlyph(centerIcon); // limpiar el "fantasma" que el translateX deja en iOS
   }
   function syncCenterGlyph() { var c = currentChapter(); if (c !== shownChapter) { shownChapter = c; setCenterGlyph(c); } }
   function jumpChapter(c) {
@@ -721,6 +722,7 @@
       tUiOpen = uiOpen();   // si hay un menú/diálogo abierto, este toque solo lo cierra (menu.js); no navegamos
       if (tUiOpen) return;
       if (e.target && e.target.closest && e.target.closest(MENUSEL)) return;   // sobre el menú/header: no FF
+      if (phase === "words") return;   // a partir del acto 2: sin avance por mitades izq/der (solo palabras, swipe y botones)
       ffSchedule(tc.clientX >= window.innerWidth / 2);   // derecha = adelante; izquierda = atrás
     }, { passive: true });
     document.addEventListener("touchmove", function (e) {
@@ -750,7 +752,8 @@
       if (panel !== 0) return;                           // detrás de home la animación es solo decorativa (ni búsqueda ni nav)
       var w = hitWord(tc.clientX, tc.clientY);
       if (w) { openSearch(searchTerm(w)); return; }     // tap en palabra (acto 2/3) -> búsqueda
-      interact(ts.x < window.innerWidth / 2 ? -1 : 1);  // tap izquierda (atrás) / derecha (adelante)
+      if (phase === "words") return;   // a partir del acto 2: el tap en vacío izq/der no navega (solo palabras y botones)
+      interact(ts.x < window.innerWidth / 2 ? -1 : 1);  // acto 1: tap izquierda (atrás) / derecha (adelante)
     }, { passive: false });
   }
   var rtimer;
