@@ -59,6 +59,7 @@ body {
 .header, .header *,
 #floating-menu, #floating-menu *,
 #floating-settings, #floating-settings *,
+#floating-nav, #floating-nav *,
 .expanded-menu, .expanded-menu * {
   -webkit-user-select: none;
   user-select: none;

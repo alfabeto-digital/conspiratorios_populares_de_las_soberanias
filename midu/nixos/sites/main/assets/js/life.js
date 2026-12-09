@@ -461,6 +461,14 @@
   function interact(dir, force) {
     if (!force && uiOpen()) return;   // force: los botones del menú navegan aunque el menú esté abierto
     var t = now();   // sin throttle propio: la cadencia la fijan el gesto de rueda (1 por tap) y el fast-forward
+    // Atrás dentro del acto 2: en vez de quitar palabra por palabra, salta del FIN al INICIO y REINICIA la
+    // animación de revelación (todas las palabras vuelven a aparecer desde la primera).
+    if (dir < 0 && phase === "words" && nav > NQ && nav < NAV_MAX) {
+      nav = NQ;
+      for (var i = 0; i < words.length; i++) { words[i].alpha = 0; words[i].box = null; reroll(words[i]); }
+      lastFrameT = t; scheduleAuto(t);
+      return;
+    }
     nav = Math.max(0, Math.min(NAV_MAX, nav + (dir < 0 ? -1 : 1)));   // atrás/adelante: una sola
     scheduleAuto(t);   // tras devolverse, espera el tiempo completo antes de seguir (como la primera vez)
   }
@@ -573,7 +581,7 @@
 
     // Botón CENTRAL: rota entre 3 glifos y salta de capítulo en cada clic: inicio del acto 1 (glifo 1),
     // inicio del acto 2 (glifo 2), sección 2 (glifo 3). El glifo mostrado = el capítulo al que acaba de ir.
-    var CENTER_GLYPHS = [String.fromCodePoint(0xF0ED5), String.fromCodePoint(0xEB80), String.fromCodePoint(0xE834)];   // glifos de los 3 capítulos
+    var CENTER_GLYPHS = [String.fromCodePoint(0xF0ED5), String.fromCodePoint(0xEB80), String.fromCodePoint(0xF13B7)];   // acto1 / fin acto2 / sección 2
     var centerChapter = 0, centerIcon = null;
     function setCenterGlyph(c) {
       if (!centerIcon) return;
@@ -585,11 +593,10 @@
       if (c === 0) {                                     // inicio del acto 1 (primera pregunta)
         resetPanel(); autoPanelFired = false; act2EndAt = 0;
         nav = 0; phase = "intro"; iq = 0; istate = "in"; ialpha = 0; it0 = t; startQuestion(0); scheduleAuto(t);
-      } else if (c === 1) {                              // inicio del acto 2 (primera palabra revelándose)
-        resetPanel(); autoPanelFired = false; act2EndAt = 0;
-        phase = "words"; nav = NQ; act3Inited = false; lastFrameT = t;
-        for (var i = 0; i < words.length; i++) { words[i].alpha = 0; words[i].box = null; reroll(words[i]); }
-        scheduleAuto(t);
+      } else if (c === 1) {                              // FINAL del acto 2: las 16 palabras reveladas, estático
+        resetPanel(); autoPanelFired = true; act2EndAt = 0;
+        phase = "words"; nav = NAV_MAX - 1; act3Inited = false; lastFrameT = t; autoAt = Infinity;   // no avanza al acto 3
+        for (var i = 0; i < words.length; i++) { words[i].alpha = 1; if (!words[i].box) words[i].box = findBox(words[i]); }
       } else {                                           // sección 2 (animación en acto 3 por detrás)
         phase = "words"; nav = NAV_MAX; act3Inited = false; autoPanelFired = true; act2EndAt = 0;
         if (panel !== 1) slide(1);
