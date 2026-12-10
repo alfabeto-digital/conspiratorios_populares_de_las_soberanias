@@ -150,6 +150,9 @@
       hdparm           # información y parámetros de discos SATA/HDD
       psmisc           # fuser, killall, pstree: qué proceso ocupa un montaje
       lsof             # archivos abiertos: qué retiene un filesystem ocupado
+      # Marcador TEMPORAL para probar el ciclo switch/rollback: el comando `hello` imprime
+      # "Hello, world!". Aparece tras switch-nixos y desaparece tras rollback-nixos. Quitar al terminar.
+      hello
     ];
 
     programs.bash.shellAliases = {
