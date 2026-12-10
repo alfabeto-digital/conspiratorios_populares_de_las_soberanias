@@ -23,6 +23,19 @@
       };
     };
 
+    # El desbloqueo remoto de la raíz (LUKS) corre sobre el initrd con systemd (de ahí
+    # systemd-cryptsetup y systemd-tty-ask-password-agent). Lo fijamos explícito porque de ello
+    # depende el inputrc de abajo.
+    boot.initrd.systemd.enable = true;
+
+    # Permite PEGAR la passphrase larga de LUKS en el prompt del initrd. Sin esto, la terminal
+    # envuelve lo pegado con los marcadores de "bracketed paste" (ESC[200~ … ESC[201~); bash los
+    # quita vía readline, pero el prompt de cryptsetup y systemd-tty-ask-password-agent no, así que
+    # la passphrase pegada llega con caracteres de más y cryptsetup la rechaza. Al apagar bracketed
+    # paste en el inputrc, bash nunca pone la terminal en ese modo y lo pegado entra limpio también
+    # en esos prompts.
+    boot.initrd.systemd.contents."/etc/inputrc".text = "set enable-bracketed-paste off\n";
+
     networking.hostName = cfg.hostname;
     networking.firewall = {
       enable = true;
