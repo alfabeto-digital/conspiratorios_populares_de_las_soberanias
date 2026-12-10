@@ -153,11 +153,16 @@
     ];
 
     programs.bash.shellAliases = {
-      ll            = "ls -la";
-      update-nixos  = "nix flake update --flake /etc/nixos";
-      rebuild-nixos = "nixos-rebuild build  --flake /etc/nixos#$(hostname) --impure";
-      switch-nixos  = "nixos-rebuild switch --flake /etc/nixos#$(hostname) --impure";
-      history       = "history | tac | fzf";
+      ll             = "ls -la";
+      update-nixos   = "nix flake update --flake /etc/nixos";
+      rebuild-nixos  = "nixos-rebuild build  --flake /etc/nixos#$(hostname) --impure";
+      switch-nixos   = "nixos-rebuild switch --flake /etc/nixos#$(hostname) --impure";
+      # Rollback que NO reevalúa el flake. `nixos-rebuild --rollback` falla porque el flake necesita
+      # --impure para leer config.nix/hardware-configuration.nix (gitignoreados, por ruta absoluta).
+      # Esto devuelve el perfil del sistema a la generación anterior y la activa, sin evaluar nada.
+      # El menú de arranque (systemd-boot) sigue siendo el respaldo si el sistema no arranca.
+      rollback-nixos = "nix-env --rollback -p /nix/var/nix/profiles/system && /nix/var/nix/profiles/system/bin/switch-to-configuration switch";
+      history        = "history | tac | fzf";
     };
 
     system.stateVersion = cfg.nixos_state_version;
