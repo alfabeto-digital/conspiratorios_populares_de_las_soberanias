@@ -2,35 +2,8 @@
   flake.nixosModules.pangolin = { config, lib, pkgs, cfg, flakeDir, ... }: {
 
     # ------------------------------------------------------------------ #
-    # Sops secret + env file — needed by both native and container modes  #
-    # ------------------------------------------------------------------ #
-
-    sops.secrets.gerbil_pangolin_token = {};
-
-    systemd.services.gerbil-env-setup = {
-      description = "Write Gerbil API token environment file";
-      wantedBy    = [ "multi-user.target"
-                      "gerbil.service"
-                      "docker-gerbil.service"
-                      "podman-gerbil.service" ];
-      before      = [ "gerbil.service"
-                      "docker-gerbil.service"
-                      "podman-gerbil.service" ];
-      serviceConfig = {
-        Type            = "oneshot";
-        RemainAfterExit = true;
-        ExecStart       = "${pkgs.writeShellScript "gerbil-env-setup" ''
-          umask 077
-          printf 'GERBIL_PANGOLIN_TOKEN=' > /run/gerbil-env
-          cat ${config.sops.secrets.gerbil_pangolin_token.path} >> /run/gerbil-env
-          printf '\n' >> /run/gerbil-env
-          chmod 600 /run/gerbil-env
-        ''}";
-      };
-    };
-
-    # ------------------------------------------------------------------ #
-    # Config files for Pangolin and Gerbil (used by all modes)            #
+    # Config files for Pangolin (gerbil 1.4.0 ya no usa token ni config local;
+    # obtiene su config del internal API de Pangolin vía --remoteConfig)      #
     # ------------------------------------------------------------------ #
 
     environment.etc."pangolin/config.yaml".text = ''
