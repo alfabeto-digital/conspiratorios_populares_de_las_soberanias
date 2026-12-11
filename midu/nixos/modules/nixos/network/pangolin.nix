@@ -126,14 +126,16 @@
     systemd.services.gerbil = lib.mkIf (cfg.container_runtime == "flake") {
       description = "Gerbil WireGuard manager";
       wantedBy    = [ "multi-user.target" ];
-      after       = [ "network-online.target" "pangolin.service" "gerbil-env-setup.service" ];
+      after       = [ "network-online.target" "pangolin.service" ];
       wants       = [ "network-online.target" ];
-      requires    = [ "gerbil-env-setup.service" ];
       serviceConfig = {
         Restart    = "always";
         RestartSec = "5s";
-        EnvironmentFile      = "/run/gerbil-env";
-        ExecStart  = "${pkgs.fosrl-gerbil}/bin/gerbil --config /etc/gerbil/config.yaml";
+        # gerbil 1.4.0 toma su config WireGuard del Internal API de Pangolin (puerto 3001, ruta
+        # /api/v1/) vía --remoteConfig; se identifica por su clave pública, SIN token. La interfaz
+        # va por --interface (no en archivo). El antiguo `--config <YAML>` + GERBIL_PANGOLIN_TOKEN
+        # no aplican a esta versión (gerbil parsea --config como JSON y no tiene mecanismo de token).
+        ExecStart  = "${pkgs.fosrl-gerbil}/bin/gerbil --remoteConfig http://127.0.0.1:3001/api/v1/ --interface wg0";
         AmbientCapabilities  = "CAP_NET_ADMIN";
         CapabilityBoundingSet = "CAP_NET_ADMIN";
       };
