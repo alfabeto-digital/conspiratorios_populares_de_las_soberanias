@@ -30,7 +30,7 @@ in {
             networking.hostName = cfg.hostname;
             networking.firewall = {
               enable = true;
-              allowedTCPPorts = [ 80 443 cfg.initrd_ssh_port ];
+              allowedTCPPorts = [ 80 443 ];
               allowedUDPPorts = [ 51820 ];
             };
 
