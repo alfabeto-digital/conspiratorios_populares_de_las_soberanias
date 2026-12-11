@@ -43,28 +43,24 @@
   admin_ssh_key = "";   # ssh-keygen -t ed25519 -f /root/.ssh/id_ed25519 -C "<admin_username>@<domain>"; cat ~/.ssh/id_ed25519.pub"
 
   ###############################################################
-  # Network / tunnel (Pangolin server)
+  # Network / tunnel (WireGuard relay)
   ###############################################################
 
   domain = "";   # primary domain, same as selfhosted server config.nix
 
-  # Public IP of this VPS. Fill before first deploy.
+  # Public IP of this VPS (the midu uses it as its WireGuard endpoint; DNS points here).
   vps_ip = "FILL_VPS_PUBLIC_IP";
 
-  # Internal Pangolin API port (Gerbil connects here).
-  pangolin_port = 3000;
+  # WireGuard: this VPS is the public endpoint of the tunnel; the midu dials IN (NAT traversal).
+  wg_port         = 51820;            # UDP listen port (must be open in the firewall)
+  wg_vps_address  = "10.89.0.1/24";   # VPS WireGuard interface address (with prefix)
+  wg_midu_address = "10.89.0.2";      # midu WireGuard IP — HAProxy forwards 80/443 here
 
-  # WireGuard peer IP assigned by Pangolin to the Newt client on the selfhosted server.
-  # Fill after the first Newt connection (visible in Pangolin admin panel → Sites → peers).
-  newt_peer_ip = "FILL_AFTER_NEWT_CONNECTS";
+  # midu's WireGuard PUBLIC key (not a secret). Generate on the midu with:
+  #   wg genkey | tee /root/wg.key | wg pubkey
+  # (the private part stays on the midu, in its secrets.yaml as wg_private_key)
+  wg_midu_pubkey = "";
 
-  ###############################################################
-  # Container runtime
-  ###############################################################
-
-  # "flake"  = native NixOS services (pkgs.fosrl-pangolin, pkgs.fosrl-gerbil, services.traefik)
-  # "podman" = OCI containers via virtualisation.oci-containers + Podman backend
-  # "docker" = OCI containers via virtualisation.oci-containers + Docker backend
-  # Docker and Podman are ALWAYS installed on the VPS regardless of this value.
-  container_runtime = "flake";
+  # This VPS's OWN WireGuard private key goes in secrets-vps.yaml as `wg_private_key`
+  # (generate with `wg genkey`); its public key goes in the midu's config as the peer key.
 }

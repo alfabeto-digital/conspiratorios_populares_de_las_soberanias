@@ -5,9 +5,7 @@ in {
   flake.nixosConfigurations = lib.optionalAttrs
     (builtins.pathExists "${configDir}/config-vps.nix")
     (let
-      cfg           = import "${configDir}/config-vps.nix";
-      _runtimeCheck = if lib.elem cfg.container_runtime [ "flake" "podman" "docker" ] then null
-        else abort "config-vps.nix: container_runtime must be flake|podman|docker, got \"${cfg.container_runtime}\"";
+      cfg = import "${configDir}/config-vps.nix";
     in {
       ${cfg.hostname} = inputs.nixpkgs.lib.nixosSystem {
         system = "x86_64-linux";
@@ -72,18 +70,12 @@ in {
               };
             };
 
-            virtualisation.docker.enable = true;
-            virtualisation.podman = {
-              enable       = true;
-              dockerCompat = false;
-            };
-
-            environment.systemPackages = with pkgs; [ vim git wget sops ];
+            environment.systemPackages = with pkgs; [ vim git wget sops wireguard-tools ];
 
             system.stateVersion = cfg.nixos_state_version;
           })
 
-          self.nixosModules.pangolin
+          self.nixosModules.wireguard-relay
         ];
       };
     });
