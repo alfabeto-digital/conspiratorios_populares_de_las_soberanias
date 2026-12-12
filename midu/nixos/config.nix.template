@@ -116,7 +116,6 @@
   domain_tunnel_port = 8081;   # localhost-only HTTP for Cloudflare tunnel
 
   # "cloudflare" = Cloudflare Zero Trust tunnel (cloudflare.nix)
-  # "newt"       = Pangolin Newt client (newt.nix)
   # "wireguard"  = relay WireGuard + HAProxy en el VPS (wireguard-client.nix): la midu marca
   #                hacia el VPS y recibe el tráfico por el túnel; HAProxy antepone PROXY protocol
   #                para que Caddy conserve la IP real del cliente.

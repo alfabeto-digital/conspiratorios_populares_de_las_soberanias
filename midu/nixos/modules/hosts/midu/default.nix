@@ -6,8 +6,8 @@ in {
     (builtins.pathExists "${configDir}/config.nix")
     (let
       cfg          = import "${configDir}/config.nix";
-      _tunnelTypeCheck = if lib.elem cfg.tunnel_type [ "cloudflare" "newt" "wireguard" ] then null
-        else abort "config.nix: tunnel_type must be \"cloudflare\", \"newt\" or \"wireguard\", got \"${cfg.tunnel_type}\"";
+      _tunnelTypeCheck = if lib.elem cfg.tunnel_type [ "cloudflare" "wireguard" ] then null
+        else abort "config.nix: tunnel_type must be \"cloudflare\" or \"wireguard\", got \"${cfg.tunnel_type}\"";
       storagePath  = "${cfg.storage_mount_point}/${cfg.storage_name}";
       dataPath     = "${cfg.data_mount_point}/${cfg.db_name}";
       pkgsUnstable = import inputs.nixpkgs-unstable { system = "x86_64-linux"; config.allowUnfree = true; };
@@ -34,7 +34,6 @@ in {
           self.nixosModules.info          # info.<dominio>: base de conocimientos
           self.nixosModules.main          # <dominio>: landing (página principal)
         ] ++ lib.optional (cfg.tunnel_type == "cloudflare") self.nixosModules.cloudflare
-          ++ lib.optional (cfg.tunnel_type == "newt")        self.nixosModules.newt
           ++ lib.optional (cfg.tunnel_type == "wireguard")   self.nixosModules.wireguard-client
           ++ [
           # Services
