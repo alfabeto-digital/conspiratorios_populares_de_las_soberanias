@@ -117,7 +117,18 @@
 
   # "cloudflare" = Cloudflare Zero Trust tunnel (cloudflare.nix)
   # "newt"       = Pangolin Newt client (newt.nix)
+  # "wireguard"  = relay WireGuard + HAProxy en el VPS (wireguard-client.nix): la midu marca
+  #                hacia el VPS y recibe el tráfico por el túnel; HAProxy antepone PROXY protocol
+  #                para que Caddy conserve la IP real del cliente.
   tunnel_type = "cloudflare";
+
+  # WireGuard relay (SOLO si tunnel_type = "wireguard"). El VPS es el extremo público y la midu
+  # marca HACIA el VPS (NAT traversal). La clave PRIVADA de la midu va en secrets.yaml como
+  # wg_private_key (genérala con `wg genkey`); su pública va en config-vps.nix como wg_midu_pubkey.
+  wg_vps_endpoint = "FILL_VPS_IP:51820";   # IP pública del VPS + wg_port (a donde marca la midu)
+  wg_vps_pubkey   = "";                     # clave PÚBLICA WireGuard del VPS (el peer)
+  wg_vps_address  = "10.89.0.1";            # IP WireGuard del VPS (origen de confianza del PROXY protocol)
+  wg_midu_address = "10.89.0.2/24";         # IP WireGuard de ESTA midu (interfaz wg0, con prefijo)
 
   ftp_port        = 21;
   initrd_ssh_port = 2222;

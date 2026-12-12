@@ -6,9 +6,25 @@
     services.caddy = {
       enable = true;
       email  = cfg.email_acme;
-      globalConfig = lib.optionalString (cfg.tunnel_type == "cloudflare") ''
-        default_bind 0.0.0.0 [::]
-      '';
+      globalConfig =
+        if cfg.tunnel_type == "cloudflare" then ''
+          default_bind 0.0.0.0 [::]
+        ''
+        # Modo wireguard: HAProxy en el VPS reenvía :80/:443 con PROXY protocol v2. El listener
+        # wrapper lo parsea (antes del handshake TLS, por eso va ANTES de `tls`) y, al venir de la
+        # IP WireGuard del VPS (allow), la IP real del cliente reemplaza la dirección remota: así
+        # logs, {remote_host} y el X-Forwarded-For hacia los backends conservan la IP real.
+        else if cfg.tunnel_type == "wireguard" then ''
+          servers {
+            listener_wrappers {
+              proxy_protocol {
+                allow ${cfg.wg_vps_address}/32
+              }
+              tls
+            }
+          }
+        ''
+        else "";
 
       virtualHosts = let
         h = name: if cfg.tunnel_type == "cloudflare" then "http://${name}" else name;
