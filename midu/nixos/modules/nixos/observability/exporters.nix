@@ -10,5 +10,14 @@
       enabledCollectors = [ "systemd" "processes" ];
       # Los colectores de filesystem/btrfs/diskstats vienen activos por defecto.
     };
+
+    # Métricas de PostgreSQL. Conecta por el socket local como superusuario (peer auth); se puede
+    # restringir luego a un rol `monitoring` con pg_monitor si se quiere acotar privilegios.
+    services.prometheus.exporters.postgres = {
+      enable              = true;
+      listenAddress       = "127.0.0.1";
+      port                = cfg.postgres_exporter_port;
+      runAsLocalSuperUser = true;
+    };
   };
 }

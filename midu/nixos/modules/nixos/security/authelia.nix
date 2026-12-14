@@ -67,6 +67,12 @@
 
         server.address = "tcp://127.0.0.1:${toString cfg.authelia_port}";
 
+        # Métricas Prometheus en un puerto propio (solo localhost; Prometheus lo scrapea).
+        telemetry.metrics = {
+          enabled = true;
+          address = "tcp://127.0.0.1:${toString cfg.authelia_metrics_port}";
+        };
+
         storage.postgres = {
           address  = "unix:///run/postgresql";
           database = "authelia";

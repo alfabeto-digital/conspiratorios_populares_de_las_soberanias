@@ -7,8 +7,12 @@
       enable = true;
       email  = cfg.email_acme;
       globalConfig =
+        # `metrics` expone las métricas Prometheus de Caddy en el admin API (localhost:2019/metrics).
         if cfg.tunnel_type == "cloudflare" then ''
           default_bind 0.0.0.0 [::]
+          servers {
+            metrics
+          }
         ''
         # Modo wireguard: HAProxy en el VPS reenvía :80/:443 con PROXY protocol v2. El listener
         # wrapper lo parsea (antes del handshake TLS, por eso va ANTES de `tls`) y, al venir de la
@@ -16,6 +20,7 @@
         # logs, {remote_host} y el X-Forwarded-For hacia los backends conservan la IP real.
         else if cfg.tunnel_type == "wireguard" then ''
           servers {
+            metrics
             listener_wrappers {
               proxy_protocol {
                 allow ${cfg.wg_vps_address}/32

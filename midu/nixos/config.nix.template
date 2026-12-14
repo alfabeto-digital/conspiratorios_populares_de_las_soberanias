@@ -154,5 +154,7 @@
   prometheus_port    = 9090;   # Prometheus (recolección de métricas; localhost)
   node_exporter_port = 9100;   # node_exporter (métricas del host; localhost)
   grafana_port       = 3001;   # Grafana (dashboards; localhost, expuesto en grafana.<domain>)
-  loki_port          = 3100;   # Loki (almacén de logs; localhost, Promtail empuja y Grafana lee)
+  loki_port          = 3100;   # Loki (almacén de logs; localhost, Alloy empuja y Grafana lee)
+  postgres_exporter_port = 9187;   # postgres_exporter (métricas de PostgreSQL; localhost)
+  authelia_metrics_port  = 9959;   # Authelia telemetry (métricas; localhost)
 }
