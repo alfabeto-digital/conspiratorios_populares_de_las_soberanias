@@ -1,8 +1,22 @@
 { inputs, ... }: {
-  # Prometheus: recolector central de métricas. Escucha solo en loopback (lo expondremos tras
-  # Authelia en un paso posterior); scrapea los exporters locales. Los datos (TSDB) viven en
-  # /var/lib/prometheus2 (raíz cifrada con LUKS); si crece mucho, se reubica al disco `data`.
-  flake.nixosModules.prometheus = { config, lib, pkgs, cfg, ... }: {
+  # Prometheus: recolector central de métricas. Escucha solo en loopback. El módulo fija la ruta del
+  # TSDB bajo /var/lib/<stateDir> (sin opción absoluta), así que para guardar los datos en el disco
+  # `data` por servicio (como el resto) bind-montamos /var/lib/prometheus2 a ${servicesPath}/prometheus.
+  # Usuario estático (prometheus) → el bind mount es seguro.
+  flake.nixosModules.prometheus = { config, lib, pkgs, cfg, servicesPath, dataPath, ... }: {
+
+    systemd.tmpfiles.rules = [
+      "d ${servicesPath}/prometheus 0700 prometheus prometheus - -"
+    ];
+
+    fileSystems."/var/lib/prometheus2" = {
+      device  = "${servicesPath}/prometheus";
+      options = [ "bind" ];
+      depends = [ dataPath ];
+    };
+
+    systemd.services.prometheus.unitConfig.RequiresMountsFor = [ "/var/lib/prometheus2" ];
+
     services.prometheus = {
       enable        = true;
       listenAddress = "127.0.0.1";

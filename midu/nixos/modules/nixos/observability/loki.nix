@@ -1,11 +1,16 @@
 { inputs, ... }: {
   # Loki (almacén de logs) + Promtail (lee el journal de systemd y lo empuja a Loki). Ambos en
-  # loopback; Grafana consulta Loki por localhost. Datos en /var/lib/loki (raíz LUKS), retención 30d.
-  flake.nixosModules.loki = { config, lib, pkgs, cfg, ... }: {
+  # loopback; Grafana consulta Loki por localhost. Datos en ${servicesPath}/loki (disco `data`), retención 30d.
+  flake.nixosModules.loki = { config, lib, pkgs, cfg, servicesPath, dataPath, ... }: {
+
+    systemd.tmpfiles.rules = [
+      "d ${servicesPath}/loki 0750 loki loki - -"
+    ];
+    systemd.services.loki.unitConfig.RequiresMountsFor = [ dataPath ];
 
     services.loki = {
       enable  = true;
-      dataDir = "/var/lib/loki";
+      dataDir = "${servicesPath}/loki";
       configuration = {
         auth_enabled = false;
 
@@ -19,12 +24,12 @@
 
         common = {
           instance_addr      = "127.0.0.1";
-          path_prefix        = "/var/lib/loki";
+          path_prefix        = "${servicesPath}/loki";
           replication_factor = 1;
           ring.kvstore.store = "inmemory";
           storage.filesystem = {
-            chunks_directory = "/var/lib/loki/chunks";
-            rules_directory  = "/var/lib/loki/rules";
+            chunks_directory = "${servicesPath}/loki/chunks";
+            rules_directory  = "${servicesPath}/loki/rules";
           };
         };
 
@@ -37,7 +42,7 @@
         }];
 
         compactor = {
-          working_directory    = "/var/lib/loki/compactor";
+          working_directory    = "${servicesPath}/loki/compactor";
           retention_enabled    = true;
           delete_request_store = "filesystem";
         };

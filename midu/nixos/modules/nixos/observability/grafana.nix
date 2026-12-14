@@ -1,17 +1,24 @@
 { inputs, ... }: {
   # Grafana: dashboards de métricas (y luego logs). Escucha en loopback; Caddy lo expone en
   # grafana.<domain> detrás de Authelia, con auto-login vía auth.proxy: lee la cabecera Remote-User
-  # que Authelia inyecta (Caddy la copia con forward_auth). Datos en /var/lib/grafana (raíz LUKS).
-  # El datasource de Prometheus se provisiona de forma declarativa.
-  flake.nixosModules.grafana = { config, lib, pkgs, cfg, ... }: {
+  # que Authelia inyecta (Caddy la copia con forward_auth). Datos en ${servicesPath}/grafana (disco `data`).
+  # El datasource de Prometheus se provisiona de forma declarativa. Datos (incl. su sqlite) en
+  # ${servicesPath}/grafana (disco `data`, por servicio) vía la opción nativa dataDir.
+  flake.nixosModules.grafana = { config, lib, pkgs, cfg, servicesPath, dataPath, ... }: {
 
     # Contraseña del admin local (login directo); el SSO normal entra por Authelia.
     sops.secrets.grafana_admin_password.owner = "grafana";
     # Clave con la que Grafana cifra los secretos en su base de datos (26.05 ya no trae default).
     sops.secrets.grafana_secret_key.owner = "grafana";
 
+    systemd.tmpfiles.rules = [
+      "d ${servicesPath}/grafana 0750 grafana grafana - -"
+    ];
+    systemd.services.grafana.unitConfig.RequiresMountsFor = [ dataPath ];
+
     services.grafana = {
-      enable = true;
+      enable  = true;
+      dataDir = "${servicesPath}/grafana";
       settings = {
         server = {
           http_addr = "127.0.0.1";
