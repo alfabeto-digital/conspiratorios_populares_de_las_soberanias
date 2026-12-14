@@ -8,7 +8,8 @@
       enable = true;
       port   = cfg.cockpit_port;
       settings.WebService = {
-        Origins          = "https://cockpit.${cfg.domain}";
+        # El módulo define un Origins por defecto (localhost): lo forzamos al dominio real.
+        Origins          = lib.mkForce "https://cockpit.${cfg.domain}";
         AllowUnencrypted = true;
       };
     };
