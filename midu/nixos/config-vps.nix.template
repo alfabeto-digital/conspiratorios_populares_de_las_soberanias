@@ -63,4 +63,30 @@
 
   # This VPS's OWN WireGuard private key goes in secrets-vps.yaml as `wg_private_key`
   # (generate with `wg genkey`); its public key goes in the midu's config as the peer key.
+
+  # LAN IP of the midu (e.g. "192.168.1.10"). AdGuard's split-horizon rewrites *.<domain> to this,
+  # and the VPS routes it to the midu over wg0 so VPN clients reach internal services through the
+  # tunnel. Must match midu_lan_ip in the midu's config.nix.
+  midu_lan_ip = "";
+
+  ###############################################################
+  # WireGuard "road-warrior" VPN (wg1): your own devices dial in,
+  # VPS is the internet exit (NAT). Separate interface/subnet from the relay.
+  ###############################################################
+
+  wg_vpn_port        = 51821;            # UDP listen port for clients (open in firewall)
+  wg_vpn_vps_address = "10.90.0.1/24";   # VPS wg1 interface address (with prefix)
+  wg_vpn_subnet      = "10.90.0.0/24";   # client subnet (masqueraded out to the internet)
+
+  # Public NIC of this VPS, used as the NAT exit. Find it with:
+  #   ip -o -4 route show default   # the name after `dev`
+  vps_ext_interface = "";   # e.g. "ens3" / "eth0"
+
+  # One entry per client device. The public key is NOT a secret; the private key never leaves the
+  # device. Assign a unique IP in wg_vpn_subnet (.2, .3, ...). Generate a key on the device or with:
+  #   priv=$(wg genkey); echo "$priv"; echo "$priv" | wg pubkey
+  wg_clients = [
+    # { name = "telefono"; pubkey = "...="; ip = "10.90.0.2"; }
+    # { name = "laptop";   pubkey = "...="; ip = "10.90.0.3"; }
+  ];
 }

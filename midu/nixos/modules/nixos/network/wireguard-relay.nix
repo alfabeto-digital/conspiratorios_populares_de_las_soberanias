@@ -16,7 +16,9 @@
       privateKeyFile = config.sops.secrets.wg_private_key.path;
       peers = [{
         publicKey  = cfg.wg_midu_pubkey;
-        allowedIPs = [ "${cfg.wg_midu_address}/32" ];
+        # 10.89.0.2/32 = la midu (relay y AdGuard); midu_lan_ip/32 = IP LAN de la midu, para que el
+        # VPS enrute hacia la midu el tráfico de los clientes VPN a los servicios internos (split-horizon).
+        allowedIPs = [ "${cfg.wg_midu_address}/32" "${cfg.midu_lan_ip}/32" ];
       }];
     };
 

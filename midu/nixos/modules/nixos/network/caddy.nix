@@ -19,6 +19,9 @@
             listener_wrappers {
               proxy_protocol {
                 allow ${cfg.wg_vps_address}/32
+                # Conexiones sin cabecera PROXY desde fuera del allow (clientes VPN que llegan directo
+                # a la midu por split-horizon) se sirven con normalidad, con su IP real como origen.
+                fallback_policy ignore
               }
               tls
             }

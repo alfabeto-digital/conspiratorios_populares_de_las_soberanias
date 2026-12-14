@@ -18,9 +18,10 @@
       peers = [{
         publicKey  = cfg.wg_vps_pubkey;
         endpoint   = cfg.wg_vps_endpoint;
-        # Solo el túnel: enruta únicamente la IP WireGuard del VPS por wg0, sin tocar la ruta
-        # por defecto. El tráfico reenviado por HAProxy llega con origen esa IP, así que casa.
-        allowedIPs = [ "${cfg.wg_vps_address}/32" ];
+        # Por el túnel: la IP WireGuard del VPS (relay/HAProxy) y la subred de clientes de la VPN
+        # road-warrior, para que la midu acepte el tráfico de esos clientes (DNS/servicios internos)
+        # y enrute las respuestas por wg0. WireGuard instala la ruta de allowedIPs automáticamente.
+        allowedIPs = [ "${cfg.wg_vps_address}/32" cfg.wg_vpn_subnet ];
         # La midu marca y mantiene viva la sesión NAT para que el VPS pueda responder.
         persistentKeepalive = 25;
       }];

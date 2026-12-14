@@ -76,6 +76,7 @@ in {
           })
 
           self.nixosModules.wireguard-relay
+          self.nixosModules.wireguard-vpn
         ];
       };
     });

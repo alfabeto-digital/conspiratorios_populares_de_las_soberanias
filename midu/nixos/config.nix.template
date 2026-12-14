@@ -129,6 +129,13 @@
   wg_vps_address  = "10.89.0.1";            # IP WireGuard del VPS (origen de confianza del PROXY protocol)
   wg_midu_address = "10.89.0.2/24";         # IP WireGuard de ESTA midu (interfaz wg0, con prefijo)
 
+  # VPN road-warrior (clientes que marcan al VPS). La midu acepta y enruta su tráfico por wg0.
+  wg_vpn_subnet = "10.90.0.0/24";           # subred de clientes (igual que en config-vps.nix)
+
+  # IP LAN de ESTA midu (p.ej. "192.168.1.10"). AdGuard reescribe *.<dominio> a esta IP (split-horizon);
+  # debe coincidir exacto con midu_lan_ip en config-vps.nix.
+  midu_lan_ip = "";
+
   ftp_port        = 21;
   initrd_ssh_port = 2222;
 

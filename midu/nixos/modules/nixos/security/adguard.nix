@@ -10,7 +10,10 @@
 
     services.adguardhome = {
       enable          = true;
-      mutableSettings = true;
+      # Declarativo: Nix es dueño de AdGuardHome.yaml (con mutableSettings=true las reglas de abajo
+      # NO se aplicarían en un nodo ya desplegado, porque AdGuard sería dueño del archivo).
+      # A partir de aquí TODO (listas de filtros, clientes) se gestiona en este `settings`.
+      mutableSettings = false;
       host            = "127.0.0.1";
       port            = cfg.adguard_port;
       settings = {
@@ -24,6 +27,12 @@
           bootstrap_dns   = [ "9.9.9.9" "1.1.1.1" ];
           cache_size      = 4194304;
         };
+        # Split-horizon: los nombres propios resuelven a la IP LAN de la midu, así los equipos de la
+        # LAN y los clientes VPN (que la alcanzan por el túnel) llegan a la midu sin hairpin por el VPS.
+        filtering.rewrites = [
+          { domain = cfg.domain;        answer = cfg.midu_lan_ip; }
+          { domain = "*.${cfg.domain}"; answer = cfg.midu_lan_ip; }   # el wildcard excluye el ápex
+        ];
       };
     };
 
