@@ -144,9 +144,11 @@
           '';
         };
 
-        # Cockpit: login PAM propio y websockets (Caddy los pasa solo). Sin authForward.
+        # Cockpit da acceso total al sistema: lo protegemos con Authelia (2FA) por delante, además de
+        # su propio login PAM. Los websockets pasan por authForward igual que en ntfy.
         "${h "cockpit.${cfg.domain}"}" = {
           extraConfig = ''
+            ${authForward}
             reverse_proxy localhost:${toString cfg.cockpit_port}
           '';
         };
