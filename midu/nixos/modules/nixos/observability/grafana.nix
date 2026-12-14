@@ -7,6 +7,8 @@
 
     # Contraseña del admin local (login directo); el SSO normal entra por Authelia.
     sops.secrets.grafana_admin_password.owner = "grafana";
+    # Clave con la que Grafana cifra los secretos en su base de datos (26.05 ya no trae default).
+    sops.secrets.grafana_secret_key.owner = "grafana";
 
     services.grafana = {
       enable = true;
@@ -21,6 +23,7 @@
         security = {
           admin_user     = "admin";
           admin_password = "$__file{${config.sops.secrets.grafana_admin_password.path}}";
+          secret_key     = "$__file{${config.sops.secrets.grafana_secret_key.path}}";
         };
 
         # Auto-login vía Authelia. Caddy, tras forward_auth, copia Remote-User a la petición; Grafana
