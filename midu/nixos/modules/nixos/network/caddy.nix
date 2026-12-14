@@ -110,6 +110,13 @@
             }
           '';
         };
+
+        "${h "grafana.${cfg.domain}"}" = {
+          extraConfig = ''
+            ${authForward}
+            reverse_proxy localhost:${toString cfg.grafana_port}
+          '';
+        };
       };
     };
   };

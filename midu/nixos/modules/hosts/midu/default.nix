@@ -56,6 +56,7 @@ in {
           # Observability
           self.nixosModules.prometheus
           self.nixosModules.exporters
+          self.nixosModules.grafana
         ];
       };
     });
