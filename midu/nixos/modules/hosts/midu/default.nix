@@ -58,6 +58,7 @@ in {
           self.nixosModules.exporters
           self.nixosModules.grafana
           self.nixosModules.loki
+          self.nixosModules.alertmanager
         ];
       };
     });

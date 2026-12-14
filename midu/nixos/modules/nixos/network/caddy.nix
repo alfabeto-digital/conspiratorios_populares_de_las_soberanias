@@ -122,6 +122,20 @@
             reverse_proxy localhost:${toString cfg.grafana_port}
           '';
         };
+
+        "${h "prometheus.${cfg.domain}"}" = {
+          extraConfig = ''
+            ${authForward}
+            reverse_proxy localhost:${toString cfg.prometheus_port}
+          '';
+        };
+
+        "${h "alerts.${cfg.domain}"}" = {
+          extraConfig = ''
+            ${authForward}
+            reverse_proxy localhost:${toString cfg.alertmanager_port}
+          '';
+        };
       };
     };
   };

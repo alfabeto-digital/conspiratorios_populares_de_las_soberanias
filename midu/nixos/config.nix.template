@@ -157,4 +157,5 @@
   loki_port          = 3100;   # Loki (almacén de logs; localhost, Alloy empuja y Grafana lee)
   postgres_exporter_port = 9187;   # postgres_exporter (métricas de PostgreSQL; localhost)
   authelia_metrics_port  = 9959;   # Authelia telemetry (métricas; localhost)
+  alertmanager_port      = 9093;   # Alertmanager (localhost, expuesto en alerts.<domain>)
 }
