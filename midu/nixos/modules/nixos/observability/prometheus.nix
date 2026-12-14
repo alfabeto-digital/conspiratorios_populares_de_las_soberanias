@@ -11,6 +11,7 @@
 
     fileSystems."/var/lib/prometheus2" = {
       device  = "${servicesPath}/prometheus";
+      fsType  = "none";
       options = [ "bind" ];
       depends = [ dataPath ];
     };
