@@ -14,7 +14,8 @@
       };
     };
 
-    # Solo loopback; Caddy hace el reverse_proxy. (El módulo escucharía en todas las interfaces.)
-    systemd.sockets.cockpit.listenStreams = lib.mkForce [ "127.0.0.1:${toString cfg.cockpit_port}" ];
+    # Solo loopback; Caddy hace el reverse_proxy. La unidad del paquete trae ListenStream=9090
+    # (que choca con Prometheus); la cadena "" resetea esa lista antes de fijar el nuestro.
+    systemd.sockets.cockpit.listenStreams = lib.mkForce [ "" "127.0.0.1:${toString cfg.cockpit_port}" ];
   };
 }
