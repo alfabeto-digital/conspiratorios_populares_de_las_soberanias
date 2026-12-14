@@ -143,6 +143,13 @@
             reverse_proxy localhost:${toString cfg.forgejo_http_port}
           '';
         };
+
+        # Cockpit: login PAM propio y websockets (Caddy los pasa solo). Sin authForward.
+        "${h "cockpit.${cfg.domain}"}" = {
+          extraConfig = ''
+            reverse_proxy localhost:${toString cfg.cockpit_port}
+          '';
+        };
       };
     };
   };

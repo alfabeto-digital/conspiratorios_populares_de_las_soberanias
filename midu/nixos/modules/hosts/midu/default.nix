@@ -62,6 +62,9 @@ in {
 
           # Git
           self.nixosModules.forgejo
+
+          # System management
+          self.nixosModules.cockpit
         ];
       };
     });

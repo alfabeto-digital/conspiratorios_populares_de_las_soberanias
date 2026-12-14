@@ -162,4 +162,6 @@
   # Forgejo (git.<domain>)
   forgejo_http_port = 3002;   # HTTP de Forgejo (localhost; Caddy hace reverse_proxy)
   forgejo_ssh_port  = 2223;   # SSH integrado de Forgejo (solo LAN/WireGuard)
+
+  cockpit_port = 9099;   # Cockpit (gestión web; localhost, expuesto en cockpit.<domain>)
 }

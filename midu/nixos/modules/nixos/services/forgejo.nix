@@ -36,9 +36,26 @@
           SSH_LISTEN_PORT  = cfg.forgejo_ssh_port;
           SSH_DOMAIN       = "git.${cfg.domain}";
         };
-        # TEMPORAL: permite registrarte UNA vez para crear el primer usuario (será admin). En cuanto
-        # lo crees, lo ponemos en true para cerrar el registro.
-        service.DISABLE_REGISTRATION = false;
+        # Registro ABIERTO pero controlado: cada alta requiere aprobación del admin (sin mailer) y
+        # pasa CAPTCHA; nadie crea organizaciones. Los usuarios siguen pudiendo comentar y abrir PRs
+        # (el fork cuenta como repo, por eso NO se bloquea crear repos, solo se limita la cantidad).
+        service = {
+          DISABLE_REGISTRATION              = false;
+          REGISTER_MANUAL_CONFIRM           = true;   # el admin activa cada cuenta nueva
+          ENABLE_CAPTCHA                    = true;   # CAPTCHA de imagen integrado (sin servicio externo)
+          DEFAULT_ALLOW_CREATE_ORGANIZATION = false;
+          DEFAULT_KEEP_EMAIL_PRIVATE        = true;
+        };
+
+        # Tope de repos/forks por usuario (fork incluido); -1 sería sin límite.
+        repository.MAX_CREATION_LIMIT = 5;
+
+        # Capacidades que no exponemos a usuarios no confiables.
+        actions.ENABLED  = false;   # Forgejo Actions (CI)
+        packages.ENABLED = false;   # registry de paquetes
+
+        # Evita SSRF al "migrar" repos desde URLs de la red interna (ya es el default).
+        migrations.ALLOW_LOCALNETWORK = false;
       };
     };
 
