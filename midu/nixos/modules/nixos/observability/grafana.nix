@@ -43,13 +43,21 @@
 
       provision.datasources.settings = {
         apiVersion = 1;
-        datasources = [{
-          name      = "Prometheus";
-          type      = "prometheus";
-          access    = "proxy";
-          url       = "http://127.0.0.1:${toString cfg.prometheus_port}";
-          isDefault = true;
-        }];
+        datasources = [
+          {
+            name      = "Prometheus";
+            type      = "prometheus";
+            access    = "proxy";
+            url       = "http://127.0.0.1:${toString cfg.prometheus_port}";
+            isDefault = true;
+          }
+          {
+            name   = "Loki";
+            type   = "loki";
+            access = "proxy";
+            url    = "http://127.0.0.1:${toString cfg.loki_port}";
+          }
+        ];
       };
     };
   };

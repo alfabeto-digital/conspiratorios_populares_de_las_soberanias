@@ -57,6 +57,7 @@ in {
           self.nixosModules.prometheus
           self.nixosModules.exporters
           self.nixosModules.grafana
+          self.nixosModules.loki
         ];
       };
     });
