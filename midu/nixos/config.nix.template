@@ -149,4 +149,8 @@
   ntfy_port     = 2586;    # ntfy push notifications
   nextcloud_port = 8083;   # NextCloud (nginx interno en localhost; Caddy hace reverse_proxy)
   collabora_port = 9980;   # Collabora Online (CODE) para Nextcloud Office; loopback, Caddy expone collabora.<domain>
+
+  # Observabilidad (internos; de momento solo localhost, sin vhost)
+  prometheus_port    = 9090;   # Prometheus (recolección de métricas)
+  node_exporter_port = 9100;   # node_exporter (métricas del host)
 }

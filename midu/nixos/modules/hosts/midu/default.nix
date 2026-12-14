@@ -52,6 +52,10 @@ in {
           self.nixosModules.dendrite
           self.nixosModules.stalwart
           self.nixosModules.ntfy
+
+          # Observability
+          self.nixosModules.prometheus
+          self.nixosModules.exporters
         ];
       };
     });
