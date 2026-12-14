@@ -59,6 +59,9 @@ in {
           self.nixosModules.grafana
           self.nixosModules.loki
           self.nixosModules.alertmanager
+
+          # Git
+          self.nixosModules.forgejo
         ];
       };
     });

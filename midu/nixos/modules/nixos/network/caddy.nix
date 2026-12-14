@@ -136,6 +136,13 @@
             reverse_proxy localhost:${toString cfg.alertmanager_port}
           '';
         };
+
+        # Forgejo trae su propia autenticación (+ git HTTP basic): sin authForward de Authelia.
+        "${h "git.${cfg.domain}"}" = {
+          extraConfig = ''
+            reverse_proxy localhost:${toString cfg.forgejo_http_port}
+          '';
+        };
       };
     };
   };
