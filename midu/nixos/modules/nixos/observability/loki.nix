@@ -49,34 +49,43 @@
       };
     };
 
-    services.promtail = {
-      enable = true;
-      configuration = {
-        server = {
-          http_listen_address = "127.0.0.1";
-          http_listen_port    = 9080;
-          grpc_listen_port    = 0;
-        };
-        positions.filename = "/var/lib/promtail/positions.yaml";
-        clients = [{ url = "http://127.0.0.1:${toString cfg.loki_port}/loki/api/v1/push"; }];
-        scrape_configs = [{
-          job_name = "journal";
-          journal = {
-            max_age = "12h";
-            labels  = { job = "systemd-journal"; host = cfg.hostname; };
-          };
-          relabel_configs = [
-            { source_labels = [ "__journal__systemd_unit" ];   target_label = "unit"; }
-            { source_labels = [ "__journal_priority_keyword" ]; target_label = "level"; }
-          ];
-        }];
-      };
-    };
+    # Promtail quedó EOL en 26.05; su sucesor es Grafana Alloy. Lee el journal de systemd, reetiqueta
+    # (unit, level) y lo empuja a Loki. Config en sintaxis Alloy (River) en /etc/alloy/config.alloy.
+    services.alloy.enable = true;
 
-    # Promtail corre como DynamicUser: dale lectura del journal y un dir de estado para las posiciones.
-    systemd.services.promtail.serviceConfig = {
-      SupplementaryGroups = [ "systemd-journal" ];
-      StateDirectory      = "promtail";
-    };
+    environment.etc."alloy/config.alloy".text = ''
+      loki.write "default" {
+        endpoint {
+          url = "http://127.0.0.1:${toString cfg.loki_port}/loki/api/v1/push"
+        }
+      }
+
+      loki.relabel "journal" {
+        forward_to = []
+
+        rule {
+          source_labels = ["__journal__systemd_unit"]
+          target_label  = "unit"
+        }
+
+        rule {
+          source_labels = ["__journal_priority_keyword"]
+          target_label  = "level"
+        }
+      }
+
+      loki.source.journal "journal" {
+        max_age       = "12h"
+        relabel_rules = loki.relabel.journal.rules
+        forward_to    = [loki.write.default.receiver]
+        labels        = {
+          job  = "systemd-journal",
+          host = "${cfg.hostname}",
+        }
+      }
+    '';
+
+    # Alloy corre como DynamicUser: dale lectura del journal.
+    systemd.services.alloy.serviceConfig.SupplementaryGroups = [ "systemd-journal" ];
   };
 }
