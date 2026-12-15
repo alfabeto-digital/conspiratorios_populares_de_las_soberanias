@@ -1,4 +1,4 @@
-{ inputs, ... }: {
+{ inputs, self, ... }: {
   flake.nixosModules.caddy = { config, lib, pkgs, cfg, ... }: {
 
     users.users.caddy.extraGroups = [ "storage" ];
@@ -153,7 +153,25 @@
           '';
         };
 
-        # El portal inicio.<dominio> lo sirve website/inicio.nix (sitio Hugo propio, no una app).
+        # Portal (Homepage) en inicio.<dominio>, tras Authelia. Las fuentes del tema y la textura se
+        # sirven mismo-origen (para el customCSS); el resto se proxya a Homepage.
+        "${h "inicio.${cfg.domain}"}" = {
+          extraConfig = ''
+            encode gzip
+            handle_path /fonts/* {
+              root * ${self}/themes/alfabeto_digital/static/fonts
+              file_server
+            }
+            handle_path /images/* {
+              root * ${self}/sites/main/static/images
+              file_server
+            }
+            handle {
+              ${authForward}
+              reverse_proxy localhost:${toString cfg.homepage_port}
+            }
+          '';
+        };
       };
     };
   };

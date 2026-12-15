@@ -165,6 +165,5 @@
   forgejo_ssh_port  = 2223;   # SSH integrado de Forgejo (solo LAN/WireGuard)
 
   cockpit_port = 9099;   # Cockpit (gestión web; localhost, expuesto en cockpit.<domain>)
-  # inicio.<domain> (portal) es un sitio Hugo servido por Caddy desde el store (website/inicio.nix),
-  # sin puerto de backend.
+  homepage_port = 8085;  # Homepage (portal; localhost, expuesto en inicio.<domain> tras Authelia)
 }
