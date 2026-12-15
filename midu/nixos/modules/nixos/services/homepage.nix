@@ -121,61 +121,53 @@
         }
         .service-card { padding: 0 !important; overflow: visible !important; }
 
-        /* El icono y el texto quedan separados: dos cajas de vidrio con un hueco entre ellas. */
+        /* El icono y el texto quedan separados: dos cajas de vidrio con un hueco entre ellas. Ambas
+           SIEMPRE visibles, y ambas enlazan al servicio (el <a> del icono y el <a> del texto apuntan
+           al mismo href; no se desactiva ninguno). */
         .service-title { gap: 8px !important; align-items: stretch !important; }
 
-        /* El icono vive en su propia caja de vidrio (como .icon-box del sitio main) y es lo único
-           visible en reposo. Su enlace se desactiva (pointer-events:none): el enlace al servicio pasa
-           a la tarjeta de texto. Al tener pointer-events:none, el toque/clic atraviesa el icono hacia
-           la tarjeta y dispara el hover que revela el texto. */
-        .service-icon {
-          width: 46px !important; min-width: 46px !important; padding: 8px !important;
+        /* Vidrio compartido por las dos cajas (como .icon-box del sitio main). */
+        .service-icon, .service-title-text {
           border-radius: 12px !important;
           background: var(--btn-bg) !important;
           border: 1px solid var(--glass-edge) !important;
           box-shadow: 4px 4px 8px var(--glass-shadow), -4px -4px 8px var(--glass-hi) !important;
           backdrop-filter: blur(6px) !important;
-          transition: transform .18s ease, box-shadow .18s ease !important;
-          pointer-events: none !important;
+          transition: transform .18s ease, box-shadow .12s ease, color .18s ease !important;
         }
 
-        /* La tarjeta de texto se revela con hover (escritorio) o toque (móvil). En reposo está oculta
-           y sin recibir eventos; al revelarse recupera su enlace, así que en móvil el primer toque la
-           muestra y el segundo navega al servicio. */
-        .service-title-text {
-          border-radius: 12px !important;
-          background: var(--btn-bg) !important;
-          border: 1px solid var(--glass-edge) !important;
-          box-shadow: 4px 4px 8px var(--glass-shadow), -4px -4px 8px var(--glass-hi) !important;
-          backdrop-filter: blur(6px) !important;
-          opacity: 0 !important;
-          transform: translateX(-8px) !important;
-          pointer-events: none !important;
-          transition: opacity .2s ease, transform .2s ease, box-shadow .18s ease !important;
+        /* Icono en caja cuadrada 1:1, más grande. align-self:center lo mantiene cuadrado aunque la
+           tarjeta de texto sea más alta. */
+        .service-icon {
+          width: 64px !important; min-width: 64px !important; height: 64px !important;
+          aspect-ratio: 1 / 1 !important; align-self: center !important; padding: 10px !important;
         }
-        .service-card:hover .service-title-text,
-        .service:focus-within .service-title-text {
-          opacity: 1 !important;
-          transform: none !important;
-          pointer-events: auto !important;
-        }
+
         .service-name { color: var(--gfg) !important; }
         .service-description { color: var(--gmuted) !important; }
 
+        /* Pulsación (hover + clic) en iconos, tarjetas y botones: se levanta al pasar el ratón y se
+           hunde (sombra interior) al pulsar, como los botones de vidrio del sitio main. button:not(.group)
+           excluye el encabezado colapsable de cada capa. */
         @media (hover: hover) {
-          .service-card:hover .service-icon {
+          .service-icon:hover, .service-title-text:hover, .service-tag:hover, button:not(.group):hover {
             transform: translateY(-2px) !important;
             box-shadow: 6px 6px 10px var(--glass-shadow), -6px -6px 10px var(--glass-hi) !important;
           }
           .service-card:hover .service-name { color: var(--g-peach) !important; }
         }
+        .service-icon:active, .service-title-text:active, .service-tag:active, button:not(.group):active {
+          transform: translateY(0) !important;
+          box-shadow: inset 3px 3px 6px var(--glass-shadow), inset -3px -3px 6px var(--glass-hi) !important;
+        }
 
         /* Estado del servicio: el "27 MS" se convierte en un LED SOBRE el icono (verde arriba, rojo
            caído). El div interno del badge ya lleva el color segun el estado (text-emerald-500/80
            vivo, text-rose-500/80 caído); con currentColor lo usamos de relleno del LED y ocultamos el
-           texto. El contenedor de tags se ancla a la esquina superior del icono (left:34px). */
+           texto. El contenedor de tags se ancla a la esquina superior derecha del icono (icono de 64px:
+           left:48px deja un pequeño margen). */
         .service-tags {
-          top: 3px !important; left: 34px !important; right: auto !important;
+          top: 6px !important; left: 48px !important; right: auto !important;
           gap: 4px !important; z-index: 20 !important;
         }
         .site-monitor-status, .ping-status, .docker-status {
