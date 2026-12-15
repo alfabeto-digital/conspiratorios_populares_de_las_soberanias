@@ -1,0 +1,127 @@
+/* Portal (inicio.<dominio>). Hereda fuentes y paleta del tema alfabeto_digital (alfabeto-tokens.css);
+   aquí van los tokens de vidrio, los botones (mismo lenguaje que el sitio main) y el grafo. */
+
+html { background-color: var(--gbg); }
+
+:root {
+  --glass-hi:     rgba(255, 251, 224, 0.55);
+  --glass-edge:   rgba(255, 251, 224, 0.40);
+  --glass-shadow: rgba(0, 0, 0, 0.20);
+  --panel-bg:     rgba(249, 245, 215, 0.42);
+  --btn-bg:       rgba(249, 245, 215, 0.95);
+  --page-grad:    linear-gradient(0deg, #f9f5d7, #f9f5d7c5);
+}
+html[class~="dark"] {
+  --glass-hi:     rgba(213, 196, 161, 0.16);
+  --glass-edge:   rgba(213, 196, 161, 0.16);
+  --glass-shadow: rgba(0, 0, 0, 0.45);
+  --panel-bg:     rgba(29, 32, 33, 0.42);
+  --btn-bg:       rgba(50, 48, 47, 0.92);
+  --page-grad:    linear-gradient(0deg, #282828, #282828c5);
+}
+
+* { box-sizing: border-box; }
+
+body.portal {
+  margin: 0;
+  min-height: 100vh; min-height: 100dvh;
+  font-family: var(--font-body);
+  color: var(--gfg);
+  background: var(--page-grad), url('/images/bg-texture.jpg');
+  background-size: cover; background-repeat: no-repeat; background-attachment: fixed;
+}
+html.opendyslexic body.portal { font-family: "OpenDyslexic", var(--font-body); letter-spacing: 0.02em; }
+
+/* Fondo: la animación ambiental (Game of Life) detrás de todo. */
+#portal-bg { position: fixed; inset: 0; z-index: 0; }
+#life-canvas { display: block; width: 100%; height: 100%; }
+
+.portal-main {
+  position: relative; z-index: 1;
+  min-height: 100vh; min-height: 100dvh;
+  padding: 10px; padding-bottom: calc(10px + env(safe-area-inset-bottom));
+  display: flex;
+}
+
+/* Panel de vidrio que contiene el grafo. */
+.portal-panel {
+  flex: 1; min-height: 0;
+  background: var(--panel-bg);
+  backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+  border: 1px solid var(--glass-edge);
+  border-radius: 15px;
+  box-shadow: 8px 8px 15px var(--glass-shadow), -8px -8px 15px var(--glass-hi);
+}
+
+.graph { position: relative; width: 100%; height: 100%; }
+.graph-radial { overflow: hidden; }
+.graph-stacked { overflow: auto; padding: 18px; }
+
+/* Conexiones (la red entre capas y de cada servicio a su capa). */
+.edges { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+.edge { stroke: var(--g-peach); stroke-opacity: 0.28; stroke-width: 1.2; }
+
+/* Nodos. */
+.node {
+  z-index: 1;
+  background: var(--btn-bg);
+  border: 1px solid var(--glass-edge);
+  box-shadow: 4px 4px 8px var(--glass-shadow), -4px -4px 8px var(--glass-hi);
+  color: var(--gfg);
+  font-family: var(--font-ui);
+  text-decoration: none;
+  display: inline-flex; align-items: center; justify-content: center; text-align: center;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, color 0.2s ease;
+  user-select: none;
+}
+.graph-radial .node { position: absolute; transform: translate(-50%, -50%); }
+
+.node-category {
+  border-radius: 16px;
+  padding: 10px 16px;
+  font-size: 15px; font-weight: bold;
+  color: var(--g-peach);
+  border-color: color-mix(in srgb, var(--g-peach) 45%, var(--glass-edge));
+  max-width: 180px;
+}
+.node-service {
+  border-radius: 24px;
+  padding: 8px 14px;
+  font-size: 13px;
+  max-width: 170px;
+  cursor: pointer;
+}
+.node-service.node-local {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--g-teal) 55%, var(--glass-edge));
+}
+
+@media (hover: hover) {
+  .node-service:hover { transform: translate(-50%, -50%) scale(1.06); color: var(--g-peach);
+    box-shadow: 6px 6px 10px var(--glass-shadow), -6px -6px 10px var(--glass-hi); }
+  .graph-stacked .node-service:hover { transform: scale(1.06); }
+}
+.node-service:active { color: var(--g-peach);
+  box-shadow: inset 4px 4px 8px var(--glass-shadow), inset -4px -4px 8px var(--glass-hi); }
+
+/* Repliegue en pantallas pequeñas: secciones por capa. */
+.graph-stacked .node { position: static; transform: none; }
+.stack-section { margin-bottom: 22px; }
+.stack-title { font-family: var(--font-h); color: var(--g-peach); font-size: 18px; margin: 0 0 10px; }
+.stack-row { display: flex; flex-wrap: wrap; gap: 12px; }
+.graph-stacked .node-service { max-width: none; }
+
+/* Botón flotante de tema (claro/oscuro), con el lenguaje de los botones del main. */
+.theme-toggle {
+  position: fixed; z-index: 3;
+  right: calc(16px + env(safe-area-inset-right));
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  border-radius: 24px; padding: 10px 16px; font-size: 13px; cursor: pointer;
+}
+@media (hover: hover) { .theme-toggle:hover { transform: scale(1.05); color: var(--g-peach); } }
+.theme-toggle:active { transform: scale(0.95); color: var(--g-peach);
+  box-shadow: inset 4px 4px 8px var(--glass-shadow), inset -4px -4px 8px var(--glass-hi); }
+
+@media (prefers-reduced-motion: reduce) {
+  .node { transition: none; }
+}

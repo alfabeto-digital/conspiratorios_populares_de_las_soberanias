@@ -68,7 +68,7 @@ in {
           self.nixosModules.cockpit
 
           # Portal
-          self.nixosModules.homepage
+          self.nixosModules.inicio
         ];
       };
     });

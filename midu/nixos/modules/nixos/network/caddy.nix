@@ -153,13 +153,7 @@
           '';
         };
 
-        # Homepage: portal de entrada, tras Authelia.
-        "${h "inicio.${cfg.domain}"}" = {
-          extraConfig = ''
-            ${authForward}
-            reverse_proxy localhost:${toString cfg.homepage_port}
-          '';
-        };
+        # El portal inicio.<dominio> lo sirve website/inicio.nix (sitio Hugo propio, no una app).
       };
     };
   };
