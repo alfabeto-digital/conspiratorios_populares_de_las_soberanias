@@ -18,14 +18,15 @@
         headerStyle = "clean";
         cardBlur    = "sm";
         color       = "stone";
+        # Dos columnas en escritorio para todas las capas (en móvil gethomepage colapsa a una).
         layout = {
-          "Comunicaciones"   = { style = "row"; columns = 3; };
+          "Comunicaciones"   = { style = "row"; columns = 2; };
           "Enrutamiento"     = { style = "row"; columns = 2; };
-          "Observabilidad"   = { style = "row"; columns = 4; };
-          "Colaboración"     = { style = "row"; columns = 3; };
+          "Observabilidad"   = { style = "row"; columns = 2; };
+          "Colaboración"     = { style = "row"; columns = 2; };
           "Descubribilidad"  = { style = "row"; columns = 2; };
-          "Reproducibilidad" = { style = "row"; columns = 3; };
-          "Navegación"       = { style = "row"; columns = 3; };
+          "Reproducibilidad" = { style = "row"; columns = 2; };
+          "Navegación"       = { style = "row"; columns = 2; };
         };
       };
 
@@ -78,6 +79,7 @@
       customCSS = ''
         @font-face { font-family:"ShureTechMono Nerd Font"; src:url("/fonts/ShareTechMono/ShureTechMonoNerdFont-Regular.ttf") format("truetype"); font-display:swap; }
         @font-face { font-family:"GohuFont 14 Nerd Font"; src:url("/fonts/Gohu/GohuFont14NerdFont-Regular.ttf") format("truetype"); font-display:swap; }
+        @font-face { font-family:"DepartureMono Nerd Font"; src:url("/fonts/DepartureMono/DepartureMonoNerdFont-Regular.otf") format("opentype"); font-display:swap; }
 
         :root {
           --g-peach:#d65d0e;
@@ -106,8 +108,9 @@
         #life-canvas { display: block; width: 100%; height: 100%; }
         #__next { position: relative; z-index: 1; background: transparent !important; }
 
-        /* Acento peach solo en los títulos de grupo. */
+        /* Títulos de las capas: la fuente de H1 del sitio main (DepartureMono) + acento peach. */
         h1, h2, .service-group-name { color: var(--g-peach) !important; }
+        .service-group-name { font-family:"DepartureMono Nerd Font", ui-monospace, monospace !important; letter-spacing: .02em; }
 
         /* Sin cajón de sección ni cajón de tarjeta: los contenedores quedan transparentes. */
         .services-group, .services-list, .service-card {
@@ -121,7 +124,10 @@
         /* El icono y el texto quedan separados: dos cajas de vidrio con un hueco entre ellas. */
         .service-title { gap: 8px !important; align-items: stretch !important; }
 
-        /* El icono vive en su propia caja de vidrio (como .icon-box del sitio main). */
+        /* El icono vive en su propia caja de vidrio (como .icon-box del sitio main) y es lo único
+           visible en reposo. Su enlace se desactiva (pointer-events:none): el enlace al servicio pasa
+           a la tarjeta de texto. Al tener pointer-events:none, el toque/clic atraviesa el icono hacia
+           la tarjeta y dispara el hover que revela el texto. */
         .service-icon {
           width: 46px !important; min-width: 46px !important; padding: 8px !important;
           border-radius: 12px !important;
@@ -130,33 +136,48 @@
           box-shadow: 4px 4px 8px var(--glass-shadow), -4px -4px 8px var(--glass-hi) !important;
           backdrop-filter: blur(6px) !important;
           transition: transform .18s ease, box-shadow .18s ease !important;
+          pointer-events: none !important;
         }
 
-        /* El bloque de texto, su propia caja de vidrio. */
+        /* La tarjeta de texto se revela con hover (escritorio) o toque (móvil). En reposo está oculta
+           y sin recibir eventos; al revelarse recupera su enlace, así que en móvil el primer toque la
+           muestra y el segundo navega al servicio. */
         .service-title-text {
           border-radius: 12px !important;
           background: var(--btn-bg) !important;
           border: 1px solid var(--glass-edge) !important;
           box-shadow: 4px 4px 8px var(--glass-shadow), -4px -4px 8px var(--glass-hi) !important;
           backdrop-filter: blur(6px) !important;
-          transition: transform .18s ease, box-shadow .18s ease !important;
+          opacity: 0 !important;
+          transform: translateX(-8px) !important;
+          pointer-events: none !important;
+          transition: opacity .2s ease, transform .2s ease, box-shadow .18s ease !important;
+        }
+        .service-card:hover .service-title-text,
+        .service:focus-within .service-title-text {
+          opacity: 1 !important;
+          transform: none !important;
+          pointer-events: auto !important;
         }
         .service-name { color: var(--gfg) !important; }
         .service-description { color: var(--gmuted) !important; }
 
         @media (hover: hover) {
-          .service-card:hover .service-icon,
-          .service-card:hover .service-title-text {
+          .service-card:hover .service-icon {
             transform: translateY(-2px) !important;
             box-shadow: 6px 6px 10px var(--glass-shadow), -6px -6px 10px var(--glass-hi) !important;
           }
           .service-card:hover .service-name { color: var(--g-peach) !important; }
         }
 
-        /* Estado del servicio: el "27 MS" se convierte en un LED (verde arriba, rojo caído). El div
-           interno del badge ya lleva el color segun el estado (text-emerald-500/80 vivo,
-           text-rose-500/80 caído); con currentColor lo usamos de relleno del LED y ocultamos el texto. */
-        .service-tags { top: 6px !important; right: 6px !important; gap: 6px !important; }
+        /* Estado del servicio: el "27 MS" se convierte en un LED SOBRE el icono (verde arriba, rojo
+           caído). El div interno del badge ya lleva el color segun el estado (text-emerald-500/80
+           vivo, text-rose-500/80 caído); con currentColor lo usamos de relleno del LED y ocultamos el
+           texto. El contenedor de tags se ancla a la esquina superior del icono (left:34px). */
+        .service-tags {
+          top: 3px !important; left: 34px !important; right: auto !important;
+          gap: 4px !important; z-index: 20 !important;
+        }
         .site-monitor-status, .ping-status, .docker-status {
           background: transparent !important; padding: 0 !important;
           border-radius: 0 !important; overflow: visible !important;
