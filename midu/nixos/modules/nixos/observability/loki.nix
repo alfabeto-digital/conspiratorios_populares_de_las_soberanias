@@ -4,7 +4,8 @@
   flake.nixosModules.loki = { config, lib, pkgs, cfg, servicesPath, dataPath, ... }: {
 
     systemd.tmpfiles.rules = [
-      "d ${servicesPath}/loki 0750 loki loki - -"
+      "d ${servicesPath}/loki  0750 loki  loki  - -"
+      "d ${servicesPath}/alloy 0750 alloy alloy - -"
     ];
     systemd.services.loki.unitConfig.RequiresMountsFor = [ dataPath ];
 
@@ -95,10 +96,6 @@
     # (no /var/lib/private), y lo bind-montamos a ${servicesPath}/alloy.
     users.users.alloy  = { isSystemUser = true; group = "alloy"; };
     users.groups.alloy = {};
-
-    systemd.tmpfiles.rules = [
-      "d ${servicesPath}/alloy 0750 alloy alloy - -"
-    ];
 
     fileSystems."/var/lib/alloy" = {
       device  = "${servicesPath}/alloy";
