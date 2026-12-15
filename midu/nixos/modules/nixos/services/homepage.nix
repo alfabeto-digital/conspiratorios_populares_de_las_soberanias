@@ -186,12 +186,12 @@
           box-shadow: inset 3px 3px 6px var(--glass-shadow), inset -3px -3px 6px var(--glass-hi) !important;
         }
 
-        /* Estado del servicio: el "27 MS" se convierte en un LED en la esquina superior derecha de la
-           tarjeta (verde arriba, rojo caído). El div interno del badge ya lleva el color segun el
-           estado (text-emerald-500/80 vivo, text-rose-500/80 caído); con currentColor lo usamos de
-           relleno del LED y ocultamos el texto. */
+        /* Estado del servicio: el "27 MS" se convierte en un LED centrado en la curva de la esquina
+           superior derecha de la tarjeta (verde arriba, rojo caído). El div interno del badge ya lleva
+           el color segun el estado (text-emerald-500/80 vivo, text-rose-500/80 caído); con currentColor
+           lo usamos de relleno del LED y ocultamos el texto. margin:0 anula el mr-2 del contenedor. */
         .service-tags {
-          top: 6px !important; right: 6px !important; left: auto !important;
+          top: 0 !important; right: 0 !important; left: auto !important; margin: 0 !important;
           gap: 4px !important; z-index: 20 !important;
         }
         .site-monitor-status, .ping-status, .docker-status {
@@ -216,11 +216,13 @@
         .service-card.expanded > :not(.service-title):not(.service-tags) {
           max-height: 480px !important; opacity: 1 !important;
         }
-        /* Chevron indicador, solo en tarjetas con widget desplegable. */
+        /* Chevron indicador (solo en tarjetas con widget), centrado en la curva de la esquina inferior
+           derecha de la tarjeta de texto. */
         .service-card.has-widget .service-title-text { position: relative; }
         .service-card.has-widget .service-title-text::after {
-          content: "\25BE"; position: absolute; right: 8px; bottom: 6px;
-          color: var(--g-peach); opacity: .55; transition: transform .2s ease;
+          content: "\25BE"; position: absolute; right: 1px; bottom: 0;
+          font-size: 11px; line-height: 1;
+          color: var(--g-peach); opacity: .6; transition: transform .2s ease;
         }
         .service-card.expanded.has-widget .service-title-text::after { transform: rotate(180deg); }
       '';
