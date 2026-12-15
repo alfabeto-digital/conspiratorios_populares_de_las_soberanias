@@ -69,6 +69,12 @@
       ];
 
       # Look del sitio main: paleta gruvbox, vidrio y fuentes. Fuentes y textura, mismo-origen (Caddy).
+      # Clases estables de gethomepage (comprobadas contra el código fuente):
+      #   .services-group / .services-list  -> contenedores del grupo (sin caja propia)
+      #   li.service > div.service-card     -> la tarjeta
+      #   .service-icon / .service-title-text -> icono y bloque de texto
+      #   .service-tags (absolute top/right) -> contenedor de los badges de estado
+      #   .site-monitor-status > div         -> badge del siteMonitor (color text-emerald/rose segun estado)
       customCSS = ''
         @font-face { font-family:"ShureTechMono Nerd Font"; src:url("/fonts/ShareTechMono/ShureTechMonoNerdFont-Regular.ttf") format("truetype"); font-display:swap; }
         @font-face { font-family:"GohuFont 14 Nerd Font"; src:url("/fonts/Gohu/GohuFont14NerdFont-Regular.ttf") format("truetype"); font-display:swap; }
@@ -78,13 +84,13 @@
           --glass-hi:rgba(255,251,224,0.55); --glass-edge:rgba(255,251,224,0.40); --glass-shadow:rgba(0,0,0,0.20);
           --btn-bg:rgba(249,245,215,0.82);
           --page-grad:linear-gradient(0deg,#f9f5d7,#f9f5d7c5);
-          --gfg:#282828;
+          --gfg:#282828; --gmuted:#665c54;
         }
         html.dark {
           --glass-hi:rgba(213,196,161,0.16); --glass-edge:rgba(213,196,161,0.16); --glass-shadow:rgba(0,0,0,0.45);
           --btn-bg:rgba(50,48,47,0.80);
           --page-grad:linear-gradient(0deg,#282828,#282828c5);
-          --gfg:#fbf1c7;
+          --gfg:#fbf1c7; --gmuted:#bdae93;
         }
 
         /* Fondo de la página con textura + degradado; la tipografía del main. */
@@ -100,24 +106,68 @@
         #life-canvas { display: block; width: 100%; height: 100%; }
         #__next { position: relative; z-index: 1; background: transparent !important; }
 
-        /* Acento peach en títulos de grupo y al pasar el ratón sobre los servicios. */
-        h1, h2, .font-medium { color: var(--g-peach) !important; }
+        /* Acento peach solo en los títulos de grupo. */
+        h1, h2, .service-group-name { color: var(--g-peach) !important; }
 
-        /* Tarjetas de servicio como vidrio. OJO: los nombres de clase internos de Homepage no están
-           documentados; estos selectores son de mejor esfuerzo y seguramente hay que afinarlos contra
-           el DOM real (abrir devtools y ver la clase de una tarjeta). */
-        #__next li > div, #__next .service-card, #__next [class*="service"] > div {
+        /* Sin cajón de sección ni cajón de tarjeta: los contenedores quedan transparentes. */
+        .services-group, .services-list, .service-card {
+          background: transparent !important;
+          border: none !important;
+          box-shadow: none !important;
+          backdrop-filter: none !important;
+        }
+        .service-card { padding: 0 !important; overflow: visible !important; }
+
+        /* El icono y el texto quedan separados: dos cajas de vidrio con un hueco entre ellas. */
+        .service-title { gap: 8px !important; align-items: stretch !important; }
+
+        /* El icono vive en su propia caja de vidrio (como .icon-box del sitio main). */
+        .service-icon {
+          width: 46px !important; min-width: 46px !important; padding: 8px !important;
+          border-radius: 12px !important;
           background: var(--btn-bg) !important;
           border: 1px solid var(--glass-edge) !important;
-          border-radius: 12px !important;
           box-shadow: 4px 4px 8px var(--glass-shadow), -4px -4px 8px var(--glass-hi) !important;
-          transition: transform .2s ease, box-shadow .2s ease !important;
+          backdrop-filter: blur(6px) !important;
+          transition: transform .18s ease, box-shadow .18s ease !important;
         }
+
+        /* El bloque de texto, su propia caja de vidrio. */
+        .service-title-text {
+          border-radius: 12px !important;
+          background: var(--btn-bg) !important;
+          border: 1px solid var(--glass-edge) !important;
+          box-shadow: 4px 4px 8px var(--glass-shadow), -4px -4px 8px var(--glass-hi) !important;
+          backdrop-filter: blur(6px) !important;
+          transition: transform .18s ease, box-shadow .18s ease !important;
+        }
+        .service-name { color: var(--gfg) !important; }
+        .service-description { color: var(--gmuted) !important; }
+
         @media (hover: hover) {
-          #__next li > div:hover, #__next .service-card:hover {
-            transform: scale(1.03) !important;
+          .service-card:hover .service-icon,
+          .service-card:hover .service-title-text {
+            transform: translateY(-2px) !important;
             box-shadow: 6px 6px 10px var(--glass-shadow), -6px -6px 10px var(--glass-hi) !important;
           }
+          .service-card:hover .service-name { color: var(--g-peach) !important; }
+        }
+
+        /* Estado del servicio: el "27 MS" se convierte en un LED (verde arriba, rojo caído). El div
+           interno del badge ya lleva el color segun el estado (text-emerald-500/80 vivo,
+           text-rose-500/80 caído); con currentColor lo usamos de relleno del LED y ocultamos el texto. */
+        .service-tags { top: 6px !important; right: 6px !important; gap: 6px !important; }
+        .site-monitor-status, .ping-status, .docker-status {
+          background: transparent !important; padding: 0 !important;
+          border-radius: 0 !important; overflow: visible !important;
+        }
+        .site-monitor-status > div, .ping-status > div, .docker-status > div {
+          width: 9px !important; height: 9px !important; min-width: 9px !important;
+          border-radius: 50% !important;
+          background: currentColor !important;          /* toma el color del texto: emerald=verde, rose=rojo */
+          box-shadow: 0 0 6px currentColor !important;  /* brillo del LED */
+          font-size: 0 !important; line-height: 0 !important;
+          text-indent: -9999px !important; overflow: hidden !important;
         }
       '';
 
