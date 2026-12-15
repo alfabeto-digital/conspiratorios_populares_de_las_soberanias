@@ -22,6 +22,7 @@
           "Enrutamiento"    = { style = "row"; columns = 2; };
           "Observabilidad"  = { style = "row"; columns = 4; };
           "Colaboración"    = { style = "row"; columns = 3; };
+          "Descubribilidad" = { style = "row"; columns = 2; };
           "Reproducibilidad" = { style = "row"; columns = 3; };
           "Navegación"      = { style = "row"; columns = 3; };
         };
@@ -60,6 +61,12 @@
           # Subcapa de Procesamiento.
           "Colaboración" = [
             { "Nextcloud" = { href = "https://cloud.${d}"; icon = "nextcloud"; siteMonitor = "http://localhost:${toString cfg.nextcloud_port}/status.php"; description = "archivos, documentos, calendario"; }; }
+          ];
+        }
+        {
+          "Descubribilidad" = [
+            { "Sitio principal" = { href = "https://${d}";      icon = "mdi-web";               siteMonitor = "https://${d}";      description = "la cara pública de alfabeto.digital"; }; }
+            { "Base de conocimientos" = { href = "https://info.${d}"; icon = "mdi-book-open-variant"; siteMonitor = "https://info.${d}"; description = "la documentación navegable (Hugo)"; }; }
           ];
         }
         {
