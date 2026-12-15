@@ -39,7 +39,8 @@
         }
         {
           "Almacenamiento" = [
-            { "Nextcloud" = { href = "https://cloud.${d}";     icon = "nextcloud"; siteMonitor = mon cfg.nextcloud_port; }; }
+            # Un GET pelado a la raíz de Nextcloud da 500 (dominio no confiable); status.php responde 200.
+            { "Nextcloud" = { href = "https://cloud.${d}";     icon = "nextcloud"; siteMonitor = "http://localhost:${toString cfg.nextcloud_port}/status.php"; }; }
             { "Syncthing" = { href = "https://sync.${d}";      icon = "syncthing"; siteMonitor = mon cfg.syncthing_port; }; }
             { "Vaultwarden" = { href = "https://warden.${d}";  icon = "vaultwarden"; siteMonitor = mon cfg.vaultwarden_port; }; }
           ];
