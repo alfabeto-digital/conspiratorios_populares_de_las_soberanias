@@ -152,6 +152,14 @@
             reverse_proxy localhost:${toString cfg.cockpit_port}
           '';
         };
+
+        # Homepage: portal de entrada, tras Authelia.
+        "${h "inicio.${cfg.domain}"}" = {
+          extraConfig = ''
+            ${authForward}
+            reverse_proxy localhost:${toString cfg.homepage_port}
+          '';
+        };
       };
     };
   };

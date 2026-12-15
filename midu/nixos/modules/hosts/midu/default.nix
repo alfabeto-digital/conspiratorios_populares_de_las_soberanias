@@ -65,6 +65,9 @@ in {
 
           # System management
           self.nixosModules.cockpit
+
+          # Portal
+          self.nixosModules.homepage
         ];
       };
     });
