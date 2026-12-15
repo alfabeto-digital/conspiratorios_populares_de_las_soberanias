@@ -72,6 +72,11 @@
       };
     };
 
+    # /etc/shadow y /etc/passwd los gestiona NixOS de forma autoritativa (todo es declarativo,
+    # contraseñas en sops). Con mutableUsers=true los cambios de hashedPasswordFile NO se re-aplican
+    # a usuarios existentes (solo al crearlos); en false sí se aplican en cada switch.
+    users.mutableUsers = false;
+
     users.groups = {
       storage     = {};
       syncthing   = {};
