@@ -4,8 +4,7 @@
   flake.nixosModules.loki = { config, lib, pkgs, cfg, servicesPath, dataPath, ... }: {
 
     systemd.tmpfiles.rules = [
-      "d ${servicesPath}/loki  0750 loki  loki  - -"
-      "d ${servicesPath}/alloy 0750 alloy alloy - -"
+      "d ${servicesPath}/loki 0750 loki loki - -"
     ];
     systemd.services.loki.unitConfig.RequiresMountsFor = [ dataPath ];
 
@@ -91,27 +90,10 @@
       }
     '';
 
-    # Alloy: usuario estático (en vez de DynamicUser) para poder reubicar su estado al disco `data`
-    # con el mismo patrón que el resto; con usuario estático StateDirectory usa /var/lib/alloy directo
-    # (no /var/lib/private), y lo bind-montamos a ${servicesPath}/alloy.
-    users.users.alloy  = { isSystemUser = true; group = "alloy"; };
-    users.groups.alloy = {};
-
-    fileSystems."/var/lib/alloy" = {
-      device  = "${servicesPath}/alloy";
-      fsType  = "none";
-      options = [ "bind" ];
-      depends = [ dataPath ];
-    };
-
-    systemd.services.alloy = {
-      unitConfig.RequiresMountsFor = [ "/var/lib/alloy" ];
-      serviceConfig = {
-        DynamicUser         = lib.mkForce false;
-        User                = lib.mkForce "alloy";
-        Group               = lib.mkForce "alloy";
-        SupplementaryGroups = [ "systemd-journal" ];   # lectura del journal
-      };
-    };
+    # Alloy corre como DynamicUser; su estado es un buffer de reenvío transitorio que vive en la raíz
+    # cifrada (/var/lib/private/alloy). Reubicarlo al disco `data` resultó frágil (DynamicUser + bind
+    # del dir privado de systemd a través de sus symlinks), así que se queda en la raíz. Solo le damos
+    # lectura del journal.
+    systemd.services.alloy.serviceConfig.SupplementaryGroups = [ "systemd-journal" ];
   };
 }

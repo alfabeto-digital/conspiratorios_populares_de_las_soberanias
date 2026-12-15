@@ -2,33 +2,11 @@
   # Alertmanager: recibe las alertas de Prometheus y las enruta a ntfy por webhook (topic "alerts").
   # De momento el cuerpo de la notificación es el JSON crudo de Alertmanager (funciona; se puede
   # embellecer con un pequeño adaptador más adelante). Todo en loopback; UI expuesta en alerts.<domain>.
-  flake.nixosModules.alertmanager = { config, lib, pkgs, cfg, servicesPath, dataPath, ... }: {
+  flake.nixosModules.alertmanager = { config, lib, pkgs, cfg, ... }: {
 
-    # Usuario estático (en vez de DynamicUser) para reubicar el estado (silencios, nflog) al disco
-    # `data`; con usuario estático StateDirectory usa /var/lib/alertmanager directo (no /var/lib/private),
-    # y lo bind-montamos a ${servicesPath}/alertmanager (mismo patrón que Prometheus).
-    users.users.alertmanager  = { isSystemUser = true; group = "alertmanager"; };
-    users.groups.alertmanager = {};
-
-    systemd.tmpfiles.rules = [
-      "d ${servicesPath}/alertmanager 0700 alertmanager alertmanager - -"
-    ];
-
-    fileSystems."/var/lib/alertmanager" = {
-      device  = "${servicesPath}/alertmanager";
-      fsType  = "none";
-      options = [ "bind" ];
-      depends = [ dataPath ];
-    };
-
-    systemd.services.alertmanager = {
-      unitConfig.RequiresMountsFor = [ "/var/lib/alertmanager" ];
-      serviceConfig = {
-        DynamicUser = lib.mkForce false;
-        User        = lib.mkForce "alertmanager";
-        Group       = lib.mkForce "alertmanager";
-      };
-    };
+    # Alertmanager corre como DynamicUser; su estado (silencios, nflog) es transitorio y vive en la
+    # raíz cifrada (/var/lib/private/alertmanager). Reubicarlo al disco `data` resultó frágil
+    # (DynamicUser + bind del dir privado de systemd), así que se queda en la raíz.
 
     services.prometheus.alertmanager = {
       enable        = true;
