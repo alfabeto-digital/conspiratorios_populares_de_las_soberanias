@@ -19,5 +19,16 @@
       port                = cfg.postgres_exporter_port;
       runAsLocalSuperUser = true;
     };
+
+    # Métricas de WireGuard: handshake y bytes por par. En la midu ve wg0 (el túnel relay hacia el
+    # VPS). latestHandshakeDelay añade wireguard_latest_handshake_delay_seconds (segundos desde el
+    # último saludo). Corre con CAP_NET_ADMIN (lo pone el propio módulo). Las métricas de wg1 (la VPN
+    # de dispositivos) viven en el VPS; se añadirían con un exporter allá y scrape por el túnel.
+    services.prometheus.exporters.wireguard = {
+      enable               = true;
+      listenAddress        = "127.0.0.1";
+      port                 = cfg.wireguard_exporter_port;
+      latestHandshakeDelay = true;
+    };
   };
 }

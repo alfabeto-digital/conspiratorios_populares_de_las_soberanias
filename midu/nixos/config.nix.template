@@ -156,6 +156,7 @@
   grafana_port       = 3001;   # Grafana (dashboards; localhost, expuesto en grafana.<domain>)
   loki_port          = 3100;   # Loki (almacén de logs; localhost, Alloy empuja y Grafana lee)
   postgres_exporter_port = 9187;   # postgres_exporter (métricas de PostgreSQL; localhost)
+  wireguard_exporter_port = 9586;  # prometheus-wireguard-exporter (métricas del túnel wg0; localhost)
   authelia_metrics_port  = 9959;   # Authelia telemetry (métricas; localhost)
   alertmanager_port      = 9093;   # Alertmanager (localhost, expuesto en alerts.<domain>)
   alertmanager_ntfy_port = 9101;   # adaptador Alertmanager->ntfy (localhost)

@@ -18,19 +18,22 @@
         headerStyle = "clean";
         cardBlur    = "sm";
         color       = "stone";
-        # Dos columnas en escritorio para todas las capas (en móvil gethomepage colapsa a una).
+        # Tres columnas en escritorio para todas las capas (en móvil gethomepage colapsa a una).
         layout = {
-          "Comunicaciones"   = { style = "row"; columns = 2; };
-          "Enrutamiento"     = { style = "row"; columns = 2; };
-          "Observabilidad"   = { style = "row"; columns = 2; };
-          "Colaboración"     = { style = "row"; columns = 2; };
-          "Descubribilidad"  = { style = "row"; columns = 2; };
-          "Reproducibilidad" = { style = "row"; columns = 2; };
-          "Navegación"       = { style = "row"; columns = 2; };
+          "Comunicaciones"   = { style = "row"; columns = 3; };
+          "Enrutamiento"     = { style = "row"; columns = 3; };
+          "Observabilidad"   = { style = "row"; columns = 3; };
+          "Colaboración"     = { style = "row"; columns = 3; };
+          "Descubribilidad"  = { style = "row"; columns = 3; };
+          "Reproducibilidad" = { style = "row"; columns = 3; };
+          "Navegación"       = { style = "row"; columns = 3; };
         };
       };
 
+      # Widgets de cabecera. El clima (openmeteo) se añade cuando haya latitud/longitud.
       widgets = [
+        { greeting = { text_size = "xl"; text = "alfabeto.digital"; }; }
+        { datetime = { text_size = "l"; locale = "es"; format = { dateStyle = "long"; timeStyle = "short"; hour12 = false; }; }; }
         { resources = { cpu = true; memory = true; disk = "/"; }; }
         { search = { provider = "duckduckgo"; target = "_blank"; }; }
       ];
@@ -45,10 +48,32 @@
         { "Enrutamiento" = [
             { "Authelia" = { href = "https://auth.${d}";    icon = "authelia";     siteMonitor = mon cfg.authelia_port; description = "inicio de sesión único + 2FA"; }; }
             { "AdGuard"  = { href = "https://adguard.${d}"; icon = "adguard-home"; siteMonitor = mon cfg.adguard_port;  description = "DNS local + bloqueo"; }; }
+            # WireGuard no tiene UI web ni puerto HTTP (es UDP): sin siteMonitor. El icono enlaza a la
+            # doc; el estado se ve en el widget (prometheusmetric sobre el exporter de wg0).
+            { "WireGuard" = {
+                href        = "https://info.${d}";
+                icon        = "wireguard";
+                description = "túnel cifrado (relay + VPN)";
+                widget = {
+                  type    = "prometheusmetric";
+                  url     = "http://localhost:${toString cfg.prometheus_port}";
+                  metrics = [
+                    { label = "Enviado";       query = "sum(wireguard_sent_bytes_total)";             format = { type = "bytes"; }; }
+                    { label = "Recibido";      query = "sum(wireguard_received_bytes_total)";         format = { type = "bytes"; }; }
+                    { label = "Último saludo"; query = "min(wireguard_latest_handshake_delay_seconds)"; format = { type = "number"; suffix = "s"; }; }
+                  ];
+                };
+              }; }
           ]; }
         { "Observabilidad" = [
             { "Grafana"      = { href = "https://grafana.${d}";    icon = "grafana";      siteMonitor = mon cfg.grafana_port;      description = "métricas y logs"; }; }
-            { "Prometheus"   = { href = "https://prometheus.${d}"; icon = "prometheus";   siteMonitor = mon cfg.prometheus_port;   description = "recolección de métricas"; }; }
+            { "Prometheus"   = { href = "https://prometheus.${d}"; icon = "prometheus";   siteMonitor = mon cfg.prometheus_port;   description = "recolección de métricas";
+                widget = {
+                  type   = "prometheus";
+                  url    = "http://localhost:${toString cfg.prometheus_port}";
+                  fields = [ "targets_up" "targets_down" "targets_total" ];
+                };
+              }; }
             { "Alertmanager" = { href = "https://alerts.${d}";     icon = "alertmanager"; siteMonitor = mon cfg.alertmanager_port; description = "alertas a ntfy"; }; }
             { "Cockpit"      = { href = "https://cockpit.${d}";    icon = "cockpit";      siteMonitor = mon cfg.cockpit_port;      description = "gestión del sistema"; }; }
           ]; }
@@ -121,9 +146,9 @@
         }
         .service-card { padding: 0 !important; overflow: visible !important; }
 
-        /* El icono y el texto quedan separados: dos cajas de vidrio con un hueco entre ellas. Ambas
-           SIEMPRE visibles, y ambas enlazan al servicio (el <a> del icono y el <a> del texto apuntan
-           al mismo href; no se desactiva ninguno). */
+        /* El icono y el texto quedan separados: dos cajas de vidrio con un hueco entre ellas. El icono
+           enlaza al servicio; el cuerpo de la tarjeta (el texto) despliega/pliega sus widgets al hacer
+           clic (ver customJS). Las dos cajas siempre visibles. */
         .service-title { gap: 8px !important; align-items: stretch !important; }
 
         /* Vidrio compartido por las dos cajas (como .icon-box del sitio main). */
@@ -161,13 +186,12 @@
           box-shadow: inset 3px 3px 6px var(--glass-shadow), inset -3px -3px 6px var(--glass-hi) !important;
         }
 
-        /* Estado del servicio: el "27 MS" se convierte en un LED SOBRE el icono (verde arriba, rojo
-           caído). El div interno del badge ya lleva el color segun el estado (text-emerald-500/80
-           vivo, text-rose-500/80 caído); con currentColor lo usamos de relleno del LED y ocultamos el
-           texto. El contenedor de tags se ancla a la esquina superior derecha del icono (icono de 64px:
-           left:48px deja un pequeño margen). */
+        /* Estado del servicio: el "27 MS" se convierte en un LED en la esquina superior derecha de la
+           tarjeta (verde arriba, rojo caído). El div interno del badge ya lleva el color segun el
+           estado (text-emerald-500/80 vivo, text-rose-500/80 caído); con currentColor lo usamos de
+           relleno del LED y ocultamos el texto. */
         .service-tags {
-          top: 6px !important; left: 48px !important; right: auto !important;
+          top: 6px !important; right: 6px !important; left: auto !important;
           gap: 4px !important; z-index: 20 !important;
         }
         .site-monitor-status, .ping-status, .docker-status {
@@ -182,6 +206,23 @@
           font-size: 0 !important; line-height: 0 !important;
           text-indent: -9999px !important; overflow: hidden !important;
         }
+
+        /* Desplegar al hacer clic: los widgets (cualquier hijo de la tarjeta que no sea el título ni
+           el LED) arrancan plegados y se despliegan cuando customJS añade .expanded a la tarjeta. */
+        .service-card > :not(.service-title):not(.service-tags) {
+          max-height: 0 !important; overflow: hidden !important; opacity: 0 !important;
+          transition: max-height .25s ease, opacity .2s ease !important;
+        }
+        .service-card.expanded > :not(.service-title):not(.service-tags) {
+          max-height: 480px !important; opacity: 1 !important;
+        }
+        /* Chevron indicador, solo en tarjetas con widget desplegable. */
+        .service-card.has-widget .service-title-text { position: relative; }
+        .service-card.has-widget .service-title-text::after {
+          content: "\25BE"; position: absolute; right: 8px; bottom: 6px;
+          color: var(--g-peach); opacity: .55; transition: transform .2s ease;
+        }
+        .service-card.expanded.has-widget .service-title-text::after { transform: rotate(180deg); }
       '';
 
       # Animación ambiental: Game of Life en células de color, detrás del contenido (variante de life.js).
@@ -223,6 +264,32 @@
           if(!reduce) requestAnimationFrame(frame);
           if(window.ResizeObserver) new ResizeObserver(function(){ resize(); draw(); }).observe(host);
           else window.addEventListener("resize", function(){ resize(); draw(); });
+        })();
+
+        // Click para desplegar los widgets de una tarjeta. El icono conserva su enlace; el cuerpo de
+        // la tarjeta togglea el panel. Delegación en captura para preempt al <a> del texto, y
+        // MutationObserver porque gethomepage refresca los widgets por su cuenta.
+        (function () {
+          function tagWidgets() {
+            document.querySelectorAll(".service-card").forEach(function (c) {
+              var has = Array.prototype.some.call(c.children, function (x) {
+                return !x.classList.contains("service-title") && !x.classList.contains("service-tags");
+              });
+              c.classList.toggle("has-widget", has);
+            });
+          }
+          document.addEventListener("click", function (e) {
+            var card = e.target.closest && e.target.closest(".service-card");
+            if (!card) return;
+            if (e.target.closest(".service-icon")) return;        // icono = enlace al servicio
+            if (!card.classList.contains("has-widget")) return;    // nada que desplegar
+            e.preventDefault();
+            card.classList.toggle("expanded");
+          }, true);
+          tagWidgets();
+          if (window.MutationObserver) {
+            new MutationObserver(tagWidgets).observe(document.body, { childList: true, subtree: true });
+          }
         })();
       '';
     };

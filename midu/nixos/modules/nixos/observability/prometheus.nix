@@ -38,6 +38,10 @@
           static_configs = [{ targets = [ "127.0.0.1:${toString cfg.postgres_exporter_port}" ]; }];
         }
         {
+          job_name       = "wireguard";
+          static_configs = [{ targets = [ "127.0.0.1:${toString cfg.wireguard_exporter_port}" ]; }];
+        }
+        {
           # Caddy expone /metrics en su admin API (puerto 2019).
           job_name       = "caddy";
           static_configs = [{ targets = [ "127.0.0.1:2019" ]; }];
