@@ -7,7 +7,7 @@
 
 ## Comunicaciones
 
-- [x] Servidor principal + VPS con túnel WireGuard (Pangolin/Gerbil/Newt)
+- [x] Túnel cifrado entre el `computador` local y el `computador` desechable: relay WireGuard + HAProxy (passthrough TLS con PROXY protocol, sin ver texto claro)
 - [ ] Investigación: WireGuard dentro del túnel ZeroTrust — cloudflared opera sobre TCP/HTTP; WireGuard necesita UDP. Requiere envolver UDP en TCP (udp2raw, wstunnel u otro adaptador) o usar Cloudflare WARP Gateway (capa de pago) que soporta UDP nativamente
 - [x] Cifrado en reposo (LUKS) + gestión de secretos (sops-nix/age)
 - [x] Stalwart — email (SMTP/IMAP)
@@ -23,13 +23,13 @@
 
 ## Observabilidad
 
-- [ ] Prometheus — métricas (node, systemd, postgres, podman, caddy, authelia)
-- [ ] Loki + Promtail — agregación de logs desde journald
-- [ ] Grafana — dashboards de métricas y logs
-- [ ] Alertmanager — alertas → ntfy
-- [ ] Homepage — portal de servicios (punto de entrada unificado)
-- [ ] Cockpit — gestión web del servidor (terminal SSH + Podman)
-- [ ] Forgejo — repositorio git auto-hospedado
+- [x] Prometheus — métricas (node, systemd, postgres, caddy, authelia)
+- [x] Loki + Alloy — agregación de logs desde journald (Alloy sustituye a Promtail, retirado en 26.05)
+- [x] Grafana — dashboards de métricas y logs (auto-login vía Authelia)
+- [x] Alertmanager — alertas → ntfy (con adaptador para notificaciones legibles)
+- [x] Homepage — portal de servicios agrupado por las capas de la memoria
+- [x] Cockpit — gestión web del `computador` local (tras Authelia)
+- [x] Forgejo — repositorio git auto-hospedado
 
 ## Operaciones
 

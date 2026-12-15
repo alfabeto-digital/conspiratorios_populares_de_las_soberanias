@@ -158,6 +158,7 @@
   postgres_exporter_port = 9187;   # postgres_exporter (métricas de PostgreSQL; localhost)
   authelia_metrics_port  = 9959;   # Authelia telemetry (métricas; localhost)
   alertmanager_port      = 9093;   # Alertmanager (localhost, expuesto en alerts.<domain>)
+  alertmanager_ntfy_port = 9101;   # adaptador Alertmanager->ntfy (localhost)
 
   # Forgejo (git.<domain>)
   forgejo_http_port = 3002;   # HTTP de Forgejo (localhost; Caddy hace reverse_proxy)

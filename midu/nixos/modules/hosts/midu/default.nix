@@ -59,6 +59,7 @@ in {
           self.nixosModules.grafana
           self.nixosModules.loki
           self.nixosModules.alertmanager
+          self.nixosModules.alertmanager-ntfy
 
           # Git
           self.nixosModules.forgejo

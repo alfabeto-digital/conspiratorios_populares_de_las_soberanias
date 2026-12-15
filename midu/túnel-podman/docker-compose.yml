@@ -1,0 +1,47 @@
+# Ruta B: el `computador` desechable como relay del túnel cifrado, en contenedores.
+# Replica el módulo NixOS wireguard-relay.nix (Ruta A) para correr en cualquier SO con Podman o Docker.
+#
+# Dos contenedores que COMPARTEN red:
+#   - wireguard: extremo público del túnel (WireGuard server). Publica UDP 51820 y, por compartir su
+#     namespace de red, también :80/:443 de HAProxy.
+#   - haproxy: mode tcp + send-proxy-v2; reenvía :80/:443 al `computador` local (10.89.0.2) POR DENTRO
+#     del túnel, sin descifrar TLS, conservando la IP real del cliente vía PROXY protocol v2.
+#
+# El relay no ve texto claro: Caddy en el `computador` local termina el TLS.
+#
+# Uso:
+#   1. Rellena ./wireguard/wg_confs/wg0.conf (copia de wg0.conf.template) con las claves reales.
+#   2. podman compose up -d        (o: docker compose up -d)
+
+services:
+  wireguard:
+    image: docker.io/linuxserver/wireguard:latest
+    container_name: tunel-wireguard
+    cap_add:
+      - NET_ADMIN
+      - SYS_MODULE
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=UTC
+    volumes:
+      - ./wireguard:/config
+      - /lib/modules:/lib/modules:ro
+    sysctls:
+      - net.ipv4.conf.all.src_valid_mark=1
+    ports:
+      - "51820:51820/udp"   # WireGuard (extremo público del túnel)
+      - "80:80"             # HAProxy (comparte este namespace de red)
+      - "443:443"           # HAProxy
+    restart: unless-stopped
+
+  haproxy:
+    image: docker.io/library/haproxy:lts-alpine
+    container_name: tunel-haproxy
+    # Comparte el namespace de red de wireguard para alcanzar 10.89.0.2 por el túnel (wg0).
+    network_mode: "service:wireguard"
+    volumes:
+      - ./haproxy.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro
+    depends_on:
+      - wireguard
+    restart: unless-stopped

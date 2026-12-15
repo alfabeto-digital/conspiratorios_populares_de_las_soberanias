@@ -1,0 +1,16 @@
+# PLANTILLA. Copia a wg0.conf (en esta misma carpeta) y rellena las claves. NUNCA commitear wg0.conf.
+#
+# Extremo público del túnel (WireGuard server) en el `computador` desechable. Equivale a la interfaz
+# wg0 de wireguard-relay.nix: el `computador` local (la midu) marca HACIA aquí (NAT traversal), por eso
+# este lado no lleva Endpoint.
+
+[Interface]
+Address = 10.89.0.1/24
+ListenPort = 51820
+# Clave PRIVADA de este `computador` desechable. Generar con: wg genkey
+PrivateKey = RELLENAR_CLAVE_PRIVADA_DEL_VPS
+
+[Peer]
+# `computador` local (la midu). Su clave PÚBLICA (no secreta).
+PublicKey = RELLENAR_CLAVE_PUBLICA_DE_LA_MIDU
+AllowedIPs = 10.89.0.2/32

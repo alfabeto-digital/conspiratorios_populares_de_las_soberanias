@@ -1,0 +1,2 @@
+# La config real del túnel lleva claves; solo se commitea la plantilla.
+wireguard/wg_confs/wg0.conf

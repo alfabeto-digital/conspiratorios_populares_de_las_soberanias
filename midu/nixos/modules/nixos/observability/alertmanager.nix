@@ -2,7 +2,33 @@
   # Alertmanager: recibe las alertas de Prometheus y las enruta a ntfy por webhook (topic "alerts").
   # De momento el cuerpo de la notificación es el JSON crudo de Alertmanager (funciona; se puede
   # embellecer con un pequeño adaptador más adelante). Todo en loopback; UI expuesta en alerts.<domain>.
-  flake.nixosModules.alertmanager = { config, lib, pkgs, cfg, ... }: {
+  flake.nixosModules.alertmanager = { config, lib, pkgs, cfg, servicesPath, dataPath, ... }: {
+
+    # Usuario estático (en vez de DynamicUser) para reubicar el estado (silencios, nflog) al disco
+    # `data`; con usuario estático StateDirectory usa /var/lib/alertmanager directo (no /var/lib/private),
+    # y lo bind-montamos a ${servicesPath}/alertmanager (mismo patrón que Prometheus).
+    users.users.alertmanager  = { isSystemUser = true; group = "alertmanager"; };
+    users.groups.alertmanager = {};
+
+    systemd.tmpfiles.rules = [
+      "d ${servicesPath}/alertmanager 0700 alertmanager alertmanager - -"
+    ];
+
+    fileSystems."/var/lib/alertmanager" = {
+      device  = "${servicesPath}/alertmanager";
+      fsType  = "none";
+      options = [ "bind" ];
+      depends = [ dataPath ];
+    };
+
+    systemd.services.alertmanager = {
+      unitConfig.RequiresMountsFor = [ "/var/lib/alertmanager" ];
+      serviceConfig = {
+        DynamicUser = lib.mkForce false;
+        User        = lib.mkForce "alertmanager";
+        Group       = lib.mkForce "alertmanager";
+      };
+    };
 
     services.prometheus.alertmanager = {
       enable        = true;
@@ -18,8 +44,10 @@
         };
         receivers = [{
           name = "ntfy";
+          # Pasa por el adaptador (alertmanager-ntfy.nix), que traduce el JSON a una notificación
+          # legible antes de publicarla en ntfy.
           webhook_configs = [{
-            url           = "http://127.0.0.1:${toString cfg.ntfy_port}/alerts";
+            url           = "http://127.0.0.1:${toString cfg.alertmanager_ntfy_port}/";
             send_resolved = true;
           }];
         }];
