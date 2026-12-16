@@ -7,6 +7,90 @@
   let
     d = cfg.domain;
     mon = port: "http://localhost:${toString port}";
+    # Descarga TODOS los calendarios del usuario de Nextcloud (los enumera por PROPFIND) y los combina
+    # en un único .ics. Usa el Basic auth incrustado en la URL del secreto (urllib no lo manda solo, así
+    # que construimos la cabecera). Al enumerar, cualquier calendario nuevo (cumpleaños, holidays, etc.)
+    # se incluye automáticamente. Recibe: <ruta_del_secreto> <archivo_de_salida>.
+    mergeIcal = pkgs.writers.writePython3Bin "homepage-ical-merge"
+      { libraries = [ pkgs.python3Packages.icalendar ]; flakeIgnore = [ "E501" ]; } ''
+      import base64
+      import os
+      import sys
+      import urllib.parse
+      import urllib.request
+      import xml.etree.ElementTree as ET
+      from icalendar import Calendar
+
+      secret_file = sys.argv[1]
+      out_file = sys.argv[2]
+
+      raw = open(secret_file, encoding="utf-8").read().strip()
+      parts = urllib.parse.urlsplit(raw)
+      user = urllib.parse.unquote(parts.username or "")
+      password = urllib.parse.unquote(parts.password or "")
+      auth = base64.b64encode(f"{user}:{password}".encode()).decode()
+      netloc = parts.hostname + (f":{parts.port}" if parts.port else "")
+
+      # Raíz de calendarios: .../calendars/<user>/ (a partir de la URL dada, sea de un calendario o ya la raíz).
+      path = parts.path
+      idx = path.find("/calendars/")
+      if idx != -1:
+          user_seg = path[idx + len("/calendars/"):].split("/", 1)[0]
+          home_path = path[:idx] + "/calendars/" + user_seg + "/"
+      else:
+          home_path = path
+      home = urllib.parse.urlunsplit((parts.scheme, netloc, home_path, "", ""))
+
+      def dav(url, method="GET", body=None, extra=None):
+          headers = {"Authorization": "Basic " + auth}
+          if extra:
+              headers.update(extra)
+          req = urllib.request.Request(url, data=body, method=method, headers=headers)
+          return urllib.request.urlopen(req, timeout=30).read()
+
+      PROPFIND = (b'<?xml version="1.0" encoding="utf-8"?>'
+                  b'<d:propfind xmlns:d="DAV:"><d:prop><d:resourcetype/></d:prop></d:propfind>')
+      listing = dav(home, "PROPFIND", PROPFIND, {"Depth": "1", "Content-Type": "application/xml"})
+      tree = ET.fromstring(listing)
+
+      CAL = "{urn:ietf:params:xml:ns:caldav}calendar"
+      SUB = "{http://calendarserver.org/ns/}subscribed"
+      hrefs = []
+      for resp in tree.iter("{DAV:}response"):
+          rtype = resp.find(".//{DAV:}resourcetype")
+          if rtype is None:
+              continue
+          kinds = [c.tag for c in rtype]
+          if CAL in kinds or SUB in kinds:
+              href_el = resp.find("{DAV:}href")
+              if href_el is not None and href_el.text:
+                  hrefs.append(href_el.text)
+
+      merged = Calendar()
+      merged.add("prodid", "-//alfabeto.digital//homepage-ical//ES")
+      merged.add("version", "2.0")
+      seen_tz = set()
+      for href in hrefs:
+          url = urllib.parse.urljoin(home, href).rstrip("/") + "/?export"
+          try:
+              cal = Calendar.from_ical(dav(url))
+          except Exception as exc:
+              sys.stderr.write(f"omitido {href}: {exc}\n")
+              continue
+          for comp in cal.subcomponents:
+              if comp.name == "VTIMEZONE":
+                  tzid = str(comp.get("TZID"))
+                  if tzid in seen_tz:
+                      continue
+                  seen_tz.add(tzid)
+              merged.add_component(comp)
+
+      tmp = out_file + ".tmp"
+      with open(tmp, "wb") as fh:
+          fh.write(merged.to_ical())
+      os.replace(tmp, out_file)
+      os.chmod(out_file, 0o644)
+    '';
   in {
     # Secretos de los widgets. Se declaran aquí los nuevos; grafana_admin_password y
     # nextcloud_admin_password ya los declaran sus módulos. sops.templates arma un archivo .env
@@ -31,21 +115,14 @@
     systemd.tmpfiles.rules = [ "d /var/lib/homepage-ical 0755 root root - -" ];
 
     systemd.services.homepage-ical-fetch = {
-      description = "Descargar el calendario iCal de Nextcloud para Homepage";
+      description = "Descargar y combinar los calendarios de Nextcloud para Homepage";
       wantedBy = [ "multi-user.target" ];
       after    = [ "network-online.target" ];
       wants    = [ "network-online.target" ];
       serviceConfig.Type = "oneshot";
-      script = ''
-        url="$(cat ${config.sops.secrets.nextcloud_ical_url.path})"
-        if ${pkgs.curl}/bin/curl -fsS --max-time 30 -o /var/lib/homepage-ical/calendar.ics.tmp "$url"; then
-          mv /var/lib/homepage-ical/calendar.ics.tmp /var/lib/homepage-ical/calendar.ics
-          chmod 0644 /var/lib/homepage-ical/calendar.ics
-        else
-          echo "fetch del calendario falló; se conserva la copia anterior" >&2
-          rm -f /var/lib/homepage-ical/calendar.ics.tmp
-        fi
-      '';
+      # Combina todos los calendarios del usuario en /var/lib/homepage-ical/calendar.ics. Si falla
+      # (p.ej. sin red), conserva la copia anterior (el script escribe de forma atómica).
+      script = "${mergeIcal}/bin/homepage-ical-merge ${config.sops.secrets.nextcloud_ical_url.path} /var/lib/homepage-ical/calendar.ics";
     };
     systemd.timers.homepage-ical-fetch = {
       wantedBy = [ "timers.target" ];
@@ -408,6 +485,11 @@
         }
         #cal-mes .service-title-text::after,
         #cal-agenda .service-title-text::after { content: none !important; }
+
+        /* La fecha de la agenda (span.w-12, primer hijo de cada fila) nunca se parte en dos líneas. */
+        #cal-mes span.w-12, #cal-agenda span.w-12 {
+          white-space: nowrap !important; width: auto !important; min-width: 2.8rem !important;
+        }
       '';
 
       # Animación ambiental: Game of Life en células de color, detrás del contenido (variante de life.js).
