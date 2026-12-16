@@ -18,7 +18,7 @@
     sops.templates."homepage.env".content = ''
       HOMEPAGE_VAR_GRAFANA_PASSWORD=${config.sops.placeholder.grafana_admin_password}
       HOMEPAGE_VAR_FORGEJO_TOKEN=${config.sops.placeholder.forgejo_homepage_token}
-      HOMEPAGE_VAR_NEXTCLOUD_PASSWORD=${config.sops.placeholder.nextcloud_admin_password}
+      HOMEPAGE_VAR_NEXTCLOUD_TOKEN=${config.sops.placeholder.nextcloud_serverinfo_token}
     '';
 
     services.homepage-dashboard = {
@@ -108,14 +108,14 @@
         { "Colaboración" = [
             { "Nextcloud" = { href = "https://cloud.${d}"; icon = "nextcloud"; siteMonitor = "http://localhost:${toString cfg.nextcloud_port}/status.php"; description = "archivos, documentos, calendario";
                 # URL pública (no localhost) para no chocar con trusted_domains; la resuelve AdGuard a
-                # la IP LAN de la midu (split-horizon). Si fallara, usar un NC-Token o añadir localhost
-                # a trusted_domains en nextcloud.nix.
+                # la IP LAN de la midu (split-horizon). Usamos el NC-Token de la app serverinfo (lo
+                # fija nextcloud.nix): acceso de monitoreo sin auth de usuario, que sí devuelve el
+                # bloque `system` (el basic-auth admin no lo devolvía).
                 widget = {
-                  type     = "nextcloud";
-                  url      = "https://cloud.${d}";
-                  username = cfg.nextcloud_admin_username;
-                  password = "{{HOMEPAGE_VAR_NEXTCLOUD_PASSWORD}}";
-                  fields   = [ "freespace" "activeusers" "numfiles" ];
+                  type   = "nextcloud";
+                  url    = "https://cloud.${d}";
+                  key    = "{{HOMEPAGE_VAR_NEXTCLOUD_TOKEN}}";
+                  fields = [ "freespace" "activeusers" "numfiles" ];
                 };
               }; }
           ]; }
@@ -219,10 +219,13 @@
         }
 
         /* Icono en caja cuadrada 1:1, más grande. align-self:center lo mantiene cuadrado aunque la
-           tarjeta de texto sea más alta. */
+           tarjeta de texto sea más alta. margin-left extra (> el desenfoque de 12px de la sombra) mete
+           la caja hacia dentro para que su sombra izquierda no la corte el borde lateral fijo (el de
+           los títulos); aplica solo a los iconos, como se pidió. */
         .service-icon {
           width: 64px !important; min-width: 64px !important; height: 64px !important;
           aspect-ratio: 1 / 1 !important; align-self: center !important; padding: 10px !important;
+          margin-left: 14px !important;
         }
 
         .service-name { color: var(--gfg) !important; }
