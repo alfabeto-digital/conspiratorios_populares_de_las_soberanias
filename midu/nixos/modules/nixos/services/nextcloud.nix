@@ -194,7 +194,12 @@
     # (NC-Token): con ese token el endpoint devuelve `nextcloud.system` sin auth de usuario (el
     # basic-auth admin da 401 por la política de contraseñas de la API). El mismo valor lo manda
     # Homepage por cabecera con el widget customapi. Idempotente.
-    sops.secrets.nextcloud_serverinfo_token = { owner = "nextcloud"; mode = "0400"; };
+    # restartUnits: si el token cambia, re-correr el setup para que Nextcloud quede sincronizado
+    # (el oneshot con RemainAfterExit no se re-ejecutaría solo en un switch).
+    sops.secrets.nextcloud_serverinfo_token = {
+      owner = "nextcloud"; mode = "0400";
+      restartUnits = [ "nextcloud-serverinfo-setup.service" ];
+    };
 
     systemd.services.nextcloud-serverinfo-setup = {
       description = "Enable the Nextcloud serverinfo app and set its monitoring token (Homepage widget)";

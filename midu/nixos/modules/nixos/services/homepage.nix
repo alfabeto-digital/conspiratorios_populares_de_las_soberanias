@@ -20,6 +20,9 @@
       HOMEPAGE_VAR_FORGEJO_TOKEN=${config.sops.placeholder.forgejo_homepage_token}
       HOMEPAGE_VAR_NEXTCLOUD_TOKEN=${config.sops.placeholder.nextcloud_serverinfo_token}
     '';
+    # Homepage cachea las variables de entorno al arrancar: si el env/secreto cambia hay que
+    # reiniciar el proceso para que las relea. sops-nix lo reinicia cuando la plantilla cambia.
+    sops.templates."homepage.env".restartUnits = [ "homepage-dashboard.service" ];
 
     services.homepage-dashboard = {
       enable          = true;
@@ -92,7 +95,8 @@
                   url      = "http://localhost:${toString cfg.grafana_port}";
                   username = "admin";
                   password = "{{HOMEPAGE_VAR_GRAFANA_PASSWORD}}";
-                  fields   = [ "dashboards" "datasources" "totalalerts" ];
+                  # `totalalerts` pega a la API de alertas vieja (404 en Grafana reciente); lo omitimos.
+                  fields   = [ "dashboards" "datasources" ];
                 };
               }; }
             { "Prometheus"   = { href = "https://prometheus.${d}"; icon = "prometheus";   siteMonitor = mon cfg.prometheus_port;   description = "recolección de métricas";
