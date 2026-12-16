@@ -781,8 +781,24 @@
           }
           function hex(s) { return /^#[0-9a-fA-F]{3,8}$/.test(s || "") ? s : "#d65d0e"; }
           // innerHTML solo si cambió (evita que el propio MutationObserver entre en bucle con nuestras
-          // mutaciones); guardamos la firma en una propiedad JS, no en un atributo del DOM.
-          function setHTML(el, html) { if (el.__html !== html) { el.__html = html; el.innerHTML = html; } }
+          // mutaciones); guardamos la firma en una propiedad JS, no en un atributo del DOM. Tras pintar,
+          // forzamos display en línea en CADA elemento: gethomepage oculta todos los descendientes de
+          // .service-card con display:none !important desde una capa de CSS, y solo el estilo en línea
+          // (que gana a cualquier hoja, con o sin capas) lo revierte.
+          var DISP = {
+            "ad-row": "grid", "ad-cal": "flex", "ad-temp": "flex", "ad-led": "inline-block",
+            "ad-fecha": "block", "ad-evento": "block", "ad-desc": "block", "ad-emoji": "block", "ad-empty": "block"
+          };
+          function setHTML(el, html) {
+            if (el.__html === html) return;
+            el.__html = html; el.innerHTML = html;
+            el.querySelectorAll("*").forEach(function (n) {
+              var d = null, cl = n.classList;
+              for (var i = 0; i < cl.length; i++) { if (DISP[cl[i]] != null) { d = DISP[cl[i]]; break; } }
+              if (d == null) d = (n.tagName === "B" || n.tagName === "I") ? "inline" : "block";
+              n.style.setProperty("display", d, "important");
+            });
+          }
 
           function tagWidgets() {
             document.querySelectorAll(".service-card").forEach(function (c) {
