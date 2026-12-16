@@ -324,7 +324,9 @@
                 # cabecera (confirmado 200) y mapeamos los campos del JSON.
                 widget = {
                   type    = "customapi";
-                  url     = "https://cloud.${d}/ocs/v2.php/apps/serverinfo/api/v1/info?format=json";
+                  # skipUpdate/skipApps evitan los chequeos lentos de serverinfo (la respuesta tardaba
+                  # ~2s y mientras tanto el widget mostraba el error que luego desaparecía).
+                  url     = "https://cloud.${d}/ocs/v2.php/apps/serverinfo/api/v1/info?format=json&skipUpdate=true&skipApps=true";
                   headers = { "NC-Token" = "{{HOMEPAGE_VAR_NEXTCLOUD_TOKEN}}"; };
                   mappings = [
                     { label = "Espacio libre"; format = "bytes";  field = { ocs = { data = { nextcloud = { system  = "freespace"; }; }; }; }; }
@@ -354,7 +356,7 @@
               }; }
             { "Próximos eventos" = {
                 id          = "cal-agenda";
-                href        = "https://cloud.${d}/apps/calendar";
+                href        = "https://cloud.${d}/apps/calendar/listMonth/now";
                 icon        = "mdi-calendar-clock";
                 description = "agenda";
                 widget = {
