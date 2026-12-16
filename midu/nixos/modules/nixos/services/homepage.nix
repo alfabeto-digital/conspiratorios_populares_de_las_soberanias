@@ -701,7 +701,7 @@
         /* Widgets propios (agenda y pronóstico) que dibuja nuestro customJS a partir de /datos/*.json.
            Heredan de la regla de plegado la caja, la fuente de código y la animación de abrir/cerrar.
            Cada fila es una grilla que ocupa TODO el ancho disponible (la última columna es 1fr). */
-        .ad-widget { display: flex !important; flex-direction: column; gap: 4px; width: 100%; }
+        .ad-widget { display: flex !important; flex-direction: column !important; gap: 4px; width: 100%; }
         .ad-row { display: grid; align-items: center; gap: 8px; padding: 3px 2px; }
         .ad-row + .ad-row { border-top: 1px solid var(--glass-edge); }
         .ad-widget .ad-fecha { color: var(--gmuted); white-space: nowrap; }
@@ -816,15 +816,15 @@
             });
           }
           // Inyecta (una vez) nuestro contenedor en una tarjeta y lo devuelve, o null si aún no existe.
-          // gethomepage fuerza display:none sobre los hijos no reconocidos de .service-card desde una capa
-          // (@layer) de CSS, y un !important en capa le gana a un !important sin capa: por eso no basta la
-          // regla de la hoja de estilos. Lo imponemos con estilo en línea, que gana a cualquier hoja. No
-          // dispara el MutationObserver porque solo observamos childList, no attributes.
+          // gethomepage OCULTA cualquier hijo directo de .service-card que no sea un `.service-container`
+          // (así envuelve sus widgets). Por eso un <div> propio salía con display:none. Le ponemos la clase
+          // `service-container` para que lo trate como widget y lo muestre. El estilo en línea es cinturón
+          // de seguridad extra (no dispara el MutationObserver: solo observamos childList, no attributes).
           function box(sel, cls) {
             var card = document.querySelector(sel + " .service-card");
             if (!card) return null;
             var el = card.querySelector("." + cls);
-            if (!el) { el = document.createElement("div"); el.className = "ad-widget " + cls; card.appendChild(el); }
+            if (!el) { el = document.createElement("div"); el.className = "service-container ad-widget " + cls; card.appendChild(el); }
             el.style.setProperty("display", "flex", "important");
             return el;
           }
