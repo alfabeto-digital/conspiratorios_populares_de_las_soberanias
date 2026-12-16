@@ -14,11 +14,15 @@
     # {{HOMEPAGE_VAR_X}} en el config de cada widget. AdGuard no lleva credencial (corre sin login
     # en loopback, protegido por Authelia en su vhost).
     sops.secrets.forgejo_homepage_token = { };
+    # URL iCal secreta del calendario de Nextcloud (el widget calendar no sabe autenticarse; usa un
+    # enlace secreto, como la "dirección secreta" de Google Calendar). Va en sops por el token.
+    sops.secrets.nextcloud_ical_url = { };
 
     sops.templates."homepage.env".content = ''
       HOMEPAGE_VAR_GRAFANA_PASSWORD=${config.sops.placeholder.grafana_admin_password}
       HOMEPAGE_VAR_FORGEJO_TOKEN=${config.sops.placeholder.forgejo_homepage_token}
       HOMEPAGE_VAR_NEXTCLOUD_TOKEN=${config.sops.placeholder.nextcloud_serverinfo_token}
+      HOMEPAGE_VAR_NEXTCLOUD_ICAL=${config.sops.placeholder.nextcloud_ical_url}
     '';
     # Homepage cachea las variables de entorno al arrancar: si el env/secreto cambia hay que
     # reiniciar el proceso para que las relea. sops-nix lo reinicia cuando la plantilla cambia.
@@ -40,6 +44,7 @@
           "Comunicaciones"   = { style = "row"; columns = 3; };
           "Enrutamiento"     = { style = "row"; columns = 3; };
           "Observabilidad"   = { style = "row"; columns = 3; };
+          "Agenda"           = { style = "row"; columns = 2; };   # calendario (ancho) + próximos eventos
           "Colaboración"     = { style = "row"; columns = 3; };
           "Descubribilidad"  = { style = "row"; columns = 3; };
           "Reproducibilidad" = { style = "row"; columns = 3; };
@@ -47,10 +52,12 @@
         };
       };
 
-      # Widgets de cabecera. El clima (openmeteo) se añade cuando haya latitud/longitud.
+      # Widgets de cabecera: saludo, reloj (datetime), clima (openmeteo = Open-Meteo, datos abiertos,
+      # sin API key), recursos y búsqueda. Las coordenadas del clima vienen de config.nix.
       widgets = [
         { greeting = { text_size = "xl"; text = "alfabeto.digital"; }; }
-        { datetime = { text_size = "l"; locale = "es"; format = { dateStyle = "long"; timeStyle = "short"; hour12 = false; }; }; }
+        { datetime = { text_size = "xl"; locale = "es"; format = { dateStyle = "long"; timeStyle = "short"; hour12 = false; }; }; }
+        { openmeteo = { label = "Clima"; latitude = cfg.latitude; longitude = cfg.longitude; timezone = cfg.timezone; units = "metric"; cache = 15; }; }
         { resources = { cpu = true; memory = true; disk = "/"; }; }
         { search = { provider = "duckduckgo"; target = "_blank"; }; }
       ];
@@ -122,6 +129,43 @@
                     { label = "Espacio libre"; format = "bytes";  field = { ocs = { data = { nextcloud = { system  = "freespace"; }; }; }; }; }
                     { label = "Archivos";      format = "number"; field = { ocs = { data = { nextcloud = { storage = "num_files"; }; }; }; }; }
                     { label = "Usuarios";      format = "number"; field = { ocs = { data = { nextcloud = { storage = "num_users"; }; }; }; }; }
+                  ];
+                };
+              }; }
+          ]; }
+        { "Agenda" = [
+            # Calendario y próximos eventos desde Nextcloud (feed iCal secreto, en sops). El widget
+            # calendar no autentica: usa la URL iCal secreta. `id` deja estas tarjetas siempre visibles
+            # (ver customCSS). El icono enlaza a la app Calendario de Nextcloud.
+            { "Calendario" = {
+                id          = "cal-mes";
+                href        = "https://cloud.${d}/apps/calendar";
+                icon        = "mdi-calendar-month";
+                description = "este mes";
+                widget = {
+                  type           = "calendar";
+                  view           = "monthly";
+                  maxEvents      = 10;
+                  firstDayInWeek = "monday";
+                  timezone       = cfg.timezone;
+                  integrations   = [
+                    { type = "ical"; name = "Nextcloud"; url = "{{HOMEPAGE_VAR_NEXTCLOUD_ICAL}}"; color = "orange"; }
+                  ];
+                };
+              }; }
+            { "Próximos eventos" = {
+                id          = "cal-agenda";
+                href        = "https://cloud.${d}/apps/calendar";
+                icon        = "mdi-calendar-clock";
+                description = "agenda";
+                widget = {
+                  type         = "calendar";
+                  view         = "agenda";
+                  maxEvents    = 8;
+                  previousDays = 0;
+                  timezone     = cfg.timezone;
+                  integrations = [
+                    { type = "ical"; name = "Nextcloud"; url = "{{HOMEPAGE_VAR_NEXTCLOUD_ICAL}}"; color = "orange"; params = { showName = true; }; }
                   ];
                 };
               }; }
@@ -318,6 +362,15 @@
           color: var(--g-peach); opacity: .6; transition: transform .2s ease;
         }
         .service-card.expanded.has-widget .service-title-text::after { transform: rotate(180deg); }
+
+        /* El calendario y los próximos eventos van SIEMPRE visibles (no plegados) y sin chevron. El id
+           aterriza en el <li>, así que gana especificidad sobre la regla de plegado. */
+        #cal-mes .service-card > :not(.service-title):not(.service-tags),
+        #cal-agenda .service-card > :not(.service-title):not(.service-tags) {
+          max-height: none !important; opacity: 1 !important; margin-top: 12px !important;
+        }
+        #cal-mes .service-title-text::after,
+        #cal-agenda .service-title-text::after { content: none !important; }
       '';
 
       # Animación ambiental: Game of Life en células de color, detrás del contenido (variante de life.js).

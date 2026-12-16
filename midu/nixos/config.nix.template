@@ -108,6 +108,14 @@
   email_acme = "";   # contact email for Let's Encrypt notifications
 
   ###############################################################
+  # Clima (portal) — widget openmeteo (Open-Meteo: datos abiertos, sin API key)
+  ###############################################################
+
+  # Coordenadas del lugar a mostrar (NÚMEROS, no texto). La zona horaria usa `timezone` de arriba.
+  latitude  = 0.0;   # p.ej. 4.6097   (Bogotá)
+  longitude = 0.0;   # p.ej. -74.0817
+
+  ###############################################################
   # Service ports
   ###############################################################
 
