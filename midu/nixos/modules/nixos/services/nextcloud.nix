@@ -188,5 +188,18 @@
         fi
       '';
     };
+
+    # La app serverinfo (incluida con Nextcloud) alimenta el widget de Homepage por la OCS API
+    # (ocs/v2.php/apps/serverinfo/api/v1/info). Si está deshabilitada, la API devuelve un cuerpo sin
+    # el bloque `nextcloud.system` y el widget revienta ("can't access property system"). La
+    # habilitamos de forma idempotente.
+    systemd.services.nextcloud-serverinfo-setup = {
+      description = "Enable the Nextcloud serverinfo app (Homepage widget)";
+      wantedBy    = [ "multi-user.target" ];
+      after       = [ "nextcloud-setup.service" ];
+      requires    = [ "nextcloud-setup.service" ];
+      serviceConfig = { Type = "oneshot"; RemainAfterExit = true; };
+      script = "${config.services.nextcloud.occ}/bin/nextcloud-occ app:enable serverinfo";
+    };
   };
 }

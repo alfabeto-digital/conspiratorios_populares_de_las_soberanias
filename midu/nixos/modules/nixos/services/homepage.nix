@@ -14,12 +14,10 @@
     # {{HOMEPAGE_VAR_X}} en el config de cada widget. AdGuard no lleva credencial (corre sin login
     # en loopback, protegido por Authelia en su vhost).
     sops.secrets.forgejo_homepage_token = { };
-    sops.secrets.syncthing_api_key      = { };
 
     sops.templates."homepage.env".content = ''
       HOMEPAGE_VAR_GRAFANA_PASSWORD=${config.sops.placeholder.grafana_admin_password}
       HOMEPAGE_VAR_FORGEJO_TOKEN=${config.sops.placeholder.forgejo_homepage_token}
-      HOMEPAGE_VAR_SYNCTHING_KEY=${config.sops.placeholder.syncthing_api_key}
       HOMEPAGE_VAR_NEXTCLOUD_PASSWORD=${config.sops.placeholder.nextcloud_admin_password}
     '';
 
@@ -137,14 +135,9 @@
           ]; }
         { "Navegación" = [
             { "Vaultwarden"     = { href = "https://warden.${d}"; icon = "vaultwarden"; siteMonitor = mon cfg.vaultwarden_port; description = "gestor de contraseñas"; }; }
-            { "Syncthing"       = { href = "https://sync.${d}";   icon = "syncthing";   siteMonitor = mon cfg.syncthing_port;   description = "sincronización (por el túnel)";
-                widget = {
-                  type   = "syncthing";
-                  url    = "http://localhost:${toString cfg.syncthing_port}";
-                  key    = "{{HOMEPAGE_VAR_SYNCTHING_KEY}}";
-                  fields = [ "connected" "synced" "errors" ];
-                };
-              }; }
+            # El widget `syncthing` no existe en homepage-dashboard 1.12.3 (el que trae nixpkgs 26.05);
+            # se añadió después. Queda como tarjeta de enlace + LED hasta que se actualice el paquete.
+            { "Syncthing"       = { href = "https://sync.${d}";   icon = "syncthing";   siteMonitor = mon cfg.syncthing_port;   description = "sincronización (por el túnel)"; }; }
             { "Syncthing local" = { href = "https://localhost:8384/"; icon = "syncthing"; description = "Syncthing en este dispositivo"; }; }
           ]; }
       ];
@@ -160,6 +153,7 @@
         @font-face { font-family:"ShureTechMono Nerd Font"; src:url("/fonts/ShareTechMono/ShureTechMonoNerdFont-Regular.ttf") format("truetype"); font-display:swap; }
         @font-face { font-family:"GohuFont 14 Nerd Font"; src:url("/fonts/Gohu/GohuFont14NerdFont-Regular.ttf") format("truetype"); font-display:swap; }
         @font-face { font-family:"DepartureMono Nerd Font"; src:url("/fonts/DepartureMono/DepartureMonoNerdFont-Regular.otf") format("opentype"); font-display:swap; }
+        @font-face { font-family:"ProFont IIx Nerd Font"; src:url("/fonts/ProFont/ProFontIIxNerdFont-Regular.ttf") format("truetype"); font-display:swap; }
 
         :root {
           --g-peach:#d65d0e;
@@ -187,6 +181,14 @@
         #life-bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
         #life-canvas { display: block; width: 100%; height: 100%; }
         #__next { position: relative; z-index: 1; background: transparent !important; }
+
+        /* Margen interno para que las sombras de las tarjetas no se corten contra el borde de la
+           página. #inner_wrapper es overflow-auto (recorta las sombras del borde izquierdo); le damos
+           padding, y reducimos ~1/3 el margen lateral de los grupos para compensar. */
+        #inner_wrapper { padding-inline: 0.75rem !important; }
+        #services, #layout-groups, #bookmarks, #tabs {
+          margin-left: 1.3rem !important; margin-right: 1.3rem !important;
+        }
 
         /* Títulos de las capas: la fuente de H1 del sitio main (DepartureMono) + acento peach. */
         h1, h2, .service-group-name { color: var(--g-peach) !important; }
@@ -263,13 +265,25 @@
         }
 
         /* Desplegar al hacer clic: los widgets (cualquier hijo de la tarjeta que no sea el título ni
-           el LED) arrancan plegados y se despliegan cuando customJS añade .expanded a la tarjeta. */
+           el LED) arrancan plegados y se despliegan cuando customJS añade .expanded a la tarjeta.
+           Estilo: fuente de código (ProFont), esquinas como los botones (12px) y, al desplegar,
+           separación vertical del icono+tarjeta y un relieve hundido (se conserva el fondo que trae
+           gethomepage). */
         .service-card > :not(.service-title):not(.service-tags) {
           max-height: 0 !important; overflow: hidden !important; opacity: 0 !important;
-          transition: max-height .25s ease, opacity .2s ease !important;
+          font-family: "ProFont IIx Nerd Font", ui-monospace, monospace !important;
+          border-radius: 12px !important;
+          transition: max-height .25s ease, opacity .2s ease, margin-top .25s ease !important;
         }
         .service-card.expanded > :not(.service-title):not(.service-tags) {
           max-height: 480px !important; opacity: 1 !important;
+          margin-top: 12px !important;
+          padding: 8px !important;
+          box-shadow: inset 2px 2px 5px var(--glass-shadow), inset -2px -2px 5px var(--glass-hi) !important;
+        }
+        /* Bloques internos del widget: mismas esquinas redondeadas que los botones; conservan su fondo. */
+        .service-card.expanded > :not(.service-title):not(.service-tags) [class*="rounded"] {
+          border-radius: 10px !important;
         }
         /* Chevron indicador (solo en tarjetas con widget), con su centro en el centro del círculo de la
            esquina inferior derecha: una caja de 12x12 con el glifo centrado, anclada a 6px de cada
