@@ -8,10 +8,26 @@
     d = cfg.domain;
     mon = port: "http://localhost:${toString port}";
   in {
+    # Secretos de los widgets. Se declaran aquí los nuevos; grafana_admin_password y
+    # nextcloud_admin_password ya los declaran sus módulos. sops.templates arma un archivo .env
+    # (HOMEPAGE_VAR_*) que systemd lee como root por environmentFiles; Homepage sustituye
+    # {{HOMEPAGE_VAR_X}} en el config de cada widget. AdGuard no lleva credencial (corre sin login
+    # en loopback, protegido por Authelia en su vhost).
+    sops.secrets.forgejo_homepage_token = { };
+    sops.secrets.syncthing_api_key      = { };
+
+    sops.templates."homepage.env".content = ''
+      HOMEPAGE_VAR_GRAFANA_PASSWORD=${config.sops.placeholder.grafana_admin_password}
+      HOMEPAGE_VAR_FORGEJO_TOKEN=${config.sops.placeholder.forgejo_homepage_token}
+      HOMEPAGE_VAR_SYNCTHING_KEY=${config.sops.placeholder.syncthing_api_key}
+      HOMEPAGE_VAR_NEXTCLOUD_PASSWORD=${config.sops.placeholder.nextcloud_admin_password}
+    '';
+
     services.homepage-dashboard = {
-      enable       = true;
-      listenPort   = cfg.homepage_port;
-      allowedHosts = "inicio.${d}";
+      enable          = true;
+      listenPort      = cfg.homepage_port;
+      allowedHosts    = "inicio.${d}";
+      environmentFiles = [ config.sops.templates."homepage.env".path ];
 
       settings = {
         title       = "alfabeto.digital";
@@ -47,7 +63,13 @@
           ]; }
         { "Enrutamiento" = [
             { "Authelia" = { href = "https://auth.${d}";    icon = "authelia";     siteMonitor = mon cfg.authelia_port; description = "inicio de sesión único + 2FA"; }; }
-            { "AdGuard"  = { href = "https://adguard.${d}"; icon = "adguard-home"; siteMonitor = mon cfg.adguard_port;  description = "DNS local + bloqueo"; }; }
+            { "AdGuard"  = { href = "https://adguard.${d}"; icon = "adguard-home"; siteMonitor = mon cfg.adguard_port;  description = "DNS local + bloqueo";
+                widget = {
+                  type   = "adguard";
+                  url    = "http://localhost:${toString cfg.adguard_port}";
+                  fields = [ "queries" "blocked" "latency" ];
+                };
+              }; }
             # WireGuard no tiene UI web ni puerto HTTP (es UDP): sin siteMonitor. El icono enlaza a la
             # doc; el estado se ve en el widget (prometheusmetric sobre el exporter de wg0).
             { "WireGuard" = {
@@ -66,7 +88,15 @@
               }; }
           ]; }
         { "Observabilidad" = [
-            { "Grafana"      = { href = "https://grafana.${d}";    icon = "grafana";      siteMonitor = mon cfg.grafana_port;      description = "métricas y logs"; }; }
+            { "Grafana"      = { href = "https://grafana.${d}";    icon = "grafana";      siteMonitor = mon cfg.grafana_port;      description = "métricas y logs";
+                widget = {
+                  type     = "grafana";
+                  url      = "http://localhost:${toString cfg.grafana_port}";
+                  username = "admin";
+                  password = "{{HOMEPAGE_VAR_GRAFANA_PASSWORD}}";
+                  fields   = [ "dashboards" "datasources" "totalalerts" ];
+                };
+              }; }
             { "Prometheus"   = { href = "https://prometheus.${d}"; icon = "prometheus";   siteMonitor = mon cfg.prometheus_port;   description = "recolección de métricas";
                 widget = {
                   type   = "prometheus";
@@ -78,18 +108,43 @@
             { "Cockpit"      = { href = "https://cockpit.${d}";    icon = "cockpit";      siteMonitor = mon cfg.cockpit_port;      description = "gestión del sistema"; }; }
           ]; }
         { "Colaboración" = [
-            { "Nextcloud" = { href = "https://cloud.${d}"; icon = "nextcloud"; siteMonitor = "http://localhost:${toString cfg.nextcloud_port}/status.php"; description = "archivos, documentos, calendario"; }; }
+            { "Nextcloud" = { href = "https://cloud.${d}"; icon = "nextcloud"; siteMonitor = "http://localhost:${toString cfg.nextcloud_port}/status.php"; description = "archivos, documentos, calendario";
+                # URL pública (no localhost) para no chocar con trusted_domains; la resuelve AdGuard a
+                # la IP LAN de la midu (split-horizon). Si fallara, usar un NC-Token o añadir localhost
+                # a trusted_domains en nextcloud.nix.
+                widget = {
+                  type     = "nextcloud";
+                  url      = "https://cloud.${d}";
+                  username = cfg.nextcloud_admin_username;
+                  password = "{{HOMEPAGE_VAR_NEXTCLOUD_PASSWORD}}";
+                  fields   = [ "freespace" "activeusers" "numfiles" ];
+                };
+              }; }
           ]; }
         { "Descubribilidad" = [
             { "Sitio principal"       = { href = "https://${d}";      icon = "mdi-web";               siteMonitor = "https://${d}";      description = "la cara pública de alfabeto.digital"; }; }
             { "Base de conocimientos" = { href = "https://info.${d}"; icon = "mdi-book-open-variant"; siteMonitor = "https://info.${d}"; description = "la documentación navegable (Hugo)"; }; }
           ]; }
         { "Reproducibilidad" = [
-            { "Forgejo" = { href = "https://git.${d}"; icon = "forgejo"; siteMonitor = mon cfg.forgejo_http_port; description = "repositorios git"; }; }
+            { "Forgejo" = { href = "https://git.${d}"; icon = "forgejo"; siteMonitor = mon cfg.forgejo_http_port; description = "repositorios git";
+                widget = {
+                  type   = "gitea";   # Forgejo es compatible con el widget de Gitea
+                  url    = "http://localhost:${toString cfg.forgejo_http_port}";
+                  key    = "{{HOMEPAGE_VAR_FORGEJO_TOKEN}}";
+                  fields = [ "repositories" "issues" "pulls" ];
+                };
+              }; }
           ]; }
         { "Navegación" = [
             { "Vaultwarden"     = { href = "https://warden.${d}"; icon = "vaultwarden"; siteMonitor = mon cfg.vaultwarden_port; description = "gestor de contraseñas"; }; }
-            { "Syncthing"       = { href = "https://sync.${d}";   icon = "syncthing";   siteMonitor = mon cfg.syncthing_port;   description = "sincronización (por el túnel)"; }; }
+            { "Syncthing"       = { href = "https://sync.${d}";   icon = "syncthing";   siteMonitor = mon cfg.syncthing_port;   description = "sincronización (por el túnel)";
+                widget = {
+                  type   = "syncthing";
+                  url    = "http://localhost:${toString cfg.syncthing_port}";
+                  key    = "{{HOMEPAGE_VAR_SYNCTHING_KEY}}";
+                  fields = [ "connected" "synced" "errors" ];
+                };
+              }; }
             { "Syncthing local" = { href = "https://localhost:8384/"; icon = "syncthing"; description = "Syncthing en este dispositivo"; }; }
           ]; }
       ];
@@ -186,12 +241,12 @@
           box-shadow: inset 3px 3px 6px var(--glass-shadow), inset -3px -3px 6px var(--glass-hi) !important;
         }
 
-        /* Estado del servicio: el "27 MS" se convierte en un LED centrado en la curva de la esquina
-           superior derecha de la tarjeta (verde arriba, rojo caído). El div interno del badge ya lleva
-           el color segun el estado (text-emerald-500/80 vivo, text-rose-500/80 caído); con currentColor
-           lo usamos de relleno del LED y ocultamos el texto. margin:0 anula el mr-2 del contenedor. */
+        /* Estado del servicio: el "27 MS" se convierte en un LED (verde arriba, rojo caído). Su centro
+           va en el centro del círculo de la esquina redondeada: a distancia r (12px) de los dos bordes.
+           El LED mide 9px, así que su contenedor se ancla a 12 - 9/2 = 7.5px de cada borde. margin:0
+           anula el mr-2 del contenedor. */
         .service-tags {
-          top: 0 !important; right: 0 !important; left: auto !important; margin: 0 !important;
+          top: 7.5px !important; right: 7.5px !important; left: auto !important; margin: 0 !important;
           gap: 4px !important; z-index: 20 !important;
         }
         .site-monitor-status, .ping-status, .docker-status {
@@ -216,11 +271,13 @@
         .service-card.expanded > :not(.service-title):not(.service-tags) {
           max-height: 480px !important; opacity: 1 !important;
         }
-        /* Chevron indicador (solo en tarjetas con widget), centrado en la curva de la esquina inferior
-           derecha de la tarjeta de texto. */
+        /* Chevron indicador (solo en tarjetas con widget), con su centro en el centro del círculo de la
+           esquina inferior derecha: una caja de 12x12 con el glifo centrado, anclada a 6px de cada
+           borde (centro de la caja = 6 + 6 = 12px = r). */
         .service-card.has-widget .service-title-text { position: relative; }
         .service-card.has-widget .service-title-text::after {
-          content: "\25BE"; position: absolute; right: 1px; bottom: 0;
+          content: "\25BE"; position: absolute; right: 6px; bottom: 6px;
+          width: 12px; height: 12px; display: grid; place-items: center;
           font-size: 11px; line-height: 1;
           color: var(--g-peach); opacity: .6; transition: transform .2s ease;
         }
