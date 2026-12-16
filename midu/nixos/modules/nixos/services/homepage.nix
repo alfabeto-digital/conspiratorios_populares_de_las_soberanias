@@ -513,9 +513,11 @@
           border-bottom: 1px solid var(--glass-edge) !important;
           padding-bottom: 10px !important; margin-bottom: 10px !important;
         }
-        /* margin-right da aire a la sombra DERECHA de la tarjeta (la izquierda la resuelve el margen
-           del icono). El LED va anclado a .service-card, así que se mantiene en la esquina. */
-        .service-card { padding: 0 !important; overflow: visible !important; margin-right: 14px !important; }
+        /* La tarjeta inseta su contenido 14px por cada lado (padding-left + margin-right), así el título
+           (icono + texto) y los widgets que cuelgan debajo comparten EXACTAMENTE la misma caja: mismo
+           borde izquierdo y mismo borde derecho, sin depender de márgenes por elemento. El margin-right
+           además da aire a la sombra derecha; el LED va anclado a la caja de borde de .service-card. */
+        .service-card { padding: 0 0 0 14px !important; overflow: visible !important; margin-right: 14px !important; }
 
         /* El icono y el texto quedan separados: dos cajas de vidrio con un hueco entre ellas. El icono
            enlaza al servicio; el cuerpo de la tarjeta (el texto) despliega/pliega sus widgets al hacer
@@ -533,13 +535,11 @@
         }
 
         /* Icono en caja cuadrada 1:1, más grande. align-self:center lo mantiene cuadrado aunque la
-           tarjeta de texto sea más alta. margin-left extra (> el desenfoque de 12px de la sombra) mete
-           la caja hacia dentro para que su sombra izquierda no la corte el borde lateral fijo (el de
-           los títulos); aplica solo a los iconos, como se pidió. */
+           tarjeta de texto sea más alta. El insetado de 14px lo da ahora el padding-left de la tarjeta
+           (compartido con los widgets), así su sombra izquierda no la corta el borde lateral fijo. */
         .service-icon {
           width: 64px !important; min-width: 64px !important; height: 64px !important;
           aspect-ratio: 1 / 1 !important; align-self: center !important; padding: 10px !important;
-          margin-left: 14px !important;
         }
 
         .service-name { color: var(--gfg) !important; }
@@ -590,7 +590,10 @@
           max-height: 0 !important; overflow: hidden !important; opacity: 0 !important;
           font-family: "ProFont IIx Nerd Font", ui-monospace, monospace !important;
           border-radius: 12px !important;
-          margin-left: 14px !important;   /* alinea el widget con el icono (que también lleva 14px) */
+          /* Márgenes laterales a 0 para neutralizar cualquier margen (incluso negativo, de Tailwind) del
+             contenedor del widget; así queda EXACTAMENTE dentro de la caja de la tarjeta, igual de ancho
+             que el título de arriba. El borde izquierdo lo alinea el padding-left de .service-card. */
+          margin-left: 0 !important; margin-right: 0 !important; width: auto !important; max-width: 100% !important;
           transition: max-height .25s ease, opacity .2s ease, margin-top .25s ease !important;
         }
         .service-card.expanded > :not(.service-title):not(.service-tags) {
@@ -615,16 +618,16 @@
         }
         .service-card.expanded.has-widget .service-title-text::after { transform: rotate(180deg); }
 
-        /* El calendario y los próximos eventos van SIEMPRE visibles (no plegados) y sin chevron. El id
-           aterriza en el <li>, así que gana especificidad sobre la regla de plegado. */
-        #cal-mes .service-card > :not(.service-title):not(.service-tags),
-        #cal-agenda .service-card > :not(.service-title):not(.service-tags) {
-          max-height: none !important; opacity: 1 !important; margin-top: 12px !important;
+        /* El calendario y los próximos eventos son plegables como el pronóstico (chevron + animación de
+           abrir/cerrar), pero arrancan ABIERTOS: customJS les añade .expanded una sola vez al cargar, y
+           un clic en el cuerpo los cierra y los vuelve a abrir. Les damos más altura máxima que al resto
+           porque la vista mensual y la agenda son más altas que un widget de lista. */
+        #cal-mes .service-card.expanded > :not(.service-title):not(.service-tags),
+        #cal-agenda .service-card.expanded > :not(.service-title):not(.service-tags) {
+          max-height: 1000px !important;
         }
-        #cal-mes .service-title-text::after,
-        #cal-agenda .service-title-text::after { content: none !important; }
 
-        /* Tarjetas siempre abiertas: sin efecto de hover en el contenedor (se conserva el de :active). */
+        /* Sin efecto de hover en el contenedor de estos dos (se conserva el de :active y el plegado). */
         #cal-mes .service-icon:hover, #cal-mes .service-title-text:hover,
         #cal-agenda .service-icon:hover, #cal-agenda .service-title-text:hover {
           transform: none !important;
@@ -691,6 +694,17 @@
               c.classList.toggle("has-widget", has);
             });
           }
+          // El calendario y los próximos eventos arrancan abiertos, pero una sola vez (dataset): así un
+          // clic del usuario puede cerrarlos sin que el refresco de widgets los vuelva a abrir solos.
+          function openByDefault() {
+            document.querySelectorAll("#cal-mes .service-card, #cal-agenda .service-card").forEach(function (c) {
+              if (!c.dataset.defaultOpen) {
+                c.dataset.defaultOpen = "1";
+                c.classList.add("expanded");
+              }
+            });
+          }
+          function refresh() { tagWidgets(); openByDefault(); }
           document.addEventListener("click", function (e) {
             var card = e.target.closest && e.target.closest(".service-card");
             if (!card) return;
@@ -699,9 +713,9 @@
             e.preventDefault();
             card.classList.toggle("expanded");
           }, true);
-          tagWidgets();
+          refresh();
           if (window.MutationObserver) {
-            new MutationObserver(tagWidgets).observe(document.body, { childList: true, subtree: true });
+            new MutationObserver(refresh).observe(document.body, { childList: true, subtree: true });
           }
         })();
       '';
