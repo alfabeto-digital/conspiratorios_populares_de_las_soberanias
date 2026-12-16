@@ -12,7 +12,8 @@
     # que construimos la cabecera). Al enumerar, cualquier calendario nuevo (cumpleaños, holidays, etc.)
     # se incluye automáticamente. Recibe: <ruta_del_secreto> <archivo_de_salida>.
     mergeIcal = pkgs.writers.writePython3Bin "homepage-ical-merge"
-      { libraries = [ pkgs.python3Packages.icalendar ]; flakeIgnore = [ "E501" ]; } ''
+      { libraries = [ pkgs.python3Packages.icalendar ];
+        flakeIgnore = [ "E501" "E302" "E303" "E305" "E306" "W291" "W293" "W391" ]; } ''
       import base64
       import os
       import sys
