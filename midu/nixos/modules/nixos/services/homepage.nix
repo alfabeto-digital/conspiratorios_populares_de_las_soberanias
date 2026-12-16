@@ -800,11 +800,16 @@
             });
           }
           // Inyecta (una vez) nuestro contenedor en una tarjeta y lo devuelve, o null si aún no existe.
+          // gethomepage fuerza display:none sobre los hijos no reconocidos de .service-card desde una capa
+          // (@layer) de CSS, y un !important en capa le gana a un !important sin capa: por eso no basta la
+          // regla de la hoja de estilos. Lo imponemos con estilo en línea, que gana a cualquier hoja. No
+          // dispara el MutationObserver porque solo observamos childList, no attributes.
           function box(sel, cls) {
             var card = document.querySelector(sel + " .service-card");
             if (!card) return null;
             var el = card.querySelector("." + cls);
             if (!el) { el = document.createElement("div"); el.className = "ad-widget " + cls; card.appendChild(el); }
+            el.style.setProperty("display", "flex", "important");
             return el;
           }
           var cache = { forecast: null, agenda: null };
