@@ -50,28 +50,30 @@
           return urllib.request.urlopen(req, timeout=30).read()
 
       PROPFIND = (b'<?xml version="1.0" encoding="utf-8"?>'
-                  b'<d:propfind xmlns:d="DAV:"><d:prop><d:resourcetype/></d:prop></d:propfind>')
+                  b'<d:propfind xmlns:d="DAV:"><d:prop><d:resourcetype/><d:displayname/></d:prop></d:propfind>')
       listing = dav(home, "PROPFIND", PROPFIND, {"Depth": "1", "Content-Type": "application/xml"})
       tree = ET.fromstring(listing)
 
       CAL = "{urn:ietf:params:xml:ns:caldav}calendar"
       SUB = "{http://calendarserver.org/ns/}subscribed"
-      hrefs = []
+      calendars = []
       for resp in tree.iter("{DAV:}response"):
           rtype = resp.find(".//{DAV:}resourcetype")
-          if rtype is None:
+          if rtype is None or not any(c.tag in (CAL, SUB) for c in rtype):
               continue
-          kinds = [c.tag for c in rtype]
-          if CAL in kinds or SUB in kinds:
-              href_el = resp.find("{DAV:}href")
-              if href_el is not None and href_el.text:
-                  hrefs.append(href_el.text)
+          href_el = resp.find("{DAV:}href")
+          name_el = resp.find(".//{DAV:}displayname")
+          if href_el is None or not href_el.text:
+              continue
+          name = (name_el.text or "").strip() if name_el is not None else ""
+          calendars.append((href_el.text, name))
 
       merged = Calendar()
       merged.add("prodid", "-//alfabeto.digital//homepage-ical//ES")
       merged.add("version", "2.0")
       seen_tz = set()
-      for href in hrefs:
+      for href, name in calendars:
+          first = name.split()[0] if name else ""
           url = urllib.parse.urljoin(home, href).rstrip("/") + "/?export"
           try:
               cal = Calendar.from_ical(dav(url))
@@ -84,11 +86,62 @@
                   if tzid in seen_tz:
                       continue
                   seen_tz.add(tzid)
+              elif comp.name == "VEVENT" and first:
+                  summary = str(comp.get("SUMMARY", ""))
+                  if not summary.startswith(first + ":"):
+                      comp["SUMMARY"] = first + ": " + summary
               merged.add_component(comp)
 
       tmp = out_file + ".tmp"
       with open(tmp, "wb") as fh:
           fh.write(merged.to_ical())
+      os.replace(tmp, out_file)
+      os.chmod(out_file, 0o644)
+    '';
+    # Pronóstico de 8 días (Open-Meteo, datos abiertos, sin API key). Reduce los arrays paralelos a una
+    # lista de objetos {name,label} ya formateados, que el widget customapi (dynamic-list) muestra tal cual.
+    # Recibe: <lat> <long> <tz> <archivo_de_salida>.
+    forecastJson = pkgs.writers.writePython3Bin "homepage-forecast"
+      { flakeIgnore = [ "E501" "E302" "E303" "E305" "E306" "W291" "W293" "W391" ]; } ''
+      import json
+      import os
+      import sys
+      import urllib.parse
+      import urllib.request
+      from datetime import date
+
+      lat, lon, tz, out_file = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
+      query = urllib.parse.urlencode({
+          "latitude": lat, "longitude": lon, "timezone": tz,
+          "daily": "weathercode,temperature_2m_max,temperature_2m_min",
+          "forecast_days": "8",
+      })
+      url = "https://api.open-meteo.com/v1/forecast?" + query
+      data = json.loads(urllib.request.urlopen(url, timeout=30).read())
+      daily = data["daily"]
+
+      DIAS = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"]
+      WMO = {
+          0: "Despejado", 1: "Casi despejado", 2: "Parcial", 3: "Nublado",
+          45: "Niebla", 48: "Niebla", 51: "Llovizna", 53: "Llovizna", 55: "Llovizna",
+          56: "Llovizna helada", 57: "Llovizna helada", 61: "Lluvia", 63: "Lluvia",
+          65: "Lluvia fuerte", 66: "Lluvia helada", 67: "Lluvia helada", 71: "Nieve",
+          73: "Nieve", 75: "Nieve fuerte", 77: "Granizo", 80: "Chubascos", 81: "Chubascos",
+          82: "Chubascos fuertes", 85: "Chubascos de nieve", 86: "Chubascos de nieve",
+          95: "Tormenta", 96: "Tormenta", 99: "Tormenta",
+      }
+      items = []
+      for i, t in enumerate(daily["time"]):
+          d = date.fromisoformat(t)
+          name = f"{DIAS[d.weekday()]} {d.day}"
+          tmax = round(daily["temperature_2m_max"][i])
+          tmin = round(daily["temperature_2m_min"][i])
+          cond = WMO.get(daily["weathercode"][i], "")
+          items.append({"name": name, "label": f"{tmax}° / {tmin}°  {cond}"})
+
+      tmp = out_file + ".tmp"
+      with open(tmp, "w", encoding="utf-8") as fh:
+          json.dump(items, fh, ensure_ascii=False)
       os.replace(tmp, out_file)
       os.chmod(out_file, 0o644)
     '';
@@ -116,14 +169,17 @@
     systemd.tmpfiles.rules = [ "d /var/lib/homepage-ical 0755 root root - -" ];
 
     systemd.services.homepage-ical-fetch = {
-      description = "Descargar y combinar los calendarios de Nextcloud para Homepage";
+      description = "Descargar calendarios y pronóstico para Homepage";
       wantedBy = [ "multi-user.target" ];
       after    = [ "network-online.target" ];
       wants    = [ "network-online.target" ];
       serviceConfig.Type = "oneshot";
-      # Combina todos los calendarios del usuario en /var/lib/homepage-ical/calendar.ics. Si falla
-      # (p.ej. sin red), conserva la copia anterior (el script escribe de forma atómica).
-      script = "${mergeIcal}/bin/homepage-ical-merge ${config.sops.secrets.nextcloud_ical_url.path} /var/lib/homepage-ical/calendar.ics";
+      # Combina todos los calendarios del usuario y genera el pronóstico, en /var/lib/homepage-ical/.
+      # Cada uno escribe de forma atómica y conserva la copia anterior si falla (red, etc.).
+      script = ''
+        ${mergeIcal}/bin/homepage-ical-merge ${config.sops.secrets.nextcloud_ical_url.path} /var/lib/homepage-ical/calendar.ics || echo "merge de calendarios falló" >&2
+        ${forecastJson}/bin/homepage-forecast ${toString cfg.latitude} ${toString cfg.longitude} ${cfg.timezone} /var/lib/homepage-ical/forecast.json || echo "pronóstico falló" >&2
+      '';
     };
     systemd.timers.homepage-ical-fetch = {
       wantedBy = [ "timers.target" ];
@@ -193,12 +249,15 @@
                   fields = [ "queries" "blocked" "latency" ];
                 };
               }; }
-            # WireGuard no tiene UI web ni puerto HTTP (es UDP): sin siteMonitor. El icono enlaza a la
-            # doc; el estado se ve en el widget (prometheusmetric sobre el exporter de wg0).
+            # WireGuard es UDP (sin UI web). El icono enlaza a la doc; el estado se ve en el widget
+            # (prometheusmetric sobre el exporter de wg0) y el LED usa el exporter como siteMonitor.
             { "WireGuard" = {
                 href        = "https://info.${d}";
                 icon        = "wireguard";
                 description = "túnel cifrado (relay + VPN)";
+                # WireGuard es UDP (sin HTTP), pero su exporter sí responde por HTTP: lo usamos como
+                # siteMonitor para encender el LED cuando el túnel está instrumentado y arriba.
+                siteMonitor = "http://localhost:${toString cfg.wireguard_exporter_port}/metrics";
                 widget = {
                   type    = "prometheusmetric";
                   url     = "http://localhost:${toString cfg.prometheus_port}";
@@ -280,8 +339,21 @@
                   previousDays = 0;
                   timezone     = cfg.timezone;
                   integrations = [
-                    { type = "ical"; name = "Nextcloud"; url = "http://127.0.0.1:${toString cfg.ical_proxy_port}/calendar.ics"; color = "orange"; params = { showName = true; }; }
+                    { type = "ical"; name = "Nextcloud"; url = "http://127.0.0.1:${toString cfg.ical_proxy_port}/calendar.ics"; color = "orange"; }
                   ];
+                };
+              }; }
+            # Pronóstico de 8 días (customapi en modo dynamic-list) leyendo el forecast.json local.
+            { "Pronóstico" = {
+                id          = "clima-8d";
+                href        = "https://open-meteo.com/";
+                icon        = "mdi-weather-partly-cloudy";
+                description = "8 días";
+                widget = {
+                  type     = "customapi";
+                  url      = "http://127.0.0.1:${toString cfg.ical_proxy_port}/forecast.json";
+                  display  = "dynamic-list";
+                  mappings = { name = "name"; label = "label"; limit = 8; };
                 };
               }; }
           ]; }
@@ -454,6 +526,7 @@
           max-height: 0 !important; overflow: hidden !important; opacity: 0 !important;
           font-family: "ProFont IIx Nerd Font", ui-monospace, monospace !important;
           border-radius: 12px !important;
+          margin-left: 14px !important;   /* alinea el widget con el icono (que también lleva 14px) */
           transition: max-height .25s ease, opacity .2s ease, margin-top .25s ease !important;
         }
         .service-card.expanded > :not(.service-title):not(.service-tags) {
@@ -481,15 +554,26 @@
         /* El calendario y los próximos eventos van SIEMPRE visibles (no plegados) y sin chevron. El id
            aterriza en el <li>, así que gana especificidad sobre la regla de plegado. */
         #cal-mes .service-card > :not(.service-title):not(.service-tags),
-        #cal-agenda .service-card > :not(.service-title):not(.service-tags) {
+        #cal-agenda .service-card > :not(.service-title):not(.service-tags),
+        #clima-8d .service-card > :not(.service-title):not(.service-tags) {
           max-height: none !important; opacity: 1 !important; margin-top: 12px !important;
         }
         #cal-mes .service-title-text::after,
-        #cal-agenda .service-title-text::after { content: none !important; }
+        #cal-agenda .service-title-text::after,
+        #clima-8d .service-title-text::after { content: none !important; }
 
-        /* La fecha de la agenda (span.w-12, primer hijo de cada fila) nunca se parte en dos líneas. */
+        /* Tarjetas siempre abiertas: sin efecto de hover en el contenedor (se conserva el de :active). */
+        #cal-mes .service-icon:hover, #cal-mes .service-title-text:hover,
+        #cal-agenda .service-icon:hover, #cal-agenda .service-title-text:hover,
+        #clima-8d .service-icon:hover, #clima-8d .service-title-text:hover {
+          transform: none !important;
+          box-shadow: 4px 4px 8px var(--glass-shadow), -4px -4px 8px var(--glass-hi) !important;
+        }
+
+        /* La fecha de la agenda (span.w-12) en una línea y con ANCHO FIJO, para que el punto de color
+           del calendario (el elemento siguiente) empiece siempre en la misma x. */
         #cal-mes span.w-12, #cal-agenda span.w-12 {
-          white-space: nowrap !important; width: auto !important; min-width: 2.8rem !important;
+          white-space: nowrap !important; width: 3.2rem !important; min-width: 3.2rem !important; flex: none !important;
         }
       '';
 
