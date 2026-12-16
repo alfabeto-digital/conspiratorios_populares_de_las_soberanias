@@ -226,12 +226,14 @@
           82: "Chubascos fuertes", 85: "Chubascos de nieve", 86: "Chubascos de nieve",
           95: "Tormenta", 96: "Tormenta", 99: "Tormenta",
       }
-      EMOJI = {
-          0: "☀️", 1: "🌤️", 2: "⛅", 3: "☁️",
-          45: "🌫️", 48: "🌫️", 51: "🌦️", 53: "🌦️", 55: "🌦️",
-          56: "🌧️", 57: "🌧️", 61: "🌧️", 63: "🌧️", 65: "🌧️", 66: "🌧️", 67: "🌧️",
-          71: "❄️", 73: "❄️", 75: "❄️", 77: "🌨️", 80: "🌦️", 81: "🌦️",
-          82: "🌧️", 85: "🌨️", 86: "🌨️", 95: "⛈️", 96: "⛈️", 99: "⛈️",
+      # Glifos de la Nerd Font (set "weather": contorno monocromo que combina con la tipografía del portal).
+      GLYPH = {
+          0: "", 1: "", 2: "", 3: "",
+          45: "", 48: "", 51: "", 53: "", 55: "",
+          56: "", 57: "", 61: "", 63: "", 65: "",
+          66: "", 67: "", 71: "", 73: "", 75: "",
+          77: "", 80: "", 81: "", 82: "", 85: "",
+          86: "", 95: "", 96: "", 99: "",
       }
       items = []
       for i, t in enumerate(daily["time"]):
@@ -241,7 +243,7 @@
               "fecha": f"{DIAS[d.weekday()]} {d.day}",
               "tmax": round(daily["temperature_2m_max"][i]),
               "tmin": round(daily["temperature_2m_min"][i]),
-              "emoji": EMOJI.get(code, "·"),
+              "glyph": GLYPH.get(code, ""),
               "desc": WMO.get(code, ""),
           })
 
@@ -706,26 +708,32 @@
         .midu-row { display: grid; align-items: center; justify-items: start; gap: 8px; padding: 3px 2px; }
         .midu-row + .midu-row { border-top: 1px solid var(--glass-edge); }
         .midu-widget .midu-fecha { color: var(--gmuted); white-space: nowrap; }
+        /* Fila de encabezados: atenuada, en negrita y con un filete debajo (sin doble línea con la 1ª fila). */
+        .midu-head > * { color: var(--gmuted) !important; font-weight: 700 !important; }
+        .midu-head { border-bottom: 1px solid var(--glass-edge); padding-bottom: 4px; margin-bottom: 2px; }
+        .midu-head + .midu-row { border-top: none; }
         .midu-empty { color: var(--gmuted); padding: 4px 2px; }
         .midu-led {
           width: 9px; height: 9px; min-width: 9px; border-radius: 50%;
           display: inline-block; box-shadow: 0 0 6px currentColor;
         }
 
-        /* Agenda de próximos eventos: 3 columnas iguales (fecha | nombre del calendario + LED | evento). */
-        .midu-agenda .midu-row { grid-template-columns: 1fr 1fr 1fr; }
+        /* Agenda de próximos eventos: 3 columnas (fecha | calendario + LED | evento); el evento más ancho. */
+        .midu-agenda .midu-row { grid-template-columns: 1fr 1fr 2fr; }
         .midu-agenda .midu-calcol {
           display: inline-flex; align-items: center; gap: 6px;
           white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
         .midu-agenda .midu-evento { color: var(--gfg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-        /* Pronóstico: 4 columnas iguales (fecha | mín/máx | ícono | descripción); col 2 con dos subdivisiones. */
-        .midu-forecast .midu-row { grid-template-columns: 1fr 1fr 1fr 1fr; }
-        .midu-forecast .midu-temp { display: inline-flex; gap: 6px; align-items: baseline; justify-content: flex-start; }
-        .midu-forecast .midu-temp b { color: var(--g-peach); font-weight: 700; }
-        .midu-forecast .midu-temp i { color: var(--gmuted); font-style: normal; }
-        .midu-forecast .midu-emoji { text-align: left; }
+        /* Pronóstico: 5 columnas (día | máx | mín | ícono | cielo), con fila de encabezados. */
+        .midu-forecast .midu-row { grid-template-columns: 1fr 1fr 1fr 1fr 2fr; }
+        .midu-forecast .midu-tmax { color: var(--g-peach); font-weight: 700; }
+        .midu-forecast .midu-tmin { color: var(--gmuted); }
+        .midu-forecast .midu-glyph {
+          font-family: "ShureTechMono Nerd Font", "ProFont IIx Nerd Font", ui-monospace, monospace;
+          font-size: 1.15rem; line-height: 1;
+        }
         .midu-forecast .midu-desc { color: var(--gfg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       '';
 
@@ -786,8 +794,9 @@
           // en línea en cada elemento como cinturón de seguridad extra (defensivo); el display correcto ya
           // viene de las clases midu-*, que al no llevar prefijo "ad-" no las oculta ningún bloqueador.
           var DISP = {
-            "midu-row": "grid", "midu-calcol": "flex", "midu-temp": "flex", "midu-led": "inline-block",
-            "midu-fecha": "block", "midu-evento": "block", "midu-desc": "block", "midu-emoji": "block", "midu-empty": "block"
+            "midu-row": "grid", "midu-calcol": "flex", "midu-led": "inline-block",
+            "midu-fecha": "block", "midu-evento": "block", "midu-desc": "block", "midu-empty": "block",
+            "midu-tmax": "block", "midu-tmin": "block", "midu-glyph": "block"
           };
           function setHTML(el, html) {
             if (el.__html === html) return;
@@ -832,11 +841,19 @@
             var el = box("#clima-8d", "midu-forecast"); if (!el) return;
             var it = cache.forecast;
             if (!it || !it.length) { setHTML(el, '<div class="midu-empty">sin datos</div>'); return; }
-            setHTML(el, it.map(function (x) {
+            var head = '<div class="midu-row midu-head">'
+              + '<span class="midu-fecha">Día</span>'
+              + '<span class="midu-tmax">Máx</span>'
+              + '<span class="midu-tmin">Mín</span>'
+              + '<span class="midu-glyph"></span>'
+              + '<span class="midu-desc">Cielo</span>'
+              + '</div>';
+            setHTML(el, head + it.map(function (x) {
               return '<div class="midu-row">'
                 + '<span class="midu-fecha">' + esc(x.fecha) + '</span>'
-                + '<span class="midu-temp"><b>' + esc(x.tmax) + '°</b><i>' + esc(x.tmin) + '°</i></span>'
-                + '<span class="midu-emoji">' + esc(x.emoji) + '</span>'
+                + '<span class="midu-tmax">' + esc(x.tmax) + '°</span>'
+                + '<span class="midu-tmin">' + esc(x.tmin) + '°</span>'
+                + '<span class="midu-glyph">' + esc(x.glyph) + '</span>'
                 + '<span class="midu-desc">' + esc(x.desc) + '</span>'
                 + '</div>';
             }).join(""));
