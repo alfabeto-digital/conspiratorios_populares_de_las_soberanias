@@ -23,7 +23,8 @@
       from icalendar import Calendar
 
       secret_file = sys.argv[1]
-      out_file = sys.argv[2]
+      out_dir = sys.argv[2]
+      max_cals = int(sys.argv[3]) if len(sys.argv) > 3 else 12
 
       raw = open(secret_file, encoding="utf-8").read().strip()
       parts = urllib.parse.urlsplit(raw)
@@ -68,19 +69,40 @@
           name = (name_el.text or "").strip() if name_el is not None else ""
           calendars.append((href_el.text, name))
 
-      merged = Calendar()
-      merged.add("prodid", "-//alfabeto.digital//homepage-ical//ES")
-      merged.add("version", "2.0")
-      seen_tz = set()
-      for href, name in calendars:
+      # Orden estable por href: cada calendario cae siempre en el mismo "slot" (y por tanto color).
+      calendars.sort(key=lambda c: c[0])
+
+      def new_cal():
+          c = Calendar()
+          c.add("prodid", "-//alfabeto.digital//homepage-ical//ES")
+          c.add("version", "2.0")
+          return c
+
+      def write_cal(path, cal):
+          tmp = path + ".tmp"
+          with open(tmp, "wb") as fh:
+              fh.write(cal.to_ical())
+          os.replace(tmp, path)
+          os.chmod(path, 0o644)
+
+      # Un .ics por calendario (calendar-0.ics ..). Los slots sin calendario se llenan vacíos para que
+      # el widget no dé error. Cada slot tiene un color fijo en el config de Homepage.
+      for i in range(max_cals):
+          path = os.path.join(out_dir, f"calendar-{i}.ics")
+          if i >= len(calendars):
+              write_cal(path, new_cal())
+              continue
+          href, name = calendars[i]
           first = name.split()[0] if name else ""
           url = urllib.parse.urljoin(home, href).rstrip("/") + "/?export"
           try:
-              cal = Calendar.from_ical(dav(url))
+              src = Calendar.from_ical(dav(url))
           except Exception as exc:
               sys.stderr.write(f"omitido {href}: {exc}\n")
               continue
-          for comp in cal.subcomponents:
+          cal = new_cal()
+          seen_tz = set()
+          for comp in src.subcomponents:
               if comp.name == "VTIMEZONE":
                   tzid = str(comp.get("TZID"))
                   if tzid in seen_tz:
@@ -90,13 +112,8 @@
                   summary = str(comp.get("SUMMARY", ""))
                   if not summary.startswith(first + ":"):
                       comp["SUMMARY"] = first + ": " + summary
-              merged.add_component(comp)
-
-      tmp = out_file + ".tmp"
-      with open(tmp, "wb") as fh:
-          fh.write(merged.to_ical())
-      os.replace(tmp, out_file)
-      os.chmod(out_file, 0o644)
+              cal.add_component(comp)
+          write_cal(path, cal)
     '';
     # Pronóstico de 8 días (Open-Meteo, datos abiertos, sin API key). Reduce los arrays paralelos a una
     # lista de objetos {name,label} ya formateados, que el widget customapi (dynamic-list) muestra tal cual.
@@ -145,6 +162,16 @@
       os.replace(tmp, out_file)
       os.chmod(out_file, 0o644)
     '';
+    # Colores (paleta de H / gruvbox mapeada a nombres de gethomepage), uno por calendario descubierto.
+    calColors = [ "orange" "yellow" "teal" "blue" "green" "rose" "cyan" "purple" "pink" "violet" "lime" "sky" ];
+    # Una integración ical por slot (calendar-<i>.ics) con su color. El servicio de descarga llena los
+    # slots con los calendarios descubiertos (auto); los slots vacíos no muestran nada.
+    calIntegrations = lib.genList (i: {
+      type  = "ical";
+      name  = "cal${toString i}";
+      url   = "http://127.0.0.1:${toString cfg.ical_proxy_port}/calendar-${toString i}.ics";
+      color = builtins.elemAt calColors i;
+    }) (builtins.length calColors);
   in {
     # Secretos de los widgets. Se declaran aquí los nuevos; grafana_admin_password y
     # nextcloud_admin_password ya los declaran sus módulos. sops.templates arma un archivo .env
@@ -177,7 +204,7 @@
       # Combina todos los calendarios del usuario y genera el pronóstico, en /var/lib/homepage-ical/.
       # Cada uno escribe de forma atómica y conserva la copia anterior si falla (red, etc.).
       script = ''
-        ${mergeIcal}/bin/homepage-ical-merge ${config.sops.secrets.nextcloud_ical_url.path} /var/lib/homepage-ical/calendar.ics || echo "merge de calendarios falló" >&2
+        ${mergeIcal}/bin/homepage-ical-merge ${config.sops.secrets.nextcloud_ical_url.path} /var/lib/homepage-ical ${toString (builtins.length calColors)} || echo "merge de calendarios falló" >&2
         ${forecastJson}/bin/homepage-forecast ${toString cfg.latitude} ${toString cfg.longitude} ${cfg.timezone} /var/lib/homepage-ical/forecast.json || echo "pronóstico falló" >&2
       '';
     };
@@ -226,7 +253,7 @@
       # Widgets de cabecera: saludo, reloj (datetime), clima (openmeteo = Open-Meteo, datos abiertos,
       # sin API key), recursos y búsqueda. Las coordenadas del clima vienen de config.nix.
       widgets = [
-        { greeting = { text_size = "xl"; text = "alfabeto.digital"; }; }
+        { greeting = { text_size = "4xl"; text = "alfabeto.digital"; }; }
         { datetime = { text_size = "xl"; locale = "es"; format = { dateStyle = "long"; timeStyle = "short"; hour12 = false; }; }; }
         { openmeteo = { label = "Clima"; latitude = cfg.latitude; longitude = cfg.longitude; timezone = cfg.timezone; units = "metric"; cache = 15; }; }
         { resources = { cpu = true; memory = true; disk = "/"; }; }
@@ -322,9 +349,7 @@
                   maxEvents      = 10;
                   firstDayInWeek = "monday";
                   timezone       = cfg.timezone;
-                  integrations   = [
-                    { type = "ical"; name = "Nextcloud"; url = "http://127.0.0.1:${toString cfg.ical_proxy_port}/calendar.ics"; color = "orange"; }
-                  ];
+                  integrations   = calIntegrations;
                 };
               }; }
             { "Próximos eventos" = {
@@ -338,9 +363,7 @@
                   maxEvents    = 8;
                   previousDays = 0;
                   timezone     = cfg.timezone;
-                  integrations = [
-                    { type = "ical"; name = "Nextcloud"; url = "http://127.0.0.1:${toString cfg.ical_proxy_port}/calendar.ics"; color = "orange"; }
-                  ];
+                  integrations = calIntegrations;
                 };
               }; }
             # Pronóstico de 8 días (customapi en modo dynamic-list) leyendo el forecast.json local.
@@ -392,6 +415,7 @@
         @font-face { font-family:"GohuFont 14 Nerd Font"; src:url("/fonts/Gohu/GohuFont14NerdFont-Regular.ttf") format("truetype"); font-display:swap; }
         @font-face { font-family:"DepartureMono Nerd Font"; src:url("/fonts/DepartureMono/DepartureMonoNerdFont-Regular.otf") format("opentype"); font-display:swap; }
         @font-face { font-family:"ProFont IIx Nerd Font"; src:url("/fonts/ProFont/ProFontIIxNerdFont-Regular.ttf") format("truetype"); font-display:swap; }
+        @font-face { font-family:"DaddyTimeMono Nerd Font"; src:url("/fonts/DaddyTimeMono/DaddyTimeMonoNerdFont-Regular.ttf") format("truetype"); font-display:swap; }
 
         :root {
           --g-peach:#d65d0e;
@@ -438,9 +462,17 @@
         html.dark { background-color: #282828 !important; }
         #footer { background: transparent !important; }
 
-        /* Títulos de las capas: la fuente de H1 del sitio main (DepartureMono) + acento peach. */
-        h1, h2, .service-group-name { color: var(--g-peach) !important; }
-        .service-group-name { font-family:"DepartureMono Nerd Font", ui-monospace, monospace !important; letter-spacing: .02em; }
+        /* Título de la página (saludo) = H1 del sitio main: DepartureMono + peach, grande. */
+        .information-widget-greeting span {
+          font-family:"DepartureMono Nerd Font", ui-monospace, monospace !important;
+          color: var(--g-peach) !important;
+          font-size: 2.75rem !important; line-height: 1.1 !important;
+        }
+        /* Títulos de sección (capas) = H2 del sitio main: DaddyTimeMono + teal. */
+        .service-group-name {
+          font-family:"DaddyTimeMono Nerd Font", ui-monospace, monospace !important;
+          color: #66981a !important; letter-spacing: .02em;
+        }
 
         /* Sin cajón de sección ni cajón de tarjeta: los contenedores quedan transparentes. */
         .services-group, .services-list, .service-card {
@@ -448,6 +480,12 @@
           border: none !important;
           box-shadow: none !important;
           backdrop-filter: none !important;
+        }
+        /* Separador bajo cada sección (se nota sobre todo cuando está colapsada). Va después de la
+           regla de arriba para ganarle al `border: none`. */
+        .services-group {
+          border-bottom: 1px solid var(--glass-edge) !important;
+          padding-bottom: 10px !important; margin-bottom: 10px !important;
         }
         /* margin-right da aire a la sombra DERECHA de la tarjeta (la izquierda la resuelve el margen
            del icono). El LED va anclado a .service-card, así que se mantiene en la esquina. */
