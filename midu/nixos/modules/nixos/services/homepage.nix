@@ -163,7 +163,7 @@
       os.chmod(out_file, 0o644)
     '';
     # Colores (paleta de H / gruvbox mapeada a nombres de gethomepage), uno por calendario descubierto.
-    calColors = [ "orange" "yellow" "teal" "blue" "green" "rose" "cyan" "purple" "pink" "violet" "lime" "sky" ];
+    calColors = [ "orange" "yellow" "teal" "blue" "green" "rose" ];
     # Una integración ical por slot (calendar-<i>.ics) con su color. El servicio de descarga llena los
     # slots con los calendarios descubiertos (auto); los slots vacíos no muestran nada.
     calIntegrations = lib.genList (i: {
@@ -594,18 +594,15 @@
         /* El calendario y los próximos eventos van SIEMPRE visibles (no plegados) y sin chevron. El id
            aterriza en el <li>, así que gana especificidad sobre la regla de plegado. */
         #cal-mes .service-card > :not(.service-title):not(.service-tags),
-        #cal-agenda .service-card > :not(.service-title):not(.service-tags),
-        #clima-8d .service-card > :not(.service-title):not(.service-tags) {
+        #cal-agenda .service-card > :not(.service-title):not(.service-tags) {
           max-height: none !important; opacity: 1 !important; margin-top: 12px !important;
         }
         #cal-mes .service-title-text::after,
-        #cal-agenda .service-title-text::after,
-        #clima-8d .service-title-text::after { content: none !important; }
+        #cal-agenda .service-title-text::after { content: none !important; }
 
         /* Tarjetas siempre abiertas: sin efecto de hover en el contenedor (se conserva el de :active). */
         #cal-mes .service-icon:hover, #cal-mes .service-title-text:hover,
-        #cal-agenda .service-icon:hover, #cal-agenda .service-title-text:hover,
-        #clima-8d .service-icon:hover, #clima-8d .service-title-text:hover {
+        #cal-agenda .service-icon:hover, #cal-agenda .service-title-text:hover {
           transform: none !important;
           box-shadow: 4px 4px 8px var(--glass-shadow), -4px -4px 8px var(--glass-hi) !important;
         }
