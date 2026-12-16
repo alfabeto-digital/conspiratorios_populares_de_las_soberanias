@@ -199,6 +199,14 @@
           margin-left: 1.3rem !important; margin-right: 1.3rem !important;
         }
 
+        /* El fondo del documento (html) al tono base y el pie transparente, para que el final de la
+           página se funda con el fondo y con la barra del navegador/Android (sin franja clara/oscura).
+           El fondo con textura de body usa attachment:fixed, que en móvil a veces no cubre el borde
+           inferior; el color sólido de html rellena esa zona en el tono correcto. */
+        html { background-color: #f9f5d7 !important; }
+        html.dark { background-color: #282828 !important; }
+        #footer { background: transparent !important; }
+
         /* Títulos de las capas: la fuente de H1 del sitio main (DepartureMono) + acento peach. */
         h1, h2, .service-group-name { color: var(--g-peach) !important; }
         .service-group-name { font-family:"DepartureMono Nerd Font", ui-monospace, monospace !important; letter-spacing: .02em; }
@@ -210,7 +218,9 @@
           box-shadow: none !important;
           backdrop-filter: none !important;
         }
-        .service-card { padding: 0 !important; overflow: visible !important; }
+        /* margin-right da aire a la sombra DERECHA de la tarjeta (la izquierda la resuelve el margen
+           del icono). El LED va anclado a .service-card, así que se mantiene en la esquina. */
+        .service-card { padding: 0 !important; overflow: visible !important; margin-right: 14px !important; }
 
         /* El icono y el texto quedan separados: dos cajas de vidrio con un hueco entre ellas. El icono
            enlaza al servicio; el cuerpo de la tarjeta (el texto) despliega/pliega sus widgets al hacer
