@@ -95,7 +95,7 @@
                   url      = "http://localhost:${toString cfg.grafana_port}";
                   username = "admin";
                   password = "{{HOMEPAGE_VAR_GRAFANA_PASSWORD}}";
-                  # `totalalerts` pega a la API de alertas vieja (404 en Grafana reciente); lo omitimos.
+                  version  = 2;   # Grafana > 10.4: usa la API de alertas nueva (la vieja daba 404)
                   fields   = [ "dashboards" "datasources" ];
                 };
               }; }
