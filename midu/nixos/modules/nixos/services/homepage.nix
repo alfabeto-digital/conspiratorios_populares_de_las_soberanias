@@ -20,7 +20,8 @@
       import urllib.parse
       import urllib.request
       import xml.etree.ElementTree as ET
-      from icalendar import Calendar
+      from datetime import date
+      from icalendar import Calendar, Event
 
       secret_file = sys.argv[1]
       out_dir = sys.argv[2]
@@ -78,6 +79,18 @@
           c.add("version", "2.0")
           return c
 
+      # Evento centinela invisible: un calendario sin ningún VEVENT hace que el widget de Homepage
+      # renderice un "API Error" por cada slot vacío (confirmado: 6 slots menos 3 calendarios daban 3
+      # errores). Metemos un evento de día completo en 1970 (fuera de la vista mensual y de la agenda de
+      # próximos días, así que no se ve) para que todo calendario servido tenga al menos un componente.
+      def add_sentinel(cal, i):
+          ev = Event()
+          ev.add("uid", f"sentinel-{i}@alfabeto.digital")
+          ev.add("dtstart", date(1970, 1, 1))
+          ev.add("dtend", date(1970, 1, 2))
+          ev.add("summary", "")
+          cal.add_component(ev)
+
       def write_cal(path, cal):
           tmp = path + ".tmp"
           with open(tmp, "wb") as fh:
@@ -90,7 +103,9 @@
       for i in range(max_cals):
           path = os.path.join(out_dir, f"calendar-{i}.ics")
           if i >= len(calendars):
-              write_cal(path, new_cal())
+              cal = new_cal()
+              add_sentinel(cal, i)
+              write_cal(path, cal)
               continue
           href, name = calendars[i]
           first = name.split()[0] if name else ""
@@ -99,20 +114,29 @@
               src = Calendar.from_ical(dav(url))
           except Exception as exc:
               sys.stderr.write(f"omitido {href}: {exc}\n")
+              cal = new_cal()
+              add_sentinel(cal, i)
+              write_cal(path, cal)
               continue
           cal = new_cal()
           seen_tz = set()
+          n_events = 0
           for comp in src.subcomponents:
               if comp.name == "VTIMEZONE":
                   tzid = str(comp.get("TZID"))
                   if tzid in seen_tz:
                       continue
                   seen_tz.add(tzid)
-              elif comp.name == "VEVENT" and first:
-                  summary = str(comp.get("SUMMARY", ""))
-                  if not summary.startswith(first + ":"):
-                      comp["SUMMARY"] = first + ": " + summary
+              elif comp.name == "VEVENT":
+                  n_events += 1
+                  if first:
+                      summary = str(comp.get("SUMMARY", ""))
+                      if not summary.startswith(first + ":"):
+                          comp["SUMMARY"] = first + ": " + summary
               cal.add_component(comp)
+          # Un calendario real sin eventos también dispara el "API Error"; le ponemos el centinela.
+          if n_events == 0:
+              add_sentinel(cal, i)
           write_cal(path, cal)
     '';
     # Pronóstico de 8 días (Open-Meteo, datos abiertos, sin API key). Reduce los arrays paralelos a una
