@@ -166,6 +166,13 @@
               root * ${self}/sites/main/static/images
               file_server
             }
+            # Datos generados (pronóstico y agenda de eventos) que el customJS del portal dibuja en el
+            # navegador. Son privados (eventos del usuario), así que van tras Authelia igual que el portal.
+            handle_path /datos/* {
+              ${authForward}
+              root * /var/lib/homepage-ical
+              file_server
+            }
             handle {
               ${authForward}
               reverse_proxy localhost:${toString cfg.homepage_port}

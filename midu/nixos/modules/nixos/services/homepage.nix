@@ -7,20 +7,23 @@
   let
     d = cfg.domain;
     mon = port: "http://localhost:${toString port}";
-    # Descarga TODOS los calendarios del usuario de Nextcloud (los enumera por PROPFIND) y los combina
-    # en un único .ics. Usa el Basic auth incrustado en la URL del secreto (urllib no lo manda solo, así
-    # que construimos la cabecera). Al enumerar, cualquier calendario nuevo (cumpleaños, holidays, etc.)
-    # se incluye automáticamente. Recibe: <ruta_del_secreto> <archivo_de_salida>.
+    # Descarga TODOS los calendarios del usuario de Nextcloud (los enumera por PROPFIND, así cualquier
+    # calendario nuevo entra solo) usando el Basic auth incrustado en la URL del secreto (urllib no lo
+    # manda solo, construimos la cabecera). Escribe un .ics por calendario (calendar-<i>.ics) para la
+    # vista mensual y un eventos.json (próximos eventos, recurrencias expandidas, con nombre y color por
+    # calendario) para la agenda que dibuja el customJS. Recibe: <ruta_del_secreto> <dir_salida> <n_slots>.
     mergeIcal = pkgs.writers.writePython3Bin "homepage-ical-merge"
-      { libraries = [ pkgs.python3Packages.icalendar ];
-        flakeIgnore = [ "E501" "E302" "E303" "E305" "E306" "W291" "W293" "W391" ]; } ''
+      { libraries = [ pkgs.python3Packages.icalendar pkgs.python3Packages.recurring-ical-events ];
+        flakeIgnore = [ "E501" "E302" "E303" "E305" "E306" "E702" "W291" "W293" "W391" ]; } ''
       import base64
+      import json
       import os
       import sys
       import urllib.parse
       import urllib.request
       import xml.etree.ElementTree as ET
-      from datetime import date
+      from datetime import date, datetime, timedelta, timezone
+      import recurring_ical_events
       from icalendar import Calendar, Event
 
       secret_file = sys.argv[1]
@@ -70,8 +73,18 @@
           name = (name_el.text or "").strip() if name_el is not None else ""
           calendars.append((href_el.text, name))
 
-      # Orden estable por href: cada calendario cae siempre en el mismo "slot" (y por tanto color).
+      # Orden estable por href y, encima, el calendario de alfabeto.digital primero (slot 0), para que
+      # siempre reciba el color peach; el resto se reparte los colores siguientes en orden estable.
       calendars.sort(key=lambda c: c[0])
+      prim = [c for c in calendars if "alfabeto" in (c[1] or "").lower()]
+      rest = [c for c in calendars if "alfabeto" not in (c[1] or "").lower()]
+      calendars = prim + rest
+
+      # Paleta de la identidad visual (colores de H), un color por slot. El slot 0 (alfabeto.digital)
+      # es peach. Se usa como LED de cada evento en la agenda (eventos.json) y nombra el color del
+      # calendario en la vista mensual (ver calColors en Nix, mismo orden de tonos).
+      PALETTE = ["#d65d0e", "#66981a", "#458588", "#d79921", "#98971a", "#b16286"]
+      DIAS = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"]
 
       def new_cal():
           c = Calendar()
@@ -79,10 +92,9 @@
           c.add("version", "2.0")
           return c
 
-      # Evento centinela invisible: un calendario sin ningún VEVENT hace que el widget de Homepage
-      # renderice un "API Error" por cada slot vacío (confirmado: 6 slots menos 3 calendarios daban 3
-      # errores). Metemos un evento de día completo en 1970 (fuera de la vista mensual y de la agenda de
-      # próximos días, así que no se ve) para que todo calendario servido tenga al menos un componente.
+      # Evento centinela invisible: un calendario sin ningún VEVENT hace que el widget de calendario
+      # (vista mensual) renderice un "API Error" por cada slot vacío. Metemos un evento de día completo
+      # en 1970 (fuera de la vista mensual, no se ve) para que todo .ics servido tenga un componente.
       def add_sentinel(cal, i):
           ev = Event()
           ev.add("uid", f"sentinel-{i}@alfabeto.digital")
@@ -98,17 +110,32 @@
           os.replace(tmp, path)
           os.chmod(path, 0o644)
 
-      # Un .ics por calendario (calendar-0.ics ..). Los slots sin calendario se llenan vacíos para que
-      # el widget no dé error. Cada slot tiene un color fijo en el config de Homepage.
+      def to_dt(x):
+          # Normaliza a UTC para que el orden por isoformat sea correcto aunque los eventos vengan con
+          # distinta zona horaria (una fecha sin hora se toma como medianoche UTC).
+          if isinstance(x, datetime):
+              dt = x if x.tzinfo else x.replace(tzinfo=timezone.utc)
+              return dt.astimezone(timezone.utc)
+          return datetime(x.year, x.month, x.day, tzinfo=timezone.utc)
+
+      now = datetime.now(timezone.utc)
+      horizon = now + timedelta(days=45)
+      agenda = []
+
+      # Un .ics por calendario (calendar-0.ics ..) para la vista mensual; los slots sin calendario se
+      # llenan con el centinela. En paralelo se expanden las recurrencias de cada calendario en la ventana
+      # [ahora, +45 días] para construir eventos.json: la agenda de próximos eventos la dibuja nuestro
+      # propio JS (no el widget), para separarla en columnas con el nombre del calendario y su LED.
       for i in range(max_cals):
           path = os.path.join(out_dir, f"calendar-{i}.ics")
+          color = PALETTE[i] if i < len(PALETTE) else PALETTE[-1]
           if i >= len(calendars):
               cal = new_cal()
               add_sentinel(cal, i)
               write_cal(path, cal)
               continue
           href, name = calendars[i]
-          first = name.split()[0] if name else ""
+          first = name.split()[0] if name else "cal"
           url = urllib.parse.urljoin(home, href).rstrip("/") + "/?export"
           try:
               src = Calendar.from_ical(dav(url))
@@ -118,6 +145,24 @@
               add_sentinel(cal, i)
               write_cal(path, cal)
               continue
+          # Eventos próximos (recurrencias expandidas) para la agenda, con el SUMMARY sin modificar.
+          try:
+              for ev in recurring_ical_events.of(src).between(now, horizon):
+                  ds = ev.get("DTSTART")
+                  if ds is None:
+                      continue
+                  x = ds.dt
+                  dd = x.date() if isinstance(x, datetime) else x
+                  agenda.append({
+                      "ord": to_dt(x).isoformat(),
+                      "fecha": f"{DIAS[dd.weekday()]} {dd.day}",
+                      "calendario": first,
+                      "color": color,
+                      "evento": str(ev.get("SUMMARY", "")),
+                  })
+          except Exception as exc:
+              sys.stderr.write(f"agenda {href}: {exc}\n")
+          # .ics para la vista mensual: prefija el nombre del calendario en el SUMMARY (como antes).
           cal = new_cal()
           seen_tz = set()
           n_events = 0
@@ -134,14 +179,24 @@
                       if not summary.startswith(first + ":"):
                           comp["SUMMARY"] = first + ": " + summary
               cal.add_component(comp)
-          # Un calendario real sin eventos también dispara el "API Error"; le ponemos el centinela.
           if n_events == 0:
               add_sentinel(cal, i)
           write_cal(path, cal)
+
+      # eventos.json: ordenado por fecha/hora y recortado a los próximos 8.
+      agenda.sort(key=lambda e: e["ord"])
+      agenda = agenda[:8]
+      for e in agenda:
+          e.pop("ord", None)
+      ev_tmp = os.path.join(out_dir, "eventos.json.tmp")
+      with open(ev_tmp, "w", encoding="utf-8") as fh:
+          json.dump(agenda, fh, ensure_ascii=False)
+      os.replace(ev_tmp, os.path.join(out_dir, "eventos.json"))
+      os.chmod(os.path.join(out_dir, "eventos.json"), 0o644)
     '';
     # Pronóstico de 8 días (Open-Meteo, datos abiertos, sin API key). Reduce los arrays paralelos a una
-    # lista de objetos {name,label} ya formateados, que el widget customapi (dynamic-list) muestra tal cual.
-    # Recibe: <lat> <long> <tz> <archivo_de_salida>.
+    # lista de objetos {fecha,tmax,tmin,emoji,desc} que nuestro propio JS dibuja en 4 columnas (fecha,
+    # temperaturas, ícono y descripción). Recibe: <lat> <long> <tz> <archivo_de_salida>.
     forecastJson = pkgs.writers.writePython3Bin "homepage-forecast"
       { flakeIgnore = [ "E501" "E302" "E303" "E305" "E306" "W291" "W293" "W391" ]; } ''
       import json
@@ -171,14 +226,24 @@
           82: "Chubascos fuertes", 85: "Chubascos de nieve", 86: "Chubascos de nieve",
           95: "Tormenta", 96: "Tormenta", 99: "Tormenta",
       }
+      EMOJI = {
+          0: "☀️", 1: "🌤️", 2: "⛅", 3: "☁️",
+          45: "🌫️", 48: "🌫️", 51: "🌦️", 53: "🌦️", 55: "🌦️",
+          56: "🌧️", 57: "🌧️", 61: "🌧️", 63: "🌧️", 65: "🌧️", 66: "🌧️", 67: "🌧️",
+          71: "❄️", 73: "❄️", 75: "❄️", 77: "🌨️", 80: "🌦️", 81: "🌦️",
+          82: "🌧️", 85: "🌨️", 86: "🌨️", 95: "⛈️", 96: "⛈️", 99: "⛈️",
+      }
       items = []
       for i, t in enumerate(daily["time"]):
           d = date.fromisoformat(t)
-          name = f"{DIAS[d.weekday()]} {d.day}"
-          tmax = round(daily["temperature_2m_max"][i])
-          tmin = round(daily["temperature_2m_min"][i])
-          cond = WMO.get(daily["weathercode"][i], "")
-          items.append({"name": name, "label": f"{tmax}° / {tmin}°  {cond}"})
+          code = daily["weathercode"][i]
+          items.append({
+              "fecha": f"{DIAS[d.weekday()]} {d.day}",
+              "tmax": round(daily["temperature_2m_max"][i]),
+              "tmin": round(daily["temperature_2m_min"][i]),
+              "emoji": EMOJI.get(code, "·"),
+              "desc": WMO.get(code, ""),
+          })
 
       tmp = out_file + ".tmp"
       with open(tmp, "w", encoding="utf-8") as fh:
@@ -186,8 +251,11 @@
       os.replace(tmp, out_file)
       os.chmod(out_file, 0o644)
     '';
-    # Colores (paleta de H / gruvbox mapeada a nombres de gethomepage), uno por calendario descubierto.
-    calColors = [ "orange" "yellow" "teal" "blue" "green" "rose" ];
+    # Colores de la VISTA MENSUAL (nombres de gethomepage; el widget calendar solo acepta nombres, no
+    # hex). Mismo orden de tonos que PALETTE del script de descarga, así el calendario de alfabeto.digital
+    # (slot 0) sale en naranja ≈ peach y cada otro calendario conserva su tono entre la vista mensual y la
+    # agenda. La agenda usa el hex exacto de PALETTE (peach real) como LED.
+    calColors = [ "orange" "teal" "blue" "yellow" "green" "purple" ];
     # Una integración ical por slot (calendar-<i>.ics) con su color. El servicio de descarga llena los
     # slots con los calendarios descubiertos (auto); los slots vacíos no muestran nada.
     calIntegrations = lib.genList (i: {
@@ -258,6 +326,7 @@
 
       settings = {
         title       = "alfabeto.digital";
+        language    = "es";   # traduce textos de widgets nativos (p.ej. el clima: "Cloudy" -> "Nublado")
         headerStyle = "clean";
         cardBlur    = "sm";
         color       = "stone";
@@ -361,9 +430,10 @@
               }; }
           ]; }
         { "Agenda" = [
-            # Calendario y próximos eventos desde Nextcloud (feed iCal secreto, en sops). El widget
-            # calendar no autentica: usa la URL iCal secreta. `id` deja estas tarjetas siempre visibles
-            # (ver customCSS). El icono enlaza a la app Calendario de Nextcloud.
+            # La VISTA MENSUAL (Calendario) sí usa el widget nativo calendar con las integraciones iCal
+            # (feed secreto, auto-descubierto, cada calendario con su color). Próximos eventos y Pronóstico
+            # NO usan widget nativo: los dibuja nuestro customJS a partir de /datos/eventos.json y
+            # /datos/forecast.json (servidos mismo-origen por Caddy), para separarlos en columnas.
             { "Calendario" = {
                 id          = "cal-mes";
                 href        = "https://cloud.${d}/apps/calendar";
@@ -378,32 +448,21 @@
                   integrations   = calIntegrations;
                 };
               }; }
+            # Próximos eventos: tarjeta sin widget nativo; el customJS inyecta la agenda en 3 columnas
+            # (fecha | nombre del calendario + LED | evento) leyendo /datos/eventos.json.
             { "Próximos eventos" = {
                 id          = "cal-agenda";
                 href        = "https://cloud.${d}/apps/calendar/listMonth/now";
                 icon        = "mdi-calendar-clock";
                 description = "agenda";
-                widget = {
-                  type         = "calendar";
-                  view         = "agenda";
-                  maxEvents    = 8;
-                  previousDays = 0;
-                  timezone     = cfg.timezone;
-                  integrations = calIntegrations;
-                };
               }; }
-            # Pronóstico de 8 días (customapi en modo dynamic-list) leyendo el forecast.json local.
+            # Pronóstico: tarjeta sin widget nativo; el customJS inyecta el pronóstico en 4 columnas
+            # (fecha | mín/máx | ícono | descripción) leyendo /datos/forecast.json.
             { "Pronóstico" = {
                 id          = "clima-8d";
                 href        = "https://open-meteo.com/";
                 icon        = "mdi-weather-partly-cloudy";
                 description = "8 días";
-                widget = {
-                  type     = "customapi";
-                  url      = "http://127.0.0.1:${toString cfg.ical_proxy_port}/forecast.json";
-                  display  = "dynamic-list";
-                  mappings = { name = "name"; label = "label"; limit = 8; };
-                };
               }; }
           ]; }
         { "Descubribilidad" = [
@@ -634,11 +693,39 @@
           box-shadow: 4px 4px 8px var(--glass-shadow), -4px -4px 8px var(--glass-hi) !important;
         }
 
-        /* La fecha de la agenda (span.w-12) en una línea y con ANCHO FIJO, para que el punto de color
-           del calendario (el elemento siguiente) empiece siempre en la misma x. */
-        #cal-mes span.w-12, #cal-agenda span.w-12 {
+        /* Fechas de la vista mensual (span.w-12) en una línea y con ANCHO FIJO. */
+        #cal-mes span.w-12 {
           white-space: nowrap !important; width: 3.2rem !important; min-width: 3.2rem !important; flex: none !important;
         }
+
+        /* Widgets propios (agenda y pronóstico) que dibuja nuestro customJS a partir de /datos/*.json.
+           Heredan de la regla de plegado la caja, la fuente de código y la animación de abrir/cerrar.
+           Cada fila es una grilla que ocupa TODO el ancho disponible (la última columna es 1fr). */
+        .ad-widget { display: flex !important; flex-direction: column; gap: 4px; width: 100%; }
+        .ad-row { display: grid; align-items: center; gap: 8px; padding: 3px 2px; }
+        .ad-row + .ad-row { border-top: 1px solid var(--glass-edge); }
+        .ad-widget .ad-fecha { color: var(--gmuted); white-space: nowrap; }
+        .ad-empty { color: var(--gmuted); padding: 4px 2px; }
+        .ad-led {
+          width: 9px; height: 9px; min-width: 9px; border-radius: 50%;
+          display: inline-block; box-shadow: 0 0 6px currentColor;
+        }
+
+        /* Agenda de próximos eventos: 3 columnas (fecha | nombre del calendario + LED | evento). */
+        .ad-agenda .ad-row { grid-template-columns: 3.6rem minmax(5rem, auto) 1fr; }
+        .ad-agenda .ad-cal {
+          display: inline-flex; align-items: center; gap: 6px;
+          white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .ad-agenda .ad-evento { color: var(--gfg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        /* Pronóstico: 4 columnas (fecha | mín/máx | ícono | descripción); col 2 con dos subdivisiones. */
+        .ad-forecast .ad-row { grid-template-columns: 3.6rem auto 1.6rem 1fr; }
+        .ad-forecast .ad-temp { display: inline-flex; gap: 6px; align-items: baseline; }
+        .ad-forecast .ad-temp b { color: var(--g-peach); font-weight: 700; }
+        .ad-forecast .ad-temp i { color: var(--gmuted); font-style: normal; }
+        .ad-forecast .ad-emoji { text-align: center; }
+        .ad-forecast .ad-desc { color: var(--gfg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       '';
 
       # Animación ambiental: Game of Life en células de color, detrás del contenido (variante de life.js).
@@ -682,38 +769,97 @@
           else window.addEventListener("resize", function(){ resize(); draw(); });
         })();
 
-        // Click para desplegar los widgets de una tarjeta. El icono conserva su enlace; el cuerpo de
-        // la tarjeta togglea el panel. Delegación en captura para preempt al <a> del texto, y
-        // MutationObserver porque gethomepage refresca los widgets por su cuenta.
+        // Plegar/desplegar SOLO al hacer clic en el título de la tarjeta (nunca dentro del widget: así el
+        // calendario conserva sus acciones propias, p.ej. cargar los eventos del día). El icono conserva
+        // su enlace. Además inyectamos dos widgets propios (agenda y pronóstico) leyendo /datos/*.json y
+        // los dibujamos en columnas. MutationObserver porque gethomepage re-renderiza por su cuenta.
         (function () {
+          function esc(s) {
+            return String(s == null ? "" : s).replace(/[&<>"']/g, function (ch) {
+              return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch];
+            });
+          }
+          function hex(s) { return /^#[0-9a-fA-F]{3,8}$/.test(s || "") ? s : "#d65d0e"; }
+          // innerHTML solo si cambió (evita que el propio MutationObserver entre en bucle con nuestras
+          // mutaciones); guardamos la firma en una propiedad JS, no en un atributo del DOM.
+          function setHTML(el, html) { if (el.__html !== html) { el.__html = html; el.innerHTML = html; } }
+
           function tagWidgets() {
             document.querySelectorAll(".service-card").forEach(function (c) {
               var has = Array.prototype.some.call(c.children, function (x) {
                 return !x.classList.contains("service-title") && !x.classList.contains("service-tags");
               });
-              c.classList.toggle("has-widget", has);
+              if (c.classList.contains("has-widget") !== has) c.classList.toggle("has-widget", has);
             });
           }
-          // El calendario y los próximos eventos arrancan abiertos, pero una sola vez (dataset): así un
-          // clic del usuario puede cerrarlos sin que el refresco de widgets los vuelva a abrir solos.
+          // El calendario y próximos eventos arrancan ABIERTOS, pero una sola vez (dataset): así un clic
+          // del usuario puede cerrarlos sin que el refresco los vuelva a abrir solos.
           function openByDefault() {
             document.querySelectorAll("#cal-mes .service-card, #cal-agenda .service-card").forEach(function (c) {
-              if (!c.dataset.defaultOpen) {
-                c.dataset.defaultOpen = "1";
-                c.classList.add("expanded");
-              }
+              if (!c.dataset.defaultOpen) { c.dataset.defaultOpen = "1"; c.classList.add("expanded"); }
             });
           }
-          function refresh() { tagWidgets(); openByDefault(); }
+          // Inyecta (una vez) nuestro contenedor en una tarjeta y lo devuelve, o null si aún no existe.
+          function box(sel, cls) {
+            var card = document.querySelector(sel + " .service-card");
+            if (!card) return null;
+            var el = card.querySelector("." + cls);
+            if (!el) { el = document.createElement("div"); el.className = "ad-widget " + cls; card.appendChild(el); }
+            return el;
+          }
+          var cache = { forecast: null, agenda: null };
+          function renderForecast() {
+            var el = box("#clima-8d", "ad-forecast"); if (!el) return;
+            var it = cache.forecast;
+            if (!it || !it.length) { setHTML(el, '<div class="ad-empty">sin datos</div>'); return; }
+            setHTML(el, it.map(function (x) {
+              return '<div class="ad-row">'
+                + '<span class="ad-fecha">' + esc(x.fecha) + '</span>'
+                + '<span class="ad-temp"><b>' + esc(x.tmax) + '°</b><i>' + esc(x.tmin) + '°</i></span>'
+                + '<span class="ad-emoji">' + esc(x.emoji) + '</span>'
+                + '<span class="ad-desc">' + esc(x.desc) + '</span>'
+                + '</div>';
+            }).join(""));
+          }
+          function renderAgenda() {
+            var el = box("#cal-agenda", "ad-agenda"); if (!el) return;
+            var it = cache.agenda;
+            if (!it || !it.length) { setHTML(el, '<div class="ad-empty">sin eventos próximos</div>'); return; }
+            setHTML(el, it.map(function (x) {
+              var c = hex(x.color);
+              return '<div class="ad-row">'
+                + '<span class="ad-fecha">' + esc(x.fecha) + '</span>'
+                + '<span class="ad-cal"><span class="ad-led" style="color:' + c + ';background:' + c + '"></span>' + esc(x.calendario) + '</span>'
+                + '<span class="ad-evento">' + esc(x.evento) + '</span>'
+                + '</div>';
+            }).join(""));
+          }
+          function renderAll() { renderForecast(); renderAgenda(); }
+          function fetchJSON(url, key, render) {
+            fetch(url, { cache: "no-store", credentials: "same-origin" })
+              .then(function (r) { return r.ok ? r.json() : null; })
+              .then(function (d) { if (d) { cache[key] = d; render(); } })
+              .catch(function () {});
+          }
+          function loadData() {
+            fetchJSON("/datos/forecast.json", "forecast", renderForecast);
+            fetchJSON("/datos/eventos.json", "agenda", renderAgenda);
+          }
+          function refresh() { tagWidgets(); openByDefault(); renderAll(); }
+
           document.addEventListener("click", function (e) {
-            var card = e.target.closest && e.target.closest(".service-card");
-            if (!card) return;
-            if (e.target.closest(".service-icon")) return;        // icono = enlace al servicio
-            if (!card.classList.contains("has-widget")) return;    // nada que desplegar
+            var title = e.target.closest && e.target.closest(".service-title");
+            if (!title) return;                               // clic fuera del título (dentro del widget) = sin togglear
+            if (e.target.closest(".service-icon")) return;    // icono = enlace al servicio
+            var card = title.closest(".service-card");
+            if (!card || !card.classList.contains("has-widget")) return;
             e.preventDefault();
             card.classList.toggle("expanded");
           }, true);
+
           refresh();
+          loadData();
+          setInterval(loadData, 600000);   // re-lee los JSON cada 10 min (el servidor los regenera cada 15)
           if (window.MutationObserver) {
             new MutationObserver(refresh).observe(document.body, { childList: true, subtree: true });
           }
