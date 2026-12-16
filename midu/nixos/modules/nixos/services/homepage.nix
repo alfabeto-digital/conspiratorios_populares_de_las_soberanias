@@ -107,15 +107,18 @@
           ]; }
         { "Colaboración" = [
             { "Nextcloud" = { href = "https://cloud.${d}"; icon = "nextcloud"; siteMonitor = "http://localhost:${toString cfg.nextcloud_port}/status.php"; description = "archivos, documentos, calendario";
-                # URL pública (no localhost) para no chocar con trusted_domains; la resuelve AdGuard a
-                # la IP LAN de la midu (split-horizon). Usamos el NC-Token de la app serverinfo (lo
-                # fija nextcloud.nix): acceso de monitoreo sin auth de usuario, que sí devuelve el
-                # bloque `system` (el basic-auth admin no lo devolvía).
+                # El widget nativo de Nextcloud en homepage 1.12.3 no soporta el NC-Token y el basic-auth
+                # admin da 401; usamos customapi contra el endpoint serverinfo con el NC-Token por
+                # cabecera (confirmado 200) y mapeamos los campos del JSON.
                 widget = {
-                  type   = "nextcloud";
-                  url    = "https://cloud.${d}";
-                  key    = "{{HOMEPAGE_VAR_NEXTCLOUD_TOKEN}}";
-                  fields = [ "freespace" "activeusers" "numfiles" ];
+                  type    = "customapi";
+                  url     = "https://cloud.${d}/ocs/v2.php/apps/serverinfo/api/v1/info?format=json";
+                  headers = { "NC-Token" = "{{HOMEPAGE_VAR_NEXTCLOUD_TOKEN}}"; };
+                  mappings = [
+                    { label = "Espacio libre"; format = "bytes";  field = { ocs = { data = { nextcloud = { system  = "freespace"; }; }; }; }; }
+                    { label = "Archivos";      format = "number"; field = { ocs = { data = { nextcloud = { storage = "num_files"; }; }; }; }; }
+                    { label = "Usuarios";      format = "number"; field = { ocs = { data = { nextcloud = { storage = "num_users"; }; }; }; }; }
+                  ];
                 };
               }; }
           ]; }
@@ -182,11 +185,13 @@
         #life-canvas { display: block; width: 100%; height: 100%; }
         #__next { position: relative; z-index: 1; background: transparent !important; }
 
-        /* Margen interno para que las sombras de las tarjetas no se corten contra el borde de la
-           página. #inner_wrapper es overflow-auto (recorta las sombras del borde izquierdo); le damos
-           padding, y reducimos ~1/3 el margen lateral de los grupos para compensar. */
-        #inner_wrapper { padding-inline: 0.75rem !important; }
-        #services, #layout-groups, #bookmarks, #tabs {
+        /* Margen interno para que las sombras no se corten, y bordes izquierdo/derecho simétricos.
+           #inner_wrapper es overflow-auto: su barra de scroll vertical come espacio solo a la derecha
+           y desalinea los bordes; `scrollbar-gutter: stable both-edges` reserva ese hueco en AMBOS
+           lados, así el margen derecho iguala al izquierdo. Se incluye la cabecera (#information-widgets)
+           para que quede alineada con los grupos. */
+        #inner_wrapper { padding-inline: 0.75rem !important; scrollbar-gutter: stable both-edges !important; }
+        #information-widgets, #services, #layout-groups, #bookmarks, #tabs {
           margin-left: 1.3rem !important; margin-right: 1.3rem !important;
         }
 

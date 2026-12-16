@@ -191,9 +191,9 @@
 
     # La app serverinfo (incluida con Nextcloud) alimenta el widget de Homepage por la OCS API
     # (ocs/v2.php/apps/serverinfo/api/v1/info). La habilitamos y le fijamos un token de monitoreo
-    # (NC-Token): con ese token el endpoint devuelve el bloque `nextcloud.system` sin auth de usuario,
-    # que es lo que el widget necesita (el basic-auth admin no lo devolvía). El mismo valor lo usa
-    # Homepage como `key`. Todo idempotente.
+    # (NC-Token): con ese token el endpoint devuelve `nextcloud.system` sin auth de usuario (el
+    # basic-auth admin da 401 por la política de contraseñas de la API). El mismo valor lo manda
+    # Homepage por cabecera con el widget customapi. Idempotente.
     sops.secrets.nextcloud_serverinfo_token = { owner = "nextcloud"; mode = "0400"; };
 
     systemd.services.nextcloud-serverinfo-setup = {
