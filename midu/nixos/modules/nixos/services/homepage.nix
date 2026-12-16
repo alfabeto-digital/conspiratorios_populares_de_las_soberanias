@@ -700,9 +700,10 @@
 
         /* Widgets propios (agenda y pronóstico) que dibuja nuestro customJS a partir de /datos/*.json.
            Heredan de la regla de plegado la caja, la fuente de código y la animación de abrir/cerrar.
-           Cada fila es una grilla que ocupa TODO el ancho disponible (la última columna es 1fr). */
+           Cada fila es una grilla de columnas IGUALES (1fr) que se reparten todo el ancho disponible, con
+           el contenido de cada columna alineado a la izquierda (justify-items: start). */
         .midu-widget { display: flex !important; flex-direction: column !important; gap: 4px; width: 100%; }
-        .midu-row { display: grid; align-items: center; gap: 8px; padding: 3px 2px; }
+        .midu-row { display: grid; align-items: center; justify-items: start; gap: 8px; padding: 3px 2px; }
         .midu-row + .midu-row { border-top: 1px solid var(--glass-edge); }
         .midu-widget .midu-fecha { color: var(--gmuted); white-space: nowrap; }
         .midu-empty { color: var(--gmuted); padding: 4px 2px; }
@@ -711,20 +712,20 @@
           display: inline-block; box-shadow: 0 0 6px currentColor;
         }
 
-        /* Agenda de próximos eventos: 3 columnas (fecha | nombre del calendario + LED | evento). */
-        .midu-agenda .midu-row { grid-template-columns: 3.6rem minmax(5rem, auto) 1fr; }
+        /* Agenda de próximos eventos: 3 columnas iguales (fecha | nombre del calendario + LED | evento). */
+        .midu-agenda .midu-row { grid-template-columns: 1fr 1fr 1fr; }
         .midu-agenda .midu-calcol {
           display: inline-flex; align-items: center; gap: 6px;
           white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
         .midu-agenda .midu-evento { color: var(--gfg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-        /* Pronóstico: 4 columnas (fecha | mín/máx | ícono | descripción); col 2 con dos subdivisiones. */
-        .midu-forecast .midu-row { grid-template-columns: 3.6rem auto 1.6rem 1fr; }
-        .midu-forecast .midu-temp { display: inline-flex; gap: 6px; align-items: baseline; }
+        /* Pronóstico: 4 columnas iguales (fecha | mín/máx | ícono | descripción); col 2 con dos subdivisiones. */
+        .midu-forecast .midu-row { grid-template-columns: 1fr 1fr 1fr 1fr; }
+        .midu-forecast .midu-temp { display: inline-flex; gap: 6px; align-items: baseline; justify-content: flex-start; }
         .midu-forecast .midu-temp b { color: var(--g-peach); font-weight: 700; }
         .midu-forecast .midu-temp i { color: var(--gmuted); font-style: normal; }
-        .midu-forecast .midu-emoji { text-align: center; }
+        .midu-forecast .midu-emoji { text-align: left; }
         .midu-forecast .midu-desc { color: var(--gfg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       '';
 
