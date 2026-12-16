@@ -701,31 +701,31 @@
         /* Widgets propios (agenda y pronóstico) que dibuja nuestro customJS a partir de /datos/*.json.
            Heredan de la regla de plegado la caja, la fuente de código y la animación de abrir/cerrar.
            Cada fila es una grilla que ocupa TODO el ancho disponible (la última columna es 1fr). */
-        .ad-widget { display: flex !important; flex-direction: column !important; gap: 4px; width: 100%; }
-        .ad-row { display: grid; align-items: center; gap: 8px; padding: 3px 2px; }
-        .ad-row + .ad-row { border-top: 1px solid var(--glass-edge); }
-        .ad-widget .ad-fecha { color: var(--gmuted); white-space: nowrap; }
-        .ad-empty { color: var(--gmuted); padding: 4px 2px; }
-        .ad-led {
+        .midu-widget { display: flex !important; flex-direction: column !important; gap: 4px; width: 100%; }
+        .midu-row { display: grid; align-items: center; gap: 8px; padding: 3px 2px; }
+        .midu-row + .midu-row { border-top: 1px solid var(--glass-edge); }
+        .midu-widget .midu-fecha { color: var(--gmuted); white-space: nowrap; }
+        .midu-empty { color: var(--gmuted); padding: 4px 2px; }
+        .midu-led {
           width: 9px; height: 9px; min-width: 9px; border-radius: 50%;
           display: inline-block; box-shadow: 0 0 6px currentColor;
         }
 
         /* Agenda de próximos eventos: 3 columnas (fecha | nombre del calendario + LED | evento). */
-        .ad-agenda .ad-row { grid-template-columns: 3.6rem minmax(5rem, auto) 1fr; }
-        .ad-agenda .ad-cal {
+        .midu-agenda .midu-row { grid-template-columns: 3.6rem minmax(5rem, auto) 1fr; }
+        .midu-agenda .midu-calcol {
           display: inline-flex; align-items: center; gap: 6px;
           white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
         }
-        .ad-agenda .ad-evento { color: var(--gfg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .midu-agenda .midu-evento { color: var(--gfg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
         /* Pronóstico: 4 columnas (fecha | mín/máx | ícono | descripción); col 2 con dos subdivisiones. */
-        .ad-forecast .ad-row { grid-template-columns: 3.6rem auto 1.6rem 1fr; }
-        .ad-forecast .ad-temp { display: inline-flex; gap: 6px; align-items: baseline; }
-        .ad-forecast .ad-temp b { color: var(--g-peach); font-weight: 700; }
-        .ad-forecast .ad-temp i { color: var(--gmuted); font-style: normal; }
-        .ad-forecast .ad-emoji { text-align: center; }
-        .ad-forecast .ad-desc { color: var(--gfg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .midu-forecast .midu-row { grid-template-columns: 3.6rem auto 1.6rem 1fr; }
+        .midu-forecast .midu-temp { display: inline-flex; gap: 6px; align-items: baseline; }
+        .midu-forecast .midu-temp b { color: var(--g-peach); font-weight: 700; }
+        .midu-forecast .midu-temp i { color: var(--gmuted); font-style: normal; }
+        .midu-forecast .midu-emoji { text-align: center; }
+        .midu-forecast .midu-desc { color: var(--gfg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       '';
 
       # Animación ambiental: Game of Life en células de color, detrás del contenido (variante de life.js).
@@ -781,13 +781,12 @@
           }
           function hex(s) { return /^#[0-9a-fA-F]{3,8}$/.test(s || "") ? s : "#d65d0e"; }
           // innerHTML solo si cambió (evita que el propio MutationObserver entre en bucle con nuestras
-          // mutaciones); guardamos la firma en una propiedad JS, no en un atributo del DOM. Tras pintar,
-          // forzamos display en línea en CADA elemento: gethomepage oculta todos los descendientes de
-          // .service-card con display:none !important desde una capa de CSS, y solo el estilo en línea
-          // (que gana a cualquier hoja, con o sin capas) lo revierte.
+          // mutaciones); guardamos la firma en una propiedad JS, no en un atributo del DOM. Forzamos display
+          // en línea en cada elemento como cinturón de seguridad extra (defensivo); el display correcto ya
+          // viene de las clases midu-*, que al no llevar prefijo "ad-" no las oculta ningún bloqueador.
           var DISP = {
-            "ad-row": "grid", "ad-cal": "flex", "ad-temp": "flex", "ad-led": "inline-block",
-            "ad-fecha": "block", "ad-evento": "block", "ad-desc": "block", "ad-emoji": "block", "ad-empty": "block"
+            "midu-row": "grid", "midu-calcol": "flex", "midu-temp": "flex", "midu-led": "inline-block",
+            "midu-fecha": "block", "midu-evento": "block", "midu-desc": "block", "midu-emoji": "block", "midu-empty": "block"
           };
           function setHTML(el, html) {
             if (el.__html === html) return;
@@ -816,42 +815,41 @@
             });
           }
           // Inyecta (una vez) nuestro contenedor en una tarjeta y lo devuelve, o null si aún no existe.
-          // gethomepage OCULTA cualquier hijo directo de .service-card que no sea un `.service-container`
-          // (así envuelve sus widgets). Por eso un <div> propio salía con display:none. Le ponemos la clase
-          // `service-container` para que lo trate como widget y lo muestre. El estilo en línea es cinturón
-          // de seguridad extra (no dispara el MutationObserver: solo observamos childList, no attributes).
+          // Importante: las clases NO llevan prefijo "ad-" (midu-*), porque los bloqueadores de anuncios
+          // ocultan con display:none !important (origen usuario, gana hasta a los estilos en línea) todo lo
+          // que parezca publicidad por su clase (ad-widget, ad-row, ...); por eso antes no se veía nada.
           function box(sel, cls) {
             var card = document.querySelector(sel + " .service-card");
             if (!card) return null;
             var el = card.querySelector("." + cls);
-            if (!el) { el = document.createElement("div"); el.className = "service-container ad-widget " + cls; card.appendChild(el); }
+            if (!el) { el = document.createElement("div"); el.className = "midu-widget " + cls; card.appendChild(el); }
             el.style.setProperty("display", "flex", "important");
             return el;
           }
           var cache = { forecast: null, agenda: null };
           function renderForecast() {
-            var el = box("#clima-8d", "ad-forecast"); if (!el) return;
+            var el = box("#clima-8d", "midu-forecast"); if (!el) return;
             var it = cache.forecast;
-            if (!it || !it.length) { setHTML(el, '<div class="ad-empty">sin datos</div>'); return; }
+            if (!it || !it.length) { setHTML(el, '<div class="midu-empty">sin datos</div>'); return; }
             setHTML(el, it.map(function (x) {
-              return '<div class="ad-row">'
-                + '<span class="ad-fecha">' + esc(x.fecha) + '</span>'
-                + '<span class="ad-temp"><b>' + esc(x.tmax) + '°</b><i>' + esc(x.tmin) + '°</i></span>'
-                + '<span class="ad-emoji">' + esc(x.emoji) + '</span>'
-                + '<span class="ad-desc">' + esc(x.desc) + '</span>'
+              return '<div class="midu-row">'
+                + '<span class="midu-fecha">' + esc(x.fecha) + '</span>'
+                + '<span class="midu-temp"><b>' + esc(x.tmax) + '°</b><i>' + esc(x.tmin) + '°</i></span>'
+                + '<span class="midu-emoji">' + esc(x.emoji) + '</span>'
+                + '<span class="midu-desc">' + esc(x.desc) + '</span>'
                 + '</div>';
             }).join(""));
           }
           function renderAgenda() {
-            var el = box("#cal-agenda", "ad-agenda"); if (!el) return;
+            var el = box("#cal-agenda", "midu-agenda"); if (!el) return;
             var it = cache.agenda;
-            if (!it || !it.length) { setHTML(el, '<div class="ad-empty">sin eventos próximos</div>'); return; }
+            if (!it || !it.length) { setHTML(el, '<div class="midu-empty">sin eventos próximos</div>'); return; }
             setHTML(el, it.map(function (x) {
               var c = hex(x.color);
-              return '<div class="ad-row">'
-                + '<span class="ad-fecha">' + esc(x.fecha) + '</span>'
-                + '<span class="ad-cal"><span class="ad-led" style="color:' + c + ';background:' + c + '"></span>' + esc(x.calendario) + '</span>'
-                + '<span class="ad-evento">' + esc(x.evento) + '</span>'
+              return '<div class="midu-row">'
+                + '<span class="midu-fecha">' + esc(x.fecha) + '</span>'
+                + '<span class="midu-calcol"><span class="midu-led" style="color:' + c + ';background:' + c + '"></span>' + esc(x.calendario) + '</span>'
+                + '<span class="midu-evento">' + esc(x.evento) + '</span>'
                 + '</div>';
             }).join(""));
           }
