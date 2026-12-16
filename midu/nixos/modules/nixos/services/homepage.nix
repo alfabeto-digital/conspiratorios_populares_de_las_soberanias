@@ -14,16 +14,53 @@
     # {{HOMEPAGE_VAR_X}} en el config de cada widget. AdGuard no lleva credencial (corre sin login
     # en loopback, protegido por Authelia en su vhost).
     sops.secrets.forgejo_homepage_token = { };
-    # URL iCal secreta del calendario de Nextcloud (el widget calendar no sabe autenticarse; usa un
-    # enlace secreto, como la "dirección secreta" de Google Calendar). Va en sops por el token.
+    # URL iCal con credenciales del calendario de Nextcloud. El widget calendar NO sabe autenticarse
+    # (su cliente ignora las credenciales en la URL), así que esta URL la usa el servicio de descarga
+    # de abajo (curl, que sí autentica) y el widget lee la copia local sin credenciales.
     sops.secrets.nextcloud_ical_url = { };
 
     sops.templates."homepage.env".content = ''
       HOMEPAGE_VAR_GRAFANA_PASSWORD=${config.sops.placeholder.grafana_admin_password}
       HOMEPAGE_VAR_FORGEJO_TOKEN=${config.sops.placeholder.forgejo_homepage_token}
       HOMEPAGE_VAR_NEXTCLOUD_TOKEN=${config.sops.placeholder.nextcloud_serverinfo_token}
-      HOMEPAGE_VAR_NEXTCLOUD_ICAL=${config.sops.placeholder.nextcloud_ical_url}
     '';
+
+    # Descarga del calendario a una copia local (curl sí manda el Basic auth incrustado en la URL) y la
+    # sirve sin autenticación solo en 127.0.0.1, para que el widget la lea. Las credenciales quedan en
+    # sops y nunca pasan por el config del widget. Se refresca cada 15 min.
+    systemd.tmpfiles.rules = [ "d /var/lib/homepage-ical 0755 root root - -" ];
+
+    systemd.services.homepage-ical-fetch = {
+      description = "Descargar el calendario iCal de Nextcloud para Homepage";
+      wantedBy = [ "multi-user.target" ];
+      after    = [ "network-online.target" ];
+      wants    = [ "network-online.target" ];
+      serviceConfig.Type = "oneshot";
+      script = ''
+        url="$(cat ${config.sops.secrets.nextcloud_ical_url.path})"
+        if ${pkgs.curl}/bin/curl -fsS --max-time 30 -o /var/lib/homepage-ical/calendar.ics.tmp "$url"; then
+          mv /var/lib/homepage-ical/calendar.ics.tmp /var/lib/homepage-ical/calendar.ics
+          chmod 0644 /var/lib/homepage-ical/calendar.ics
+        else
+          echo "fetch del calendario falló; se conserva la copia anterior" >&2
+          rm -f /var/lib/homepage-ical/calendar.ics.tmp
+        fi
+      '';
+    };
+    systemd.timers.homepage-ical-fetch = {
+      wantedBy = [ "timers.target" ];
+      timerConfig = { OnBootSec = "1min"; OnUnitActiveSec = "15min"; Persistent = true; };
+    };
+    systemd.services.homepage-ical-serve = {
+      description = "Servir el calendario iCal cacheado en 127.0.0.1 para Homepage";
+      wantedBy = [ "multi-user.target" ];
+      after    = [ "homepage-ical-fetch.service" ];
+      serviceConfig = {
+        ExecStart = "${pkgs.python3}/bin/python3 -m http.server ${toString cfg.ical_proxy_port} --bind 127.0.0.1 --directory /var/lib/homepage-ical";
+        Restart   = "always";
+        DynamicUser = true;
+      };
+    };
     # Homepage cachea las variables de entorno al arrancar: si el env/secreto cambia hay que
     # reiniciar el proceso para que las relea. sops-nix lo reinicia cuando la plantilla cambia.
     sops.templates."homepage.env".restartUnits = [ "homepage-dashboard.service" ];
@@ -149,7 +186,7 @@
                   firstDayInWeek = "monday";
                   timezone       = cfg.timezone;
                   integrations   = [
-                    { type = "ical"; name = "Nextcloud"; url = "{{HOMEPAGE_VAR_NEXTCLOUD_ICAL}}"; color = "orange"; }
+                    { type = "ical"; name = "Nextcloud"; url = "http://127.0.0.1:${toString cfg.ical_proxy_port}/calendar.ics"; color = "orange"; }
                   ];
                 };
               }; }
@@ -165,7 +202,7 @@
                   previousDays = 0;
                   timezone     = cfg.timezone;
                   integrations = [
-                    { type = "ical"; name = "Nextcloud"; url = "{{HOMEPAGE_VAR_NEXTCLOUD_ICAL}}"; color = "orange"; params = { showName = true; }; }
+                    { type = "ical"; name = "Nextcloud"; url = "http://127.0.0.1:${toString cfg.ical_proxy_port}/calendar.ics"; color = "orange"; params = { showName = true; }; }
                   ];
                 };
               }; }
