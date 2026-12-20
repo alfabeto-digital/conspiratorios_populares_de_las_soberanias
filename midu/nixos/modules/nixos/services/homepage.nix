@@ -576,16 +576,23 @@
           display: flex !important; flex-wrap: wrap !important; align-items: center !important;
           gap: 8px 14px !important; max-width: 100% !important;
         }
+        /* Saltos de fila forzados (elementos flex de ancho 100% y alto 0): ::before tras título+íconos,
+           ::after tras el buscador. El título crece (flex-grow) y empuja los íconos del sistema a la derecha. */
+        #information-widgets::before { content: ""; order: 3; flex: 1 1 100%; height: 0; margin: 0; padding: 0; }
+        #information-widgets::after  { content: ""; order: 6; flex: 1 1 100%; height: 0; margin: 0; padding: 0; }
         #information-widgets .information-widget-greeting  { order: 1; flex: 1 1 auto; min-width: 0; }
-        #information-widgets .information-widget-resources { order: 2; flex: 0 1 auto; }
-        #information-widgets .midu-search                  { order: 3; flex: 1 1 100%; }
-        #information-widgets .information-widget-datetime  { order: 4; flex: 0 1 auto; }
-        #information-widgets .information-widget-openmeteo { order: 5; flex: 0 1 auto; }
+        #information-widgets .information-widget-resources { order: 2; flex: 0 0 auto; }
+        #information-widgets .midu-search                  { order: 4; flex: 0 1 70%; }
+        #information-widgets .information-widget-datetime  { order: 7; flex: 0 1 auto; }
+        #information-widgets .information-widget-openmeteo { order: 8; flex: 0 1 auto; }
         @media (max-width: 640px) {
+          /* título solo en la 1ª fila, cada bloque de íconos del sistema en su propia fila (2 y 3),
+             luego fecha/hora + clima (4ª fila) y el buscador al final, a todo el ancho. */
           #information-widgets .information-widget-greeting  { flex: 1 1 100%; }
-          #information-widgets .information-widget-resources { flex: 1 1 45%; }
+          #information-widgets .information-widget-resources { flex: 1 1 100%; }
+          #information-widgets .midu-search                  { flex: 1 1 100%; order: 9; }
           #information-widgets .information-widget-datetime,
-          #information-widgets .information-widget-openmeteo { flex: 1 1 100%; }
+          #information-widgets .information-widget-openmeteo { flex: 1 1 auto; }
         }
 
         /* Buscador propio (lo inyecta el customJS): una barra de vidrio a todo el ancho con input + 4
@@ -597,15 +604,20 @@
           box-shadow: 4px 4px 8px var(--glass-shadow), -4px -4px 8px var(--glass-hi);
         }
         .midu-search .midu-q {
-          flex: 1 1 12rem; min-width: 0; background: transparent; border: none; outline: none;
+          flex: 1 1 10rem; min-width: 0; background: transparent; border: none;
           color: var(--gfg); font-family: inherit; font-size: 1rem; padding: 6px 4px;
         }
+        /* Sin el outline azul del navegador al enfocar; en su lugar, un halo peach sutil en la barra. */
+        .midu-search .midu-q:focus, .midu-search .midu-q:focus-visible { outline: none !important; box-shadow: none !important; }
+        .midu-search:focus-within { box-shadow: 4px 4px 8px var(--glass-shadow), -4px -4px 8px var(--glass-hi), 0 0 0 2px var(--g-peach); }
         .midu-search .midu-q::placeholder { color: var(--gmuted); }
         .midu-search .midu-sbtns { display: flex; gap: 6px; flex: 0 0 auto; flex-wrap: wrap; }
+        /* Botones = íconos (glifos Nerd Font). Cuadrados, sin texto. */
         .midu-search .midu-sbtns button {
-          font-family: inherit; cursor: pointer; color: var(--gfg);
+          font-family: "ShureTechMono Nerd Font", "ProFont IIx Nerd Font", ui-monospace, monospace;
+          cursor: pointer; color: var(--gfg);
           background: var(--btn-bg); border: 1px solid var(--glass-edge); border-radius: 8px;
-          padding: 6px 10px; font-size: .85rem;
+          width: 36px; height: 36px; display: grid; place-items: center; font-size: 1.15rem; line-height: 1;
           box-shadow: 3px 3px 6px var(--glass-shadow), -3px -3px 6px var(--glass-hi);
           transition: transform .12s ease, box-shadow .12s ease, color .12s ease;
         }
@@ -952,10 +964,10 @@
             box.innerHTML =
               '<input class="midu-q" type="text" placeholder="Buscar, traducir o convertir (p. ej. 100 usd cop)…" aria-label="Buscar">'
               + '<div class="midu-sbtns">'
-              +   '<button type="button" data-t="ddg" title="DuckDuckGo sin IA">DuckDuckGo</button>'
-              +   '<button type="button" data-t="duckai" title="duck.ai">duck.ai</button>'
-              +   '<button type="button" data-t="tr" title="Traducir (SimplyTranslate)">Traducir</button>'
-              +   '<button type="button" data-t="cur" title="Convertir moneda (FOSS, cubre COP)">Moneda</button>'
+              +   '<button type="button" data-t="ddg" aria-label="DuckDuckGo sin IA"></button>'
+              +   '<button type="button" data-t="duckai" aria-label="duck.ai"></button>'
+              +   '<button type="button" data-t="tr" aria-label="Traducir"></button>'
+              +   '<button type="button" data-t="cur" aria-label="Convertir moneda"></button>'
               + '</div>'
               + '<div class="midu-sresult" hidden></div>';
             host.appendChild(box);
@@ -967,7 +979,7 @@
               res.hidden = true;
               if (t === "ddg")    { open2("https://noai.duckduckgo.com/?q=" + encodeURIComponent(v)); return; }
               if (t === "duckai") { open2("https://duck.ai"); return; }
-              if (t === "tr")     { open2("https://simplytranslate.org/?engine=google&sl=auto&tl=es&text=" + encodeURIComponent(v)); return; }
+              if (t === "tr")     { open2("https://libretranslate.com/?source=auto&target=es&q=" + encodeURIComponent(v)); return; }
               if (t === "cur") {
                 var m = v.match(/([\d.,]+)\s*([a-zA-Z]{3})\s*(?:to|a|en|->|-)?\s*([a-zA-Z]{3})/);
                 if (!m) { res.textContent = "Escribe: 100 usd cop"; res.hidden = false; return; }
