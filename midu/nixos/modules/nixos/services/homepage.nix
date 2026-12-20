@@ -572,27 +572,26 @@
         /* Encabezado por filas (flex con order):
            escritorio -> fila 1: título + íconos del sistema; fila 2: buscador; fila 3: fecha/hora + clima.
            móvil      -> el título ocupa la fila 1 solo, y los íconos del sistema bajan a las filas 2–3. */
+        /* Encabezado en filas apiladas. Estructura real de gethomepage:
+             #information-widgets
+               ├─ #widgets-wrap (justify-between)  ->  título (izq) + #information-widgets-right (íconos, der)
+               └─ .midu-search
+           El customJS mueve datetime + openmeteo a un contenedor propio (#midu-dtw) como última fila, y
+           deja #information-widgets-right solo con los recursos (íconos del sistema). */
         #information-widgets {
-          display: flex !important; flex-wrap: wrap !important; align-items: center !important;
-          gap: 8px 14px !important; max-width: 100% !important;
+          display: flex !important; flex-direction: column !important; align-items: stretch !important;
+          gap: 12px !important; max-width: 100% !important;
         }
-        /* Saltos de fila forzados (elementos flex de ancho 100% y alto 0): ::before tras título+íconos,
-           ::after tras el buscador. El título crece (flex-grow) y empuja los íconos del sistema a la derecha. */
-        #information-widgets::before { content: ""; order: 3; flex: 1 1 100%; height: 0; margin: 0; padding: 0; }
-        #information-widgets::after  { content: ""; order: 6; flex: 1 1 100%; height: 0; margin: 0; padding: 0; }
-        #information-widgets .information-widget-greeting  { order: 1; flex: 1 1 auto; min-width: 0; }
-        #information-widgets .information-widget-resources { order: 2; flex: 0 0 auto; }
-        #information-widgets .midu-search                  { order: 4; flex: 0 1 70%; }
-        #information-widgets .information-widget-datetime  { order: 7; flex: 0 1 auto; }
-        #information-widgets .information-widget-openmeteo { order: 8; flex: 0 1 auto; }
+        #widgets-wrap { align-items: center !important; }
+        /* Buscador centrado al 70% del ancho en escritorio. */
+        #information-widgets .midu-search { width: 70% !important; align-self: center !important; }
+        /* Fila de fecha/hora + clima (la crea el customJS), centrada. */
+        #midu-dtw { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px; }
         @media (max-width: 640px) {
-          /* título solo en la 1ª fila, cada bloque de íconos del sistema en su propia fila (2 y 3),
-             luego fecha/hora + clima (4ª fila) y el buscador al final, a todo el ancho. */
-          #information-widgets .information-widget-greeting  { flex: 1 1 100%; }
-          #information-widgets .information-widget-resources { flex: 1 1 100%; }
-          #information-widgets .midu-search                  { flex: 1 1 100%; order: 9; }
-          #information-widgets .information-widget-datetime,
-          #information-widgets .information-widget-openmeteo { flex: 1 1 auto; }
+          /* móvil: título en su fila; los íconos del sistema debajo (envuelven en 2 filas); buscador a todo el ancho. */
+          #widgets-wrap .information-widget-greeting { flex: 1 1 100% !important; }
+          #widgets-wrap #information-widgets-right   { flex: 1 1 100% !important; }
+          #information-widgets .midu-search          { width: 100% !important; }
         }
 
         /* Buscador propio (lo inyecta el customJS): una barra de vidrio a todo el ancho con input + 4
@@ -999,7 +998,26 @@
             box.querySelectorAll("button").forEach(function (b) { b.addEventListener("click", function () { go(b.dataset.t); }); });
             q.addEventListener("keydown", function (e) { if (e.key === "Enter") go("ddg"); });
           }
-          function refresh() { tagWidgets(); openByDefault(); renderAll(); buildSearch(); }
+          // Reordena el encabezado a 3 filas: (1) #widgets-wrap = título + íconos del sistema,
+          // (2) buscador, (3) #midu-dtw = fecha/hora + clima. gethomepage mete datetime y openmeteo dentro
+          // de #information-widgets-right (junto a los íconos); los sacamos a #midu-dtw y lo dejamos de
+          // último. Todo con guardas para no entrar en bucle con el MutationObserver.
+          function layoutHeader() {
+            var iw = document.querySelector("#information-widgets");
+            if (!iw) return;
+            var search = iw.querySelector(".midu-search");
+            var dt = document.querySelector(".information-widget-datetime");
+            var om = document.querySelector(".information-widget-openmeteo");
+            var dtw = iw.querySelector("#midu-dtw");
+            if (!dtw) { dtw = document.createElement("div"); dtw.id = "midu-dtw"; }
+            if (dt && dt.parentElement !== dtw) dtw.appendChild(dt);
+            if (om && om.parentElement !== dtw) dtw.appendChild(om);
+            var ordered = dtw.parentElement === iw && search && search.parentElement === iw
+              && search.nextElementSibling === dtw
+              && search.previousElementSibling && search.previousElementSibling.id === "widgets-wrap";
+            if (search && !ordered) { iw.appendChild(search); iw.appendChild(dtw); }
+          }
+          function refresh() { tagWidgets(); openByDefault(); renderAll(); buildSearch(); layoutHeader(); }
 
           document.addEventListener("click", function (e) {
             var title = e.target.closest && e.target.closest(".service-title");
