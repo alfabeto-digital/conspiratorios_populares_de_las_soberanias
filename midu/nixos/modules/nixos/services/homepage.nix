@@ -633,13 +633,15 @@
           width: 38px; height: 38px; padding: 0 !important;
           /* centrado del glifo con !important: una regla en capa de gethomepage lo desalineaba (el mismo
              problema que vimos con los widgets ocultos); el estilo propio con !important gana. */
-          /* Mismo método de centrado que la página principal (info/custom.css .a11y-icon): inline-flex con
-             align/justify center y line-height 1. Centra el glifo en ambos ejes sin trucos. */
           display: inline-flex !important; align-items: center !important; justify-content: center !important;
-          text-align: center !important; font-size: 1.25rem !important; line-height: 1 !important;
+          text-align: center !important; font-size: 1.25rem !important; line-height: 1 !important; overflow: hidden;
           box-shadow: 3px 3px 6px var(--glass-shadow), -3px -3px 6px var(--glass-hi);
           transition: transform .12s ease, box-shadow .12s ease, color .12s ease;
         }
+        /* El glifo va en un span (line-height:0 => su línea base queda en el centro vertical del botón) que
+           el customJS centra por la caja de TINTA real en X e Y (los glifos de la Nerd Font tienen tamaños
+           y bearings irregulares, así que flex por sí solo no basta). */
+        .midu-search .midu-sbtns .midu-ico { display: inline-block; line-height: 0; }
         .midu-search .midu-sbtns button:hover  { color: var(--g-peach); transform: translateY(-1px); }
         .midu-search .midu-sbtns button:active { transform: translateY(0); box-shadow: inset 2px 2px 5px var(--glass-shadow), inset -2px -2px 5px var(--glass-hi); }
         .midu-search .midu-sresult { flex: 1 1 100%; color: var(--gmuted); font-size: .9rem; padding: 2px 4px; }
@@ -983,10 +985,10 @@
             box.innerHTML =
               '<input class="midu-q" type="text" placeholder="Buscar, traducir o convertir" aria-label="Buscar">'
               + '<div class="midu-sbtns">'
-              +   '<button type="button" data-t="ddg" aria-label="DuckDuckGo sin IA">\u{F01E5}</button>'
-              +   '<button type="button" data-t="duckai" aria-label="duck.ai">\u{F06A9}</button>'
-              +   '<button type="button" data-t="tr" aria-label="Traducir"></button>'
-              +   '<button type="button" data-t="cur" aria-label="Convertir moneda"></button>'
+              +   '<button type="button" data-t="ddg" aria-label="DuckDuckGo sin IA"><span class="midu-ico">\u{F01E5}</span></button>'
+              +   '<button type="button" data-t="duckai" aria-label="duck.ai"><span class="midu-ico">\u{F06A9}</span></button>'
+              +   '<button type="button" data-t="tr" aria-label="Traducir"><span class="midu-ico"></span></button>'
+              +   '<button type="button" data-t="cur" aria-label="Convertir moneda"><span class="midu-ico"></span></button>'
               + '</div>'
               + '<div class="midu-sresult" hidden></div>';
             host.appendChild(box);
@@ -1017,6 +1019,27 @@
             }
             box.querySelectorAll("button").forEach(function (b) { b.addEventListener("click", function () { go(b.dataset.t); }); });
             q.addEventListener("keydown", function (e) { if (e.key === "Enter") go("ddg"); });
+            // Centrado por la caja de TINTA real (X e Y). actualBoundingBox* sí existe en Firefox. Con
+            // line-height:0 la línea base queda en el centro vertical; con justify-center el AVANCE del glifo
+            // queda centrado en X. Corregimos el desfase de la tinta respecto a esos centros en ambos ejes.
+            var cvx = document.createElement("canvas").getContext("2d");
+            function centerIco(sp) {
+              try {
+                sp.style.transform = "none";
+                var cs = getComputedStyle(sp);
+                cvx.font = cs.fontSize + " " + cs.fontFamily;
+                cvx.textBaseline = "alphabetic"; cvx.textAlign = "start";
+                var m = cvx.measureText(sp.textContent);
+                if (m.actualBoundingBoxRight == null) return;
+                var tx = (m.width - (m.actualBoundingBoxRight - m.actualBoundingBoxLeft)) / 2;
+                var ty = (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
+                sp.style.transform = "translate(" + tx.toFixed(2) + "px," + ty.toFixed(2) + "px)";
+              } catch (e) {}
+            }
+            function recenter() { box.querySelectorAll(".midu-ico").forEach(centerIco); }
+            recenter();
+            if (document.fonts && document.fonts.ready) document.fonts.ready.then(recenter);
+            setTimeout(recenter, 600);
           }
           // Reordena el encabezado a 3 filas: (1) #widgets-wrap = título + íconos del sistema,
           // (2) buscador, (3) #midu-dtw = fecha/hora + clima. gethomepage mete datetime y openmeteo dentro
