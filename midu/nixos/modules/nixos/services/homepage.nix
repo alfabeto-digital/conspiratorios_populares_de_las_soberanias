@@ -353,10 +353,10 @@
       # customJS. Las coordenadas del clima vienen de config.nix.
       widgets = [
         { greeting = { text_size = "4xl"; text = "alfabeto.digital"; }; }
-        # Íconos del sistema: CPU, memoria, temperatura de CPU y disco de sistema.
-        { resources = { label = "Sistema"; cpu = true; memory = true; cputemp = true; disk = "/"; }; }
-        # Espacio del arreglo RAID 1 (almacenamiento local en espejo).
-        { resources = { label = "RAID 1"; disk = storagePath; }; }
+        # Íconos del sistema: CPU, memoria, temperatura de CPU y disco de sistema (sin etiqueta).
+        { resources = { cpu = true; memory = true; cputemp = true; disk = "/"; }; }
+        # Espacio del arreglo RAID 1 (almacenamiento local en espejo), sin etiqueta.
+        { resources = { disk = storagePath; }; }
         { datetime = { text_size = "xl"; locale = "es"; format = { dateStyle = "long"; timeStyle = "short"; hour12 = false; }; }; }
         { openmeteo = { label = "Clima"; latitude = cfg.latitude; longitude = cfg.longitude; timezone = cfg.timezone; units = "metric"; cache = 15; }; }
       ];
@@ -515,15 +515,15 @@
           --glass-hi:rgba(255,251,224,0.55); --glass-edge:rgba(255,251,224,0.40); --glass-shadow:rgba(0,0,0,0.20);
           --btn-bg:rgba(249,245,215,0.82);
           --page-grad:linear-gradient(0deg,#f9f5d7,#f9f5d7c5);
-          /* velo del color base sobre la animación (+20% de opacidad), para separar el fondo de los botones */
-          --page-scrim:rgba(249,245,215,0.20);
+          /* velo del color base sobre la animación, para separar el fondo de los botones */
+          --page-scrim:rgba(249,245,215,0.40);
           --gfg:#282828; --gmuted:#665c54;
         }
         html.dark {
           --glass-hi:rgba(213,196,161,0.16); --glass-edge:rgba(213,196,161,0.16); --glass-shadow:rgba(0,0,0,0.45);
           --btn-bg:rgba(50,48,47,0.80);
           --page-grad:linear-gradient(0deg,#282828,#282828c5);
-          --page-scrim:rgba(40,40,40,0.20);
+          --page-scrim:rgba(40,40,40,0.40);
           --gfg:#fbf1c7; --gmuted:#bdae93;
         }
 
@@ -964,10 +964,10 @@
             box.innerHTML =
               '<input class="midu-q" type="text" placeholder="Buscar, traducir o convertir (p. ej. 100 usd cop)…" aria-label="Buscar">'
               + '<div class="midu-sbtns">'
-              +   '<button type="button" data-t="ddg" aria-label="DuckDuckGo sin IA"></button>'
-              +   '<button type="button" data-t="duckai" aria-label="duck.ai"></button>'
+              +   '<button type="button" data-t="ddg" aria-label="DuckDuckGo sin IA">\u{F01E5}</button>'
+              +   '<button type="button" data-t="duckai" aria-label="duck.ai">\u{F06A9}</button>'
               +   '<button type="button" data-t="tr" aria-label="Traducir"></button>'
-              +   '<button type="button" data-t="cur" aria-label="Convertir moneda"></button>'
+              +   '<button type="button" data-t="cur" aria-label="Convertir moneda"></button>'
               + '</div>'
               + '<div class="midu-sresult" hidden></div>';
             host.appendChild(box);
