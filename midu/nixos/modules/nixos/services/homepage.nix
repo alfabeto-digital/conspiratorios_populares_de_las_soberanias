@@ -649,8 +649,17 @@
           color: var(--g-peach); border-color: var(--g-peach);
           box-shadow: inset 2px 2px 5px var(--glass-shadow), inset -2px -2px 5px var(--glass-hi), 0 0 0 1px var(--g-peach);
         }
-        .midu-search .midu-sresult { flex: 1 1 100%; color: var(--gmuted); font-size: .9rem; padding: 2px 4px; }
+        /* Resultado del buscador (/info, listas de precios, conversión): grilla de 3 columnas en
+           escritorio que baja a 2 y luego a 1 en móvil. Los mensajes de una línea ocupan todo el ancho. */
+        .midu-search .midu-sresult {
+          flex: 1 1 100%; color: var(--gmuted); font-size: .9rem; padding: 2px 4px;
+          display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px 16px;
+        }
         .midu-search .midu-sresult[hidden] { display: none; }
+        .midu-search .midu-sr-item { min-width: 0; }
+        .midu-search .midu-sr-full { grid-column: 1 / -1; }
+        @media (max-width: 900px) { .midu-search .midu-sresult { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        @media (max-width: 560px) { .midu-search .midu-sresult { grid-template-columns: 1fr; } }
         /* Títulos de sección (capas) = H2 del sitio main: DaddyTimeMono + teal. */
         .service-group-name {
           font-family:"DaddyTimeMono Nerd Font", ui-monospace, monospace !important;
@@ -1010,6 +1019,13 @@
               tr: "Traducir (ej: hello en es, /info)",
               cur: "Convertir (ej: 100 usd cop, /info)"
             };
+            // Catálogos para /info (moneda/idioma + su diminutivo).
+            var CUR = ["USD dólar", "EUR euro", "COP peso colombiano", "MXN peso mexicano", "BRL real brasileño", "GBP libra", "ARS peso argentino", "CLP peso chileno", "PEN sol peruano", "CAD dólar canadiense", "JPY yen", "CNY yuan", "ILS séquel israelí"];
+            var LANGS = ["es español", "en inglés", "fr francés", "de alemán", "it italiano", "pt portugués", "ru ruso", "zh chino", "ja japonés", "ar árabe", "nl neerlandés", "pl polaco"];
+            var CUR_API = "https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/";
+            // Render en la grilla: items = celdas; msg = una línea a todo el ancho.
+            function showItems(arr) { res.innerHTML = arr.map(function (x) { return '<span class="midu-sr-item">' + x + '</span>'; }).join(""); res.hidden = false; }
+            function showMsg(html) { res.innerHTML = '<span class="midu-sr-full">' + html + '</span>'; res.hidden = false; }
             function setMode(m) {
               mode = m;
               box.querySelectorAll(".midu-sbtns button").forEach(function (b) {
@@ -1017,14 +1033,31 @@
                 b.classList.toggle("midu-active", t === m || (m === "search" && t === "ddg"));
               });
               q.placeholder = LABEL[m]; q.setAttribute("aria-label", LABEL[m]);
-              res.hidden = true;
+              if (m === "cur") showRates(); else res.hidden = true;   // al entrar a convertir, precios por defecto
             }
-            // /info: lista rápida de monedas e idiomas con sus diminutivos.
+            // /info contextual: en traducir solo idiomas, en convertir solo monedas, en buscar ambas.
             function showInfo() {
-              res.innerHTML =
-                '<strong>Monedas:</strong> USD dólar · EUR euro · COP peso colombiano · MXN peso mexicano · BRL real · GBP libra · ARS peso argentino · CLP peso chileno · PEN sol · CAD dólar canadiense · JPY yen · CNY yuan<br>'
-              + '<strong>Idiomas:</strong> es español · en inglés · fr francés · de alemán · it italiano · pt portugués · ru ruso · zh chino · ja japonés · ar árabe · nl neerlandés · pl polaco';
+              if (mode === "cur") { showItems(CUR); return; }
+              if (mode === "tr")  { showItems(LANGS); return; }
+              res.innerHTML = '<span class="midu-sr-full"><strong>Monedas</strong></span>'
+                + CUR.map(function (x) { return '<span class="midu-sr-item">' + x + '</span>'; }).join("")
+                + '<span class="midu-sr-full"><strong>Idiomas</strong></span>'
+                + LANGS.map(function (x) { return '<span class="midu-sr-item">' + x + '</span>'; }).join("");
               res.hidden = false;
+            }
+            // Lista de precios por defecto al abrir convertir: 1 <divisa> en COP.
+            function showRates() {
+              var bases = ["usd", "gbp", "eur", "mxn", "ils"];
+              showMsg("Cargando precios…");
+              Promise.all(bases.map(function (b) {
+                return fetch(CUR_API + b + ".json")
+                  .then(function (r) { return r.ok ? r.json() : null; })
+                  .then(function (d) {
+                    var rate = d && d[b] && d[b]["cop"];
+                    return "1 " + b.toUpperCase() + " = " + (rate != null ? Number(rate).toLocaleString("es-CO", { maximumFractionDigits: 0 }) + " COP" : "—");
+                  })
+                  .catch(function () { return "1 " + b.toUpperCase() + " = —"; });
+              })).then(function (items) { if (mode === "cur") showItems(items); });
             }
             function run() {
               var v = (q.value || "").trim();
@@ -1046,17 +1079,17 @@
               }
               if (mode === "cur") {
                 var m = v.match(/([\d.,]+)\s*([a-zA-Z]{3})\s*(?:to|a|en|->|-)?\s*([a-zA-Z]{3})/);
-                if (!m) { res.textContent = "Escribe: 100 usd cop"; res.hidden = false; return; }
+                if (!m) { showMsg("Escribe: 100 usd cop"); return; }
                 var amt = parseFloat(m[1].replace(/,/g, "")), from = m[2].toLowerCase(), to = m[3].toLowerCase();
-                res.textContent = "Convirtiendo…"; res.hidden = false;
-                fetch("https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/" + from + ".json")
+                showMsg("Convirtiendo…");
+                fetch(CUR_API + from + ".json")
                   .then(function (r) { return r.ok ? r.json() : null; })
                   .then(function (d) {
                     var rate = d && d[from] && d[from][to];
-                    if (rate != null) res.textContent = amt + " " + from.toUpperCase() + " = " + (amt * rate).toLocaleString("es-CO", { maximumFractionDigits: 2 }) + " " + to.toUpperCase();
-                    else res.textContent = "No se pudo convertir " + from.toUpperCase() + " → " + to.toUpperCase();
+                    if (rate != null) showMsg(amt + " " + from.toUpperCase() + " = " + (amt * rate).toLocaleString("es-CO", { maximumFractionDigits: 2 }) + " " + to.toUpperCase());
+                    else showMsg("No se pudo convertir " + from.toUpperCase() + " → " + to.toUpperCase());
                   })
-                  .catch(function () { res.textContent = "Error al consultar la tasa"; });
+                  .catch(function () { showMsg("Error al consultar la tasa"); });
                 return;
               }
             }
