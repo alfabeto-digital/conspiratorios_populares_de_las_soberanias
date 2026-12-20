@@ -546,6 +546,10 @@
            lados, así el margen derecho iguala al izquierdo. Se incluye la cabecera (#information-widgets)
            para que quede alineada con los grupos. */
         #inner_wrapper { padding-inline: 0.5rem !important; scrollbar-gutter: stable both-edges !important; }
+        /* El contenido lo encajona un contenedor Tailwind (.container) a ~1280px y lo centra, dejando mucho
+           margen a los lados en pantallas anchas. Le quitamos el ancho máximo para aprovechar todo el ancho
+           (así los íconos del sistema y las tarjetas llegan hasta el borde). */
+        #inner_wrapper .container { max-width: none !important; width: 100% !important; }
         /* Márgenes laterales reducidos a un valor pequeño (antes 1.3rem), para aprovechar el ancho. */
         #information-widgets, #services, #layout-groups, #bookmarks, #tabs {
           margin-left: 0.35rem !important; margin-right: 0.35rem !important;
@@ -633,9 +637,10 @@
           box-shadow: 3px 3px 6px var(--glass-shadow), -3px -3px 6px var(--glass-hi);
           transition: transform .12s ease, box-shadow .12s ease, color .12s ease;
         }
-        /* El glifo va en un span propio para poder empujarlo (las Nerd Font mono dibujan varios íconos,
-           sobre todo los de Material Design, altos dentro de la caja). translateY lo baja al centro visual. */
-        .midu-search .midu-sbtns .midu-ico { display: inline-block; line-height: 1; transform: translateY(0.08em); }
+        /* El glifo va en un span propio; el customJS mide sus métricas reales (ink ascent/descent) y le
+           pone un translateY calculado para centrarlo verticalmente (las Nerd Font mono dibujan varios
+           íconos, sobre todo los de Material Design, altos dentro de la caja). */
+        .midu-search .midu-sbtns .midu-ico { display: inline-block; line-height: 1; }
         .midu-search .midu-sbtns button:hover  { color: var(--g-peach); transform: translateY(-1px); }
         .midu-search .midu-sbtns button:active { transform: translateY(0); box-shadow: inset 2px 2px 5px var(--glass-shadow), inset -2px -2px 5px var(--glass-hi); }
         .midu-search .midu-sresult { flex: 1 1 100%; color: var(--gmuted); font-size: .9rem; padding: 2px 4px; }
@@ -1013,6 +1018,23 @@
             }
             box.querySelectorAll("button").forEach(function (b) { b.addEventListener("click", function () { go(b.dataset.t); }); });
             q.addEventListener("keydown", function (e) { if (e.key === "Enter") go("ddg"); });
+            // Centrado vertical calculado: medimos las métricas reales del glifo y lo empujamos para que su
+            // tinta (no la caja de línea) quede en el centro del botón. Se recalcula cuando cargan las fuentes.
+            var cvx = document.createElement("canvas").getContext("2d");
+            function centerIco(sp) {
+              try {
+                var cs = getComputedStyle(sp);
+                cvx.font = cs.fontSize + " " + cs.fontFamily;
+                var m = cvx.measureText(sp.textContent);
+                var shift = ((m.actualBoundingBoxAscent - m.actualBoundingBoxDescent)
+                           - (m.fontBoundingBoxAscent - m.fontBoundingBoxDescent)) / 2;
+                sp.style.transform = "translateY(" + shift.toFixed(2) + "px)";
+              } catch (e) {}
+            }
+            function recenter() { box.querySelectorAll(".midu-ico").forEach(centerIco); }
+            recenter();
+            if (document.fonts && document.fonts.ready) document.fonts.ready.then(recenter);
+            setTimeout(recenter, 600);
           }
           // Reordena el encabezado a 3 filas: (1) #widgets-wrap = título + íconos del sistema,
           // (2) buscador, (3) #midu-dtw = fecha/hora + clima. gethomepage mete datetime y openmeteo dentro
