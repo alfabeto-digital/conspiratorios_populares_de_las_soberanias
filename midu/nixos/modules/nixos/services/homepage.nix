@@ -644,6 +644,11 @@
         .midu-search .midu-sbtns .midu-ico { display: inline-block; line-height: 1; }
         .midu-search .midu-sbtns button:hover  { color: var(--g-peach); transform: translateY(-1px); }
         .midu-search .midu-sbtns button:active { transform: translateY(0); box-shadow: inset 2px 2px 5px var(--glass-shadow), inset -2px -2px 5px var(--glass-hi); }
+        /* Modo activo (lo marca el customJS): acento peach persistente hasta cambiar de modo. */
+        .midu-search .midu-sbtns button.midu-active {
+          color: var(--g-peach); border-color: var(--g-peach);
+          box-shadow: inset 2px 2px 5px var(--glass-shadow), inset -2px -2px 5px var(--glass-hi), 0 0 0 1px var(--g-peach);
+        }
         .midu-search .midu-sresult { flex: 1 1 100%; color: var(--gmuted); font-size: .9rem; padding: 2px 4px; }
         .midu-search .midu-sresult[hidden] { display: none; }
         /* Títulos de sección (capas) = H2 del sitio main: DaddyTimeMono + teal. */
@@ -983,7 +988,7 @@
             var box = document.createElement("div");
             box.className = "midu-search";
             box.innerHTML =
-              '<input class="midu-q" type="text" placeholder="Buscar, traducir o convertir" aria-label="Buscar">'
+              '<input class="midu-q" type="text" placeholder="Buscar" aria-label="Buscar">'
               + '<div class="midu-sbtns">'
               +   '<button type="button" data-t="ddg" aria-label="DuckDuckGo sin IA"><span class="midu-ico">\u{F01E5}</span></button>'
               +   '<button type="button" data-t="duckai" aria-label="duck.ai"><span class="midu-ico">\u{F06A9}</span></button>'
@@ -995,13 +1000,34 @@
             var q = box.querySelector(".midu-q");
             var res = box.querySelector(".midu-sresult");
             function open2(u) { window.open(u, "_blank", "noopener"); }
-            function go(t) {
+            // Modo activo del buscador: "search" (duck/DuckDuckGo), "tr" (traducir) o "cur" (convertir).
+            // El botón del modo activo se marca con midu-active (acento peach) y se mantiene hasta cambiar
+            // de modo. El placeholder refleja el modo. duck.ai es una acción instantánea: abre y no cambia
+            // el modo. El modo "search" lo representa el botón duck.
+            var mode = "search";
+            var LABEL = { search: "Buscar", tr: "Traducir", cur: "Convertir" };
+            function setMode(m) {
+              mode = m;
+              box.querySelectorAll(".midu-sbtns button").forEach(function (b) {
+                var t = b.dataset.t;
+                b.classList.toggle("midu-active", t === m || (m === "search" && t === "ddg"));
+              });
+              q.placeholder = LABEL[m]; q.setAttribute("aria-label", LABEL[m]);
+              res.hidden = true;
+            }
+            function run() {
               var v = (q.value || "").trim();
               res.hidden = true;
-              if (t === "ddg")    { open2("https://noai.duckduckgo.com/?q=" + encodeURIComponent(v)); return; }
-              if (t === "duckai") { open2("https://duck.ai"); return; }
-              if (t === "tr")     { open2("https://libretranslate.com/?source=auto&target=es&q=" + encodeURIComponent(v)); return; }
-              if (t === "cur") {
+              if (mode === "search") { open2("https://noai.duckduckgo.com/?q=" + encodeURIComponent(v)); return; }
+              if (mode === "tr") {
+                // "texto xx" al final => idioma destino xx; si no, destino español por defecto.
+                var mm = v.match(/^(.*\S)\s+([a-zA-Z]{2})$/);
+                var target = "es", query = v;
+                if (mm) { query = mm[1]; target = mm[2].toLowerCase(); }
+                open2("https://libretranslate.com/?source=auto&target=" + encodeURIComponent(target) + "&q=" + encodeURIComponent(query));
+                return;
+              }
+              if (mode === "cur") {
                 var m = v.match(/([\d.,]+)\s*([a-zA-Z]{3})\s*(?:to|a|en|->|-)?\s*([a-zA-Z]{3})/);
                 if (!m) { res.textContent = "Escribe: 100 usd cop"; res.hidden = false; return; }
                 var amt = parseFloat(m[1].replace(/,/g, "")), from = m[2].toLowerCase(), to = m[3].toLowerCase();
@@ -1017,8 +1043,19 @@
                 return;
               }
             }
-            box.querySelectorAll("button").forEach(function (b) { b.addEventListener("click", function () { go(b.dataset.t); }); });
-            q.addEventListener("keydown", function (e) { if (e.key === "Enter") go("ddg"); });
+            box.querySelectorAll("button").forEach(function (b) {
+              b.addEventListener("click", function () {
+                var t = b.dataset.t;
+                if (t === "duckai") { open2("https://duck.ai"); return; }   // acción instantánea, sin modo
+                if (t === "ddg") {                                          // duck: en modo search busca; si no, pasa a search
+                  if (mode === "search") run(); else { setMode("search"); q.focus(); }
+                  return;
+                }
+                setMode(t); q.focus();                                      // tr / cur: solo cambian de modo
+              });
+            });
+            q.addEventListener("keydown", function (e) { if (e.key === "Enter") run(); });
+            setMode("search");
             // Centrado por la caja de TINTA real (X e Y). actualBoundingBox* sí existe en Firefox. Con
             // line-height:0 la línea base queda en el centro vertical; con justify-center el AVANCE del glifo
             // queda centrado en X. Corregimos el desfase de la tinta respecto a esos centros en ambos ejes.
