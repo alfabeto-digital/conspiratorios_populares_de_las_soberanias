@@ -550,9 +550,9 @@
            margen a los lados en pantallas anchas. Le quitamos el ancho máximo para aprovechar todo el ancho
            (así los íconos del sistema y las tarjetas llegan hasta el borde). */
         #inner_wrapper .container { max-width: none !important; width: 100% !important; }
-        /* Márgenes laterales reducidos a un valor pequeño (antes 1.3rem), para aprovechar el ancho. */
+        /* Borde lateral a cada lado (porcentaje del ancho, escalable). Subido desde 0.35rem para dar aire. */
         #information-widgets, #services, #layout-groups, #bookmarks, #tabs {
-          margin-left: 0.35rem !important; margin-right: 0.35rem !important;
+          margin-left: 3% !important; margin-right: 3% !important;
         }
 
         /* El fondo del documento (html) al tono base y el pie transparente, para que el final de la
@@ -600,9 +600,12 @@
         /* Fila 3: fecha/hora + clima (lo arma el customJS), centrada. */
         #midu-dtw { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px; }
         @media (max-width: 640px) {
-          /* móvil: título centrado en su fila; los íconos del sistema fluyen debajo (temp y RAID juntos). */
+          /* móvil: título centrado en su fila; los íconos del sistema fluyen debajo (temp y RAID juntos).
+             El row-gap de #widgets-wrap (18px) iguala el espacio título↔íconos con el espacio íconos↔buscador
+             (= el gap de 18px de #information-widgets, quitándole la separación extra del buscador). */
+          #widgets-wrap { gap: 18px 10px !important; }
           #widgets-wrap > .information-widget-greeting { flex: 1 1 100% !important; margin-right: 0 !important; text-align: center !important; }
-          #information-widgets .midu-search { width: 100% !important; }
+          #information-widgets .midu-search { width: 100% !important; margin: 0 auto !important; }
         }
 
         /* Buscador propio (lo inyecta el customJS): una barra de vidrio a todo el ancho con input + 4
@@ -630,15 +633,13 @@
           width: 38px; height: 38px; padding: 0 !important;
           /* centrado del glifo con !important: una regla en capa de gethomepage lo desalineaba (el mismo
              problema que vimos con los widgets ocultos); el estilo propio con !important gana. */
+          /* Mismo método de centrado que la página principal (info/custom.css .a11y-icon): inline-flex con
+             align/justify center y line-height 1. Centra el glifo en ambos ejes sin trucos. */
           display: inline-flex !important; align-items: center !important; justify-content: center !important;
-          text-align: center !important; font-size: 1.25rem !important; line-height: 1 !important; overflow: hidden;
+          text-align: center !important; font-size: 1.25rem !important; line-height: 1 !important;
           box-shadow: 3px 3px 6px var(--glass-shadow), -3px -3px 6px var(--glass-hi);
           transition: transform .12s ease, box-shadow .12s ease, color .12s ease;
         }
-        /* El glifo va en un span propio; el customJS mide sus métricas reales (ink ascent/descent) y le
-           pone un translateY calculado para centrarlo verticalmente (las Nerd Font mono dibujan varios
-           íconos, sobre todo los de Material Design, altos dentro de la caja). */
-        .midu-search .midu-sbtns .midu-ico { display: inline-block; line-height: 0; }
         .midu-search .midu-sbtns button:hover  { color: var(--g-peach); transform: translateY(-1px); }
         .midu-search .midu-sbtns button:active { transform: translateY(0); box-shadow: inset 2px 2px 5px var(--glass-shadow), inset -2px -2px 5px var(--glass-hi); }
         .midu-search .midu-sresult { flex: 1 1 100%; color: var(--gmuted); font-size: .9rem; padding: 2px 4px; }
@@ -982,10 +983,10 @@
             box.innerHTML =
               '<input class="midu-q" type="text" placeholder="Buscar, traducir o convertir" aria-label="Buscar">'
               + '<div class="midu-sbtns">'
-              +   '<button type="button" data-t="ddg" aria-label="DuckDuckGo sin IA"><span class="midu-ico">\u{F01E5}</span></button>'
-              +   '<button type="button" data-t="duckai" aria-label="duck.ai"><span class="midu-ico">\u{F06A9}</span></button>'
-              +   '<button type="button" data-t="tr" aria-label="Traducir"><span class="midu-ico"></span></button>'
-              +   '<button type="button" data-t="cur" aria-label="Convertir moneda"><span class="midu-ico"></span></button>'
+              +   '<button type="button" data-t="ddg" aria-label="DuckDuckGo sin IA">\u{F01E5}</button>'
+              +   '<button type="button" data-t="duckai" aria-label="duck.ai">\u{F06A9}</button>'
+              +   '<button type="button" data-t="tr" aria-label="Traducir"></button>'
+              +   '<button type="button" data-t="cur" aria-label="Convertir moneda"></button>'
               + '</div>'
               + '<div class="midu-sresult" hidden></div>';
             host.appendChild(box);
@@ -1016,27 +1017,6 @@
             }
             box.querySelectorAll("button").forEach(function (b) { b.addEventListener("click", function () { go(b.dataset.t); }); });
             q.addEventListener("keydown", function (e) { if (e.key === "Enter") go("ddg"); });
-            // Centrado vertical calculado: medimos las métricas reales del glifo y lo empujamos para que su
-            // tinta (no la caja de línea) quede en el centro del botón. Se recalcula cuando cargan las fuentes.
-            var cvx = document.createElement("canvas").getContext("2d");
-            function centerIco(sp) {
-              try {
-                var cs = getComputedStyle(sp);
-                cvx.font = cs.fontSize + " " + cs.fontFamily;
-                cvx.textBaseline = "alphabetic";
-                var m = cvx.measureText(sp.textContent);
-                if (!m.actualBoundingBoxAscent && !m.actualBoundingBoxDescent) return;
-                // con line-height:0 la línea base del span queda en el centro del botón; la tinta del glifo
-                // queda (asc-desc)/2 por encima del centro, así que lo bajamos esa cantidad. Solo usa
-                // actualBoundingBox (fontBoundingBox no existe en Firefox, por eso antes daba NaN).
-                var shift = (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
-                sp.style.transform = "translateY(" + shift.toFixed(2) + "px)";
-              } catch (e) {}
-            }
-            function recenter() { box.querySelectorAll(".midu-ico").forEach(centerIco); }
-            recenter();
-            if (document.fonts && document.fonts.ready) document.fonts.ready.then(recenter);
-            setTimeout(recenter, 600);
           }
           // Reordena el encabezado a 3 filas: (1) #widgets-wrap = título + íconos del sistema,
           // (2) buscador, (3) #midu-dtw = fecha/hora + clima. gethomepage mete datetime y openmeteo dentro
