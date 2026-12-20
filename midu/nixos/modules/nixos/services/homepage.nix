@@ -641,7 +641,7 @@
         /* El glifo va en un span (line-height:0 => su línea base queda en el centro vertical del botón) que
            el customJS centra por la caja de TINTA real en X e Y (los glifos de la Nerd Font tienen tamaños
            y bearings irregulares, así que flex por sí solo no basta). */
-        .midu-search .midu-sbtns .midu-ico { display: inline-block; line-height: 0; }
+        .midu-search .midu-sbtns .midu-ico { display: inline-block; line-height: 1; }
         .midu-search .midu-sbtns button:hover  { color: var(--g-peach); transform: translateY(-1px); }
         .midu-search .midu-sbtns button:active { transform: translateY(0); box-shadow: inset 2px 2px 5px var(--glass-shadow), inset -2px -2px 5px var(--glass-hi); }
         .midu-search .midu-sresult { flex: 1 1 100%; color: var(--gmuted); font-size: .9rem; padding: 2px 4px; }
@@ -1029,10 +1029,15 @@
                 var cs = getComputedStyle(sp);
                 cvx.font = cs.fontSize + " " + cs.fontFamily;
                 cvx.textBaseline = "alphabetic"; cvx.textAlign = "start";
+                var ref = cvx.measureText("█");   // bloque lleno => ascenso/descenso reales de la fuente
                 var m = cvx.measureText(sp.textContent);
                 if (m.actualBoundingBoxRight == null) return;
+                // X: centra la tinta dentro del avance (que el flex ya centra).
                 var tx = (m.width - (m.actualBoundingBoxRight - m.actualBoundingBoxLeft)) / 2;
-                var ty = (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
+                // Y: con line-height:1 el flex centra la caja de la fuente (≈ el bloque); corregimos el
+                // desfase entre el centro de la tinta del glifo y el centro de esa caja.
+                var ty = ((m.actualBoundingBoxAscent - m.actualBoundingBoxDescent)
+                        - (ref.actualBoundingBoxAscent - ref.actualBoundingBoxDescent)) / 2;
                 sp.style.transform = "translate(" + tx.toFixed(2) + "px," + ty.toFixed(2) + "px)";
               } catch (e) {}
             }
