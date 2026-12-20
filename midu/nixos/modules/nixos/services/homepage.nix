@@ -573,38 +573,36 @@
           overflow-wrap: anywhere;
         }
 
-        /* Encabezado por filas (flex con order):
-           escritorio -> fila 1: título + íconos del sistema; fila 2: buscador; fila 3: fecha/hora + clima.
-           móvil      -> el título ocupa la fila 1 solo, y los íconos del sistema bajan a las filas 2–3. */
-        /* Encabezado en filas apiladas. Estructura real de gethomepage:
-             #information-widgets
-               ├─ #widgets-wrap (justify-between)  ->  título (izq) + #information-widgets-right (íconos, der)
-               └─ .midu-search
-           El customJS mueve datetime + openmeteo a un contenedor propio (#midu-dtw) como última fila, y
-           deja #information-widgets-right solo con los recursos (íconos del sistema). */
+        /* Encabezado en filas apiladas. Estructura real de gethomepage (confirmada por sondeo del DOM):
+             #information-widgets (lo ponemos en columna)
+               ├─ #widgets-wrap  ->  .information-widget-greeting (título) + 2 wrappers de recursos + #information-widgets-right (vacío)
+               ├─ .midu-search   (lo inyecta el customJS)
+               └─ #midu-dtw      (fecha/hora + clima, movidos por el customJS)
+           Fila 1 = título + íconos; fila 2 = buscador; fila 3 = fecha/hora + clima. */
         #information-widgets {
           display: flex !important; flex-direction: column !important; align-items: stretch !important;
           gap: 18px !important; max-width: 100% !important;
         }
-        /* Fila 1: título (izq) + íconos del sistema (der). En escritorio el título toma su ancho y los
-           íconos se alinean a la derecha (margin-left:auto). Los dos widgets de recursos usan display:contents
-           para que TODOS los indicadores (CPU, RAM, disco, temperatura, RAID) fluyan como un solo conjunto y
-           se acomoden juntos (p. ej. temperatura y RAID en la misma línea). */
-        #widgets-wrap { align-items: center !important; gap: 14px 16px !important; }
-        #widgets-wrap .information-widget-greeting { flex: 0 1 auto !important; min-width: 0; }
-        #widgets-wrap #information-widgets-right {
-          display: flex !important; flex-wrap: wrap !important; align-items: center !important;
-          gap: 8px 16px !important; margin-left: auto !important;
+        /* Fila 1: el título empuja los íconos a la derecha (margin-right:auto). Los dos wrappers de recursos
+           y su contenedor interno se APLANAN con display:contents, así CPU, RAM, disco, temperatura y RAID
+           fluyen como un solo conjunto en #widgets-wrap y se acomodan juntos (temp y RAID en la misma línea).
+           El contenedor derecho quedó vacío (movimos fecha/clima) y se oculta para que no reste espacio. */
+        #widgets-wrap {
+          display: flex !important; flex-direction: row !important; flex-wrap: wrap !important;
+          align-items: center !important; gap: 10px 10px !important;
         }
-        #widgets-wrap #information-widgets-right > * { display: contents !important; }
+        #widgets-wrap > .information-widget-greeting { flex: 0 1 auto !important; min-width: 0; margin-right: auto !important; }
+        #widgets-wrap > :not(.information-widget-greeting):not(#information-widgets-right),
+        #widgets-wrap > :not(.information-widget-greeting):not(#information-widgets-right) > div { display: contents !important; }
+        #widgets-wrap > #information-widgets-right:empty { display: none !important; }
         /* Fila 2: buscador centrado al 70% (100% en móvil), con el doble de separación vertical. */
         #information-widgets .midu-search { width: 70% !important; align-self: center !important; margin: 18px auto !important; }
         /* Fila 3: fecha/hora + clima (lo arma el customJS), centrada. */
         #midu-dtw { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px; }
         @media (max-width: 640px) {
-          #widgets-wrap .information-widget-greeting { flex: 1 1 100% !important; text-align: center !important; }
-          #widgets-wrap #information-widgets-right   { flex: 1 1 100% !important; margin-left: 0 !important; justify-content: center !important; }
-          #information-widgets .midu-search          { width: 100% !important; }
+          /* móvil: título centrado en su fila; los íconos del sistema fluyen debajo (temp y RAID juntos). */
+          #widgets-wrap > .information-widget-greeting { flex: 1 1 100% !important; margin-right: 0 !important; text-align: center !important; }
+          #information-widgets .midu-search { width: 100% !important; }
         }
 
         /* Buscador propio (lo inyecta el customJS): una barra de vidrio a todo el ancho con input + 4
@@ -640,7 +638,7 @@
         /* El glifo va en un span propio; el customJS mide sus métricas reales (ink ascent/descent) y le
            pone un translateY calculado para centrarlo verticalmente (las Nerd Font mono dibujan varios
            íconos, sobre todo los de Material Design, altos dentro de la caja). */
-        .midu-search .midu-sbtns .midu-ico { display: inline-block; line-height: 1; }
+        .midu-search .midu-sbtns .midu-ico { display: inline-block; line-height: 0; }
         .midu-search .midu-sbtns button:hover  { color: var(--g-peach); transform: translateY(-1px); }
         .midu-search .midu-sbtns button:active { transform: translateY(0); box-shadow: inset 2px 2px 5px var(--glass-shadow), inset -2px -2px 5px var(--glass-hi); }
         .midu-search .midu-sresult { flex: 1 1 100%; color: var(--gmuted); font-size: .9rem; padding: 2px 4px; }
@@ -1025,9 +1023,13 @@
               try {
                 var cs = getComputedStyle(sp);
                 cvx.font = cs.fontSize + " " + cs.fontFamily;
+                cvx.textBaseline = "alphabetic";
                 var m = cvx.measureText(sp.textContent);
-                var shift = ((m.actualBoundingBoxAscent - m.actualBoundingBoxDescent)
-                           - (m.fontBoundingBoxAscent - m.fontBoundingBoxDescent)) / 2;
+                if (!m.actualBoundingBoxAscent && !m.actualBoundingBoxDescent) return;
+                // con line-height:0 la línea base del span queda en el centro del botón; la tinta del glifo
+                // queda (asc-desc)/2 por encima del centro, así que lo bajamos esa cantidad. Solo usa
+                // actualBoundingBox (fontBoundingBox no existe en Firefox, por eso antes daba NaN).
+                var shift = (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
                 sp.style.transform = "translateY(" + shift.toFixed(2) + "px)";
               } catch (e) {}
             }
