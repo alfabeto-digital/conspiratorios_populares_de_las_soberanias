@@ -598,8 +598,8 @@
         /* Fila 3: fecha/hora + clima (lo arma el customJS), centrada. */
         #midu-dtw { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px; }
         @media (max-width: 640px) {
-          #widgets-wrap .information-widget-greeting { flex: 1 1 100% !important; }
-          #widgets-wrap #information-widgets-right   { flex: 1 1 100% !important; margin-left: 0 !important; justify-content: flex-start !important; }
+          #widgets-wrap .information-widget-greeting { flex: 1 1 100% !important; text-align: center !important; }
+          #widgets-wrap #information-widgets-right   { flex: 1 1 100% !important; margin-left: 0 !important; justify-content: center !important; }
           #information-widgets .midu-search          { width: 100% !important; }
         }
 
@@ -629,10 +629,13 @@
           /* centrado del glifo con !important: una regla en capa de gethomepage lo desalineaba (el mismo
              problema que vimos con los widgets ocultos); el estilo propio con !important gana. */
           display: inline-flex !important; align-items: center !important; justify-content: center !important;
-          text-align: center !important; font-size: 1.5rem !important; line-height: 1 !important;
+          text-align: center !important; font-size: 1.25rem !important; line-height: 1 !important; overflow: hidden;
           box-shadow: 3px 3px 6px var(--glass-shadow), -3px -3px 6px var(--glass-hi);
           transition: transform .12s ease, box-shadow .12s ease, color .12s ease;
         }
+        /* El glifo va en un span propio para poder empujarlo (las Nerd Font mono dibujan varios íconos,
+           sobre todo los de Material Design, altos dentro de la caja). translateY lo baja al centro visual. */
+        .midu-search .midu-sbtns .midu-ico { display: inline-block; line-height: 1; transform: translateY(0.08em); }
         .midu-search .midu-sbtns button:hover  { color: var(--g-peach); transform: translateY(-1px); }
         .midu-search .midu-sbtns button:active { transform: translateY(0); box-shadow: inset 2px 2px 5px var(--glass-shadow), inset -2px -2px 5px var(--glass-hi); }
         .midu-search .midu-sresult { flex: 1 1 100%; color: var(--gmuted); font-size: .9rem; padding: 2px 4px; }
@@ -976,10 +979,10 @@
             box.innerHTML =
               '<input class="midu-q" type="text" placeholder="Buscar, traducir o convertir" aria-label="Buscar">'
               + '<div class="midu-sbtns">'
-              +   '<button type="button" data-t="ddg" aria-label="DuckDuckGo sin IA">\u{F01E5}</button>'
-              +   '<button type="button" data-t="duckai" aria-label="duck.ai">\u{F06A9}</button>'
-              +   '<button type="button" data-t="tr" aria-label="Traducir"></button>'
-              +   '<button type="button" data-t="cur" aria-label="Convertir moneda"></button>'
+              +   '<button type="button" data-t="ddg" aria-label="DuckDuckGo sin IA"><span class="midu-ico">\u{F01E5}</span></button>'
+              +   '<button type="button" data-t="duckai" aria-label="duck.ai"><span class="midu-ico">\u{F06A9}</span></button>'
+              +   '<button type="button" data-t="tr" aria-label="Traducir"><span class="midu-ico"></span></button>'
+              +   '<button type="button" data-t="cur" aria-label="Convertir moneda"><span class="midu-ico"></span></button>'
               + '</div>'
               + '<div class="midu-sresult" hidden></div>';
             host.appendChild(box);
