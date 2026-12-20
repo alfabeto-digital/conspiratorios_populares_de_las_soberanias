@@ -593,8 +593,8 @@
           gap: 8px 16px !important; margin-left: auto !important;
         }
         #widgets-wrap #information-widgets-right > * { display: contents !important; }
-        /* Fila 2: buscador centrado al 70% (100% en móvil). */
-        #information-widgets .midu-search { width: 70% !important; align-self: center !important; }
+        /* Fila 2: buscador centrado al 70% (100% en móvil), con el doble de separación vertical. */
+        #information-widgets .midu-search { width: 70% !important; align-self: center !important; margin: 18px auto !important; }
         /* Fila 3: fecha/hora + clima (lo arma el customJS), centrada. */
         #midu-dtw { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px; }
         @media (max-width: 640px) {
@@ -629,7 +629,7 @@
           /* centrado del glifo con !important: una regla en capa de gethomepage lo desalineaba (el mismo
              problema que vimos con los widgets ocultos); el estilo propio con !important gana. */
           display: inline-flex !important; align-items: center !important; justify-content: center !important;
-          text-align: center !important; font-size: 1.15rem !important; line-height: 1 !important;
+          text-align: center !important; font-size: 1.5rem !important; line-height: 1 !important;
           box-shadow: 3px 3px 6px var(--glass-shadow), -3px -3px 6px var(--glass-hi);
           transition: transform .12s ease, box-shadow .12s ease, color .12s ease;
         }
