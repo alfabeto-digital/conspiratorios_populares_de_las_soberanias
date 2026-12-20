@@ -1005,7 +1005,11 @@
             // de modo. El placeholder refleja el modo. duck.ai es una acción instantánea: abre y no cambia
             // el modo. El modo "search" lo representa el botón duck.
             var mode = "search";
-            var LABEL = { search: "Buscar", tr: "Traducir", cur: "Convertir" };
+            var LABEL = {
+              search: "Buscar",
+              tr: "Traducir (ej: hello en es, /info)",
+              cur: "Convertir (ej: 100 usd cop, /info)"
+            };
             function setMode(m) {
               mode = m;
               box.querySelectorAll(".midu-sbtns button").forEach(function (b) {
@@ -1015,16 +1019,29 @@
               q.placeholder = LABEL[m]; q.setAttribute("aria-label", LABEL[m]);
               res.hidden = true;
             }
+            // /info: lista rápida de monedas e idiomas con sus diminutivos.
+            function showInfo() {
+              res.innerHTML =
+                '<strong>Monedas:</strong> USD dólar · EUR euro · COP peso colombiano · MXN peso mexicano · BRL real · GBP libra · ARS peso argentino · CLP peso chileno · PEN sol · CAD dólar canadiense · JPY yen · CNY yuan<br>'
+              + '<strong>Idiomas:</strong> es español · en inglés · fr francés · de alemán · it italiano · pt portugués · ru ruso · zh chino · ja japonés · ar árabe · nl neerlandés · pl polaco';
+              res.hidden = false;
+            }
             function run() {
               var v = (q.value || "").trim();
               res.hidden = true;
+              if (/^\/info\b/i.test(v)) { showInfo(); return; }
               if (mode === "search") { open2("https://noai.duckduckgo.com/?q=" + encodeURIComponent(v)); return; }
               if (mode === "tr") {
-                // "texto xx" al final => idioma destino xx; si no, destino español por defecto.
-                var mm = v.match(/^(.*\S)\s+([a-zA-Z]{2})$/);
-                var target = "es", query = v;
-                if (mm) { query = mm[1]; target = mm[2].toLowerCase(); }
-                open2("https://libretranslate.com/?source=auto&target=" + encodeURIComponent(target) + "&q=" + encodeURIComponent(query));
+                // Formato "texto origen destino" (LibreTranslate pide ambos idiomas). Si solo hay un código
+                // al final se toma como destino con origen automático; sin códigos, auto => español.
+                var toks = v.split(/\s+/), source = "auto", target = "es", query = v;
+                var two = /^[a-zA-Z]{2}$/;
+                if (toks.length >= 3 && two.test(toks[toks.length - 1]) && two.test(toks[toks.length - 2])) {
+                  target = toks.pop().toLowerCase(); source = toks.pop().toLowerCase(); query = toks.join(" ");
+                } else if (toks.length >= 2 && two.test(toks[toks.length - 1])) {
+                  target = toks.pop().toLowerCase(); query = toks.join(" ");
+                }
+                open2("https://libretranslate.com/?source=" + encodeURIComponent(source) + "&target=" + encodeURIComponent(target) + "&q=" + encodeURIComponent(query));
                 return;
               }
               if (mode === "cur") {
