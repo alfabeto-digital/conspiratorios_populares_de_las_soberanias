@@ -580,17 +580,26 @@
            deja #information-widgets-right solo con los recursos (íconos del sistema). */
         #information-widgets {
           display: flex !important; flex-direction: column !important; align-items: stretch !important;
-          gap: 12px !important; max-width: 100% !important;
+          gap: 18px !important; max-width: 100% !important;
         }
-        #widgets-wrap { align-items: center !important; }
-        /* Buscador centrado al 70% del ancho en escritorio. */
+        /* Fila 1: título (izq) + íconos del sistema (der). En escritorio el título toma su ancho y los
+           íconos se alinean a la derecha (margin-left:auto). Los dos widgets de recursos usan display:contents
+           para que TODOS los indicadores (CPU, RAM, disco, temperatura, RAID) fluyan como un solo conjunto y
+           se acomoden juntos (p. ej. temperatura y RAID en la misma línea). */
+        #widgets-wrap { align-items: center !important; gap: 14px 16px !important; }
+        #widgets-wrap .information-widget-greeting { flex: 0 1 auto !important; min-width: 0; }
+        #widgets-wrap #information-widgets-right {
+          display: flex !important; flex-wrap: wrap !important; align-items: center !important;
+          gap: 8px 16px !important; margin-left: auto !important;
+        }
+        #widgets-wrap #information-widgets-right > * { display: contents !important; }
+        /* Fila 2: buscador centrado al 70% (100% en móvil). */
         #information-widgets .midu-search { width: 70% !important; align-self: center !important; }
-        /* Fila de fecha/hora + clima (la crea el customJS), centrada. */
+        /* Fila 3: fecha/hora + clima (lo arma el customJS), centrada. */
         #midu-dtw { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px; }
         @media (max-width: 640px) {
-          /* móvil: título en su fila; los íconos del sistema debajo (envuelven en 2 filas); buscador a todo el ancho. */
           #widgets-wrap .information-widget-greeting { flex: 1 1 100% !important; }
-          #widgets-wrap #information-widgets-right   { flex: 1 1 100% !important; }
+          #widgets-wrap #information-widgets-right   { flex: 1 1 100% !important; margin-left: 0 !important; justify-content: flex-start !important; }
           #information-widgets .midu-search          { width: 100% !important; }
         }
 
@@ -616,7 +625,11 @@
           font-family: "ShureTechMono Nerd Font", "ProFont IIx Nerd Font", ui-monospace, monospace;
           cursor: pointer; color: var(--gfg);
           background: var(--btn-bg); border: 1px solid var(--glass-edge); border-radius: 8px;
-          width: 36px; height: 36px; display: grid; place-items: center; font-size: 1.15rem; line-height: 1;
+          width: 38px; height: 38px; padding: 0 !important;
+          /* centrado del glifo con !important: una regla en capa de gethomepage lo desalineaba (el mismo
+             problema que vimos con los widgets ocultos); el estilo propio con !important gana. */
+          display: inline-flex !important; align-items: center !important; justify-content: center !important;
+          text-align: center !important; font-size: 1.15rem !important; line-height: 1 !important;
           box-shadow: 3px 3px 6px var(--glass-shadow), -3px -3px 6px var(--glass-hi);
           transition: transform .12s ease, box-shadow .12s ease, color .12s ease;
         }
@@ -961,7 +974,7 @@
             var box = document.createElement("div");
             box.className = "midu-search";
             box.innerHTML =
-              '<input class="midu-q" type="text" placeholder="Buscar, traducir o convertir (p. ej. 100 usd cop)…" aria-label="Buscar">'
+              '<input class="midu-q" type="text" placeholder="Buscar, traducir o convertir" aria-label="Buscar">'
               + '<div class="midu-sbtns">'
               +   '<button type="button" data-t="ddg" aria-label="DuckDuckGo sin IA">\u{F01E5}</button>'
               +   '<button type="button" data-t="duckai" aria-label="duck.ai">\u{F06A9}</button>'
