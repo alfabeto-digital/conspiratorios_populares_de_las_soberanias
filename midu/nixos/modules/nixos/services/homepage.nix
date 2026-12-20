@@ -3,7 +3,7 @@
   # Se le aplica el look del sitio main con customCSS (vidrio, paleta gruvbox, fuentes, fondo) y la
   # animación ambiental (Game of Life) con customJS, que inyecta un <canvas> detrás del contenido.
   # Las fuentes y la textura se sirven mismo-origen por Caddy (/fonts/*, /images/*; ver caddy inicio).
-  flake.nixosModules.homepage = { config, lib, pkgs, cfg, ... }:
+  flake.nixosModules.homepage = { config, lib, pkgs, cfg, storagePath, ... }:
   let
     d = cfg.domain;
     mon = port: "http://localhost:${toString port}";
@@ -345,14 +345,20 @@
         };
       };
 
-      # Widgets de cabecera: saludo, reloj (datetime), clima (openmeteo = Open-Meteo, datos abiertos,
-      # sin API key), recursos y búsqueda. Las coordenadas del clima vienen de config.nix.
+      # Widgets de cabecera. El orden del DOM es este; el customCSS los reparte en filas:
+      #   fila 1: título (greeting) + íconos del sistema (los dos resources),
+      #   fila 2: el buscador (lo inyecta el customJS, con 4 botones),
+      #   fila 3: fecha/hora (datetime) + clima (openmeteo), justo antes de los servicios.
+      # El buscador nativo (`search`) no permite varios destinos con botones, así que lo reemplaza el
+      # customJS. Las coordenadas del clima vienen de config.nix.
       widgets = [
         { greeting = { text_size = "4xl"; text = "alfabeto.digital"; }; }
+        # Íconos del sistema: CPU, memoria, temperatura de CPU y disco de sistema.
+        { resources = { label = "Sistema"; cpu = true; memory = true; cputemp = true; disk = "/"; }; }
+        # Espacio del arreglo RAID 1 (almacenamiento local en espejo).
+        { resources = { label = "RAID 1"; disk = storagePath; }; }
         { datetime = { text_size = "xl"; locale = "es"; format = { dateStyle = "long"; timeStyle = "short"; hour12 = false; }; }; }
         { openmeteo = { label = "Clima"; latitude = cfg.latitude; longitude = cfg.longitude; timezone = cfg.timezone; units = "metric"; cache = 15; }; }
-        { resources = { cpu = true; memory = true; disk = "/"; }; }
-        { search = { provider = "duckduckgo"; target = "_blank"; }; }
       ];
 
       # Grupos = capas de la memoria (ver base_de_conocimientos/midu/servicios.md).
@@ -509,12 +515,15 @@
           --glass-hi:rgba(255,251,224,0.55); --glass-edge:rgba(255,251,224,0.40); --glass-shadow:rgba(0,0,0,0.20);
           --btn-bg:rgba(249,245,215,0.82);
           --page-grad:linear-gradient(0deg,#f9f5d7,#f9f5d7c5);
+          /* velo del color base sobre la animación (+20% de opacidad), para separar el fondo de los botones */
+          --page-scrim:rgba(249,245,215,0.20);
           --gfg:#282828; --gmuted:#665c54;
         }
         html.dark {
           --glass-hi:rgba(213,196,161,0.16); --glass-edge:rgba(213,196,161,0.16); --glass-shadow:rgba(0,0,0,0.45);
           --btn-bg:rgba(50,48,47,0.80);
           --page-grad:linear-gradient(0deg,#282828,#282828c5);
+          --page-scrim:rgba(40,40,40,0.20);
           --gfg:#fbf1c7; --gmuted:#bdae93;
         }
 
@@ -529,16 +538,17 @@
         /* El canvas inyectado por customJS va detrás; el contenido de la app, delante. */
         #life-bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
         #life-canvas { display: block; width: 100%; height: 100%; }
-        #__next { position: relative; z-index: 1; background: transparent !important; }
+        #__next { position: relative; z-index: 1; background: var(--page-scrim) !important; }
 
         /* Margen interno para que las sombras no se corten, y bordes izquierdo/derecho simétricos.
            #inner_wrapper es overflow-auto: su barra de scroll vertical come espacio solo a la derecha
            y desalinea los bordes; `scrollbar-gutter: stable both-edges` reserva ese hueco en AMBOS
            lados, así el margen derecho iguala al izquierdo. Se incluye la cabecera (#information-widgets)
            para que quede alineada con los grupos. */
-        #inner_wrapper { padding-inline: 0.75rem !important; scrollbar-gutter: stable both-edges !important; }
+        #inner_wrapper { padding-inline: 0.5rem !important; scrollbar-gutter: stable both-edges !important; }
+        /* Márgenes laterales reducidos a un valor pequeño (antes 1.3rem), para aprovechar el ancho. */
         #information-widgets, #services, #layout-groups, #bookmarks, #tabs {
-          margin-left: 1.3rem !important; margin-right: 1.3rem !important;
+          margin-left: 0.35rem !important; margin-right: 0.35rem !important;
         }
 
         /* El fondo del documento (html) al tono base y el pie transparente, para que el final de la
@@ -549,12 +559,60 @@
         html.dark { background-color: #282828 !important; }
         #footer { background: transparent !important; }
 
-        /* Título de la página (saludo) = H1 del sitio main: DepartureMono + peach, grande. */
+        /* Título de la página (saludo) = H1 del sitio main: DepartureMono + peach. El tamaño se limita con
+           clamp al ancho de la pantalla (7vw) y nunca supera 2.75rem, para que en móvil no desborde ni
+           cree scroll horizontal. */
         .information-widget-greeting span {
           font-family:"DepartureMono Nerd Font", ui-monospace, monospace !important;
           color: var(--g-peach) !important;
-          font-size: 2.75rem !important; line-height: 1.1 !important;
+          font-size: clamp(1.2rem, 7vw, 2.75rem) !important; line-height: 1.1 !important;
+          overflow-wrap: anywhere;
         }
+
+        /* Encabezado por filas (flex con order):
+           escritorio -> fila 1: título + íconos del sistema; fila 2: buscador; fila 3: fecha/hora + clima.
+           móvil      -> el título ocupa la fila 1 solo, y los íconos del sistema bajan a las filas 2–3. */
+        #information-widgets {
+          display: flex !important; flex-wrap: wrap !important; align-items: center !important;
+          gap: 8px 14px !important; max-width: 100% !important;
+        }
+        #information-widgets .information-widget-greeting  { order: 1; flex: 1 1 auto; min-width: 0; }
+        #information-widgets .information-widget-resources { order: 2; flex: 0 1 auto; }
+        #information-widgets .midu-search                  { order: 3; flex: 1 1 100%; }
+        #information-widgets .information-widget-datetime  { order: 4; flex: 0 1 auto; }
+        #information-widgets .information-widget-openmeteo { order: 5; flex: 0 1 auto; }
+        @media (max-width: 640px) {
+          #information-widgets .information-widget-greeting  { flex: 1 1 100%; }
+          #information-widgets .information-widget-resources { flex: 1 1 45%; }
+          #information-widgets .information-widget-datetime,
+          #information-widgets .information-widget-openmeteo { flex: 1 1 100%; }
+        }
+
+        /* Buscador propio (lo inyecta el customJS): una barra de vidrio a todo el ancho con input + 4
+           botones (DuckDuckGo sin IA, duck.ai, traductor, conversor de moneda). */
+        .midu-search {
+          display: flex !important; flex-wrap: wrap; align-items: center; gap: 8px;
+          width: 100%; padding: 10px 12px; border-radius: 12px;
+          background: var(--btn-bg); border: 1px solid var(--glass-edge);
+          box-shadow: 4px 4px 8px var(--glass-shadow), -4px -4px 8px var(--glass-hi);
+        }
+        .midu-search .midu-q {
+          flex: 1 1 12rem; min-width: 0; background: transparent; border: none; outline: none;
+          color: var(--gfg); font-family: inherit; font-size: 1rem; padding: 6px 4px;
+        }
+        .midu-search .midu-q::placeholder { color: var(--gmuted); }
+        .midu-search .midu-sbtns { display: flex; gap: 6px; flex: 0 0 auto; flex-wrap: wrap; }
+        .midu-search .midu-sbtns button {
+          font-family: inherit; cursor: pointer; color: var(--gfg);
+          background: var(--btn-bg); border: 1px solid var(--glass-edge); border-radius: 8px;
+          padding: 6px 10px; font-size: .85rem;
+          box-shadow: 3px 3px 6px var(--glass-shadow), -3px -3px 6px var(--glass-hi);
+          transition: transform .12s ease, box-shadow .12s ease, color .12s ease;
+        }
+        .midu-search .midu-sbtns button:hover  { color: var(--g-peach); transform: translateY(-1px); }
+        .midu-search .midu-sbtns button:active { transform: translateY(0); box-shadow: inset 2px 2px 5px var(--glass-shadow), inset -2px -2px 5px var(--glass-hi); }
+        .midu-search .midu-sresult { flex: 1 1 100%; color: var(--gmuted); font-size: .9rem; padding: 2px 4px; }
+        .midu-search .midu-sresult[hidden] { display: none; }
         /* Títulos de sección (capas) = H2 del sitio main: DaddyTimeMono + teal. */
         .service-group-name {
           font-family:"DaddyTimeMono Nerd Font", ui-monospace, monospace !important;
@@ -882,7 +940,54 @@
             fetchJSON("/datos/forecast.json", "forecast", renderForecast);
             fetchJSON("/datos/eventos.json", "agenda", renderAgenda);
           }
-          function refresh() { tagWidgets(); openByDefault(); renderAll(); }
+          // Buscador propio: input + 4 botones. Tres redirigen la búsqueda (DuckDuckGo sin IA, duck.ai,
+          // traductor SimplyTranslate) y el cuarto convierte moneda EN LÍNEA con una API FOSS sin clave
+          // (fawazahmed0 currency-api, vía CDN con CORS; cubre COP y el resto de monedas). Clases midu-*
+          // para que ningún bloqueador lo oculte.
+          function buildSearch() {
+            var host = document.querySelector("#information-widgets");
+            if (!host || host.querySelector(".midu-search")) return;
+            var box = document.createElement("div");
+            box.className = "midu-search";
+            box.innerHTML =
+              '<input class="midu-q" type="text" placeholder="Buscar, traducir o convertir (p. ej. 100 usd cop)…" aria-label="Buscar">'
+              + '<div class="midu-sbtns">'
+              +   '<button type="button" data-t="ddg" title="DuckDuckGo sin IA">DuckDuckGo</button>'
+              +   '<button type="button" data-t="duckai" title="duck.ai">duck.ai</button>'
+              +   '<button type="button" data-t="tr" title="Traducir (SimplyTranslate)">Traducir</button>'
+              +   '<button type="button" data-t="cur" title="Convertir moneda (FOSS, cubre COP)">Moneda</button>'
+              + '</div>'
+              + '<div class="midu-sresult" hidden></div>';
+            host.appendChild(box);
+            var q = box.querySelector(".midu-q");
+            var res = box.querySelector(".midu-sresult");
+            function open2(u) { window.open(u, "_blank", "noopener"); }
+            function go(t) {
+              var v = (q.value || "").trim();
+              res.hidden = true;
+              if (t === "ddg")    { open2("https://noai.duckduckgo.com/?q=" + encodeURIComponent(v)); return; }
+              if (t === "duckai") { open2("https://duck.ai"); return; }
+              if (t === "tr")     { open2("https://simplytranslate.org/?engine=google&sl=auto&tl=es&text=" + encodeURIComponent(v)); return; }
+              if (t === "cur") {
+                var m = v.match(/([\d.,]+)\s*([a-zA-Z]{3})\s*(?:to|a|en|->|-)?\s*([a-zA-Z]{3})/);
+                if (!m) { res.textContent = "Escribe: 100 usd cop"; res.hidden = false; return; }
+                var amt = parseFloat(m[1].replace(/,/g, "")), from = m[2].toLowerCase(), to = m[3].toLowerCase();
+                res.textContent = "Convirtiendo…"; res.hidden = false;
+                fetch("https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/" + from + ".json")
+                  .then(function (r) { return r.ok ? r.json() : null; })
+                  .then(function (d) {
+                    var rate = d && d[from] && d[from][to];
+                    if (rate != null) res.textContent = amt + " " + from.toUpperCase() + " = " + (amt * rate).toLocaleString("es-CO", { maximumFractionDigits: 2 }) + " " + to.toUpperCase();
+                    else res.textContent = "No se pudo convertir " + from.toUpperCase() + " → " + to.toUpperCase();
+                  })
+                  .catch(function () { res.textContent = "Error al consultar la tasa"; });
+                return;
+              }
+            }
+            box.querySelectorAll("button").forEach(function (b) { b.addEventListener("click", function () { go(b.dataset.t); }); });
+            q.addEventListener("keydown", function (e) { if (e.key === "Enter") go("ddg"); });
+          }
+          function refresh() { tagWidgets(); openByDefault(); renderAll(); buildSearch(); }
 
           document.addEventListener("click", function (e) {
             var title = e.target.closest && e.target.closest(".service-title");
