@@ -11,7 +11,7 @@
       disableWebUI = true;
       # Idiomas cargados (menos idiomas => menos disco y RAM en el mini-pc). Debe coincidir con la
       # lista que muestra /info en el buscador del portal (homepage.nix). Ampliar aquí y allá a la vez.
-      extraArgs.load-only = "en,es,fr,pt,de,it";
+      extraArgs.load-only = "en,es,fr,pt,de,it,ru,zh,ja,ar";
     };
   };
 }

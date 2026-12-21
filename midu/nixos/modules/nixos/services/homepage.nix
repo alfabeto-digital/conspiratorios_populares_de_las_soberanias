@@ -1023,7 +1023,7 @@
             var CUR = ["USD dólar", "EUR euro", "COP peso colombiano", "MXN peso mexicano", "BRL real brasileño", "GBP libra", "ARS peso argentino", "CLP peso chileno", "PEN sol peruano", "CAD dólar canadiense", "JPY yen", "CNY yuan", "ILS séquel israelí"];
             // Idiomas disponibles = los cargados en LibreTranslate (load-only en libretranslate.nix).
             // Mantener en sincronía con esa lista al ampliarla. "auto" detecta el origen.
-            var LANGS = ["auto detectar", "es español", "en inglés", "fr francés", "pt portugués", "de alemán", "it italiano"];
+            var LANGS = ["auto detectar", "es español", "en inglés", "fr francés", "pt portugués", "de alemán", "it italiano", "ru ruso", "zh chino", "ja japonés", "ar árabe"];
             var CUR_API = "https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/";
             // Render en la grilla: items = celdas; msg = una línea a todo el ancho.
             function showItems(arr) { res.innerHTML = arr.map(function (x) { return '<span class="midu-sr-item">' + x + '</span>'; }).join(""); res.hidden = false; }
@@ -1078,15 +1078,24 @@
                   target = toks.pop().toLowerCase(); query = toks.join(" ");
                 }
                 if (!query) { showMsg("Escribe algo para traducir"); return; }
+                // Los modelos Argos degeneran (repiten basura) con entradas sin puntuación final, sobre todo
+                // de una sola palabra. Workaround conocido: mandar con punto y quitarlo del resultado.
+                var sendQ = query, added = false;
+                if (!/[.!?…。！？]\s*$/.test(query)) { sendQ = query + "."; added = true; }
                 showMsg("Traduciendo…");
                 fetch("/traducir/translate", {
                   method: "POST",
                   headers: { "Content-Type": "application/json" },
                   credentials: "same-origin",
-                  body: JSON.stringify({ q: query, source: source, target: target, format: "text" })
+                  body: JSON.stringify({ q: sendQ, source: source, target: target, format: "text" })
                 })
                   .then(function (r) { return r.ok ? r.json() : null; })
-                  .then(function (d) { showMsg(d && d.translatedText ? esc(d.translatedText) : "No se pudo traducir"); })
+                  .then(function (d) {
+                    var out = d && d.translatedText;
+                    if (!out) { showMsg("No se pudo traducir"); return; }
+                    if (added) out = out.replace(/\s*[.。]\s*$/, "");   // quita el punto que agregamos
+                    showMsg(esc(out));
+                  })
                   .catch(function () { showMsg("Error al traducir"); });
                 return;
               }
