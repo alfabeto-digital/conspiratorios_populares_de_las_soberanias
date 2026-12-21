@@ -173,10 +173,11 @@
               root * /var/lib/homepage-ical
               file_server
             }
-            # Traducción soberana (LibreTranslate). El customJS del portal hace POST a /traducir/translate;
-            # handle_path quita el prefijo, así LibreTranslate ve /translate en la raíz. Tras Authelia:
-            # el texto a traducir es privado y solo lo consulta quien ya inició sesión en el portal.
-            handle_path /traducir/* {
+            # Traducción soberana (LibreTranslate). Sirve UI y API bajo /traducir (url-prefix en el módulo),
+            # por eso usamos `handle` (sin recortar el prefijo): el customJS hace POST a /traducir/translate y
+            # la UI queda en /traducir/. Tras Authelia: el texto a traducir es privado y solo lo consulta
+            # quien ya inició sesión en el portal.
+            handle /traducir/* {
               ${authForward}
               reverse_proxy localhost:${toString cfg.libretranslate_port}
             }
