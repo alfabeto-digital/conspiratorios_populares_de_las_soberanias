@@ -176,4 +176,5 @@
   cockpit_port = 9099;   # Cockpit (gestión web; localhost, expuesto en cockpit.<domain>)
   homepage_port = 8085;  # Homepage (portal; localhost, expuesto en inicio.<domain> tras Authelia)
   ical_proxy_port = 8086; # servidor local del calendario cacheado para el widget (solo 127.0.0.1)
+  libretranslate_port = 8087; # LibreTranslate (traducción soberana; solo 127.0.0.1, Caddy expone /traducir tras Authelia)
 }

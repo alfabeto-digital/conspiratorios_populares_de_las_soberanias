@@ -1021,7 +1021,9 @@
             };
             // Catálogos para /info (moneda/idioma + su diminutivo).
             var CUR = ["USD dólar", "EUR euro", "COP peso colombiano", "MXN peso mexicano", "BRL real brasileño", "GBP libra", "ARS peso argentino", "CLP peso chileno", "PEN sol peruano", "CAD dólar canadiense", "JPY yen", "CNY yuan", "ILS séquel israelí"];
-            var LANGS = ["es español", "en inglés", "fr francés", "de alemán", "it italiano", "pt portugués", "ru ruso", "zh chino", "ja japonés", "ar árabe", "nl neerlandés", "pl polaco"];
+            // Idiomas disponibles = los cargados en LibreTranslate (load-only en libretranslate.nix).
+            // Mantener en sincronía con esa lista al ampliarla. "auto" detecta el origen.
+            var LANGS = ["auto detectar", "es español", "en inglés", "fr francés", "pt portugués", "de alemán", "it italiano"];
             var CUR_API = "https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/";
             // Render en la grilla: items = celdas; msg = una línea a todo el ancho.
             function showItems(arr) { res.innerHTML = arr.map(function (x) { return '<span class="midu-sr-item">' + x + '</span>'; }).join(""); res.hidden = false; }
@@ -1065,8 +1067,9 @@
               if (/^\/info\b/i.test(v)) { showInfo(); return; }
               if (mode === "search") { open2("https://noai.duckduckgo.com/?q=" + encodeURIComponent(v)); return; }
               if (mode === "tr") {
-                // Formato "texto origen destino" (LibreTranslate pide ambos idiomas). Si solo hay un código
-                // al final se toma como destino con origen automático; sin códigos, auto => español.
+                // Formato "texto origen destino". Dos códigos => origen y destino; uno => destino (origen
+                // auto); sin códigos => auto a español. Traducción mismo origen (LibreTranslate local en
+                // /traducir, tras Authelia): el texto no sale de la midu y la respuesta se muestra inline.
                 var toks = v.split(/\s+/), source = "auto", target = "es", query = v;
                 var two = /^[a-zA-Z]{2}$/;
                 if (toks.length >= 3 && two.test(toks[toks.length - 1]) && two.test(toks[toks.length - 2])) {
@@ -1074,7 +1077,17 @@
                 } else if (toks.length >= 2 && two.test(toks[toks.length - 1])) {
                   target = toks.pop().toLowerCase(); query = toks.join(" ");
                 }
-                open2("https://libretranslate.com/?source=" + encodeURIComponent(source) + "&target=" + encodeURIComponent(target) + "&q=" + encodeURIComponent(query));
+                if (!query) { showMsg("Escribe algo para traducir"); return; }
+                showMsg("Traduciendo…");
+                fetch("/traducir/translate", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  credentials: "same-origin",
+                  body: JSON.stringify({ q: query, source: source, target: target, format: "text" })
+                })
+                  .then(function (r) { return r.ok ? r.json() : null; })
+                  .then(function (d) { showMsg(d && d.translatedText ? esc(d.translatedText) : "No se pudo traducir"); })
+                  .catch(function () { showMsg("Error al traducir"); });
                 return;
               }
               if (mode === "cur") {
