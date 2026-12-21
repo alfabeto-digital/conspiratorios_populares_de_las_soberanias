@@ -110,6 +110,12 @@
 
     security.sudo.wheelNeedsPassword = false;
 
+    # Podman como capacidad base (antes solo lo activaba cloudflare.nix, que no se importa con túnel
+    # WireGuard). Habilitarlo hace que NixOS genere /etc/containers/policy.json y registries.conf, así
+    # `podman` funciona sin configurarlo a mano. mkDefault para no chocar con cloudflare.nix, que también
+    # lo activa cuando el túnel es Cloudflare.
+    virtualisation.podman.enable = lib.mkDefault true;
+
     services.openssh = {
       enable = true;
       settings = {
