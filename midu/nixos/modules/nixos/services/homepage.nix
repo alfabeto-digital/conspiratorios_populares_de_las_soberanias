@@ -661,6 +661,10 @@
         .midu-search .midu-sr-full { grid-column: 1 / -1; }
         /* Separador de sección: línea superior a todo el ancho + título peach. */
         .midu-search .midu-sr-head { grid-column: 1 / -1; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--glass-edge); color: var(--g-peach); font-weight: bold; }
+        /* Reloj mundial como tabla sin bordes (ocupa todo el ancho del resultado). */
+        .midu-search .midu-clock { grid-column: 1 / -1; width: 100%; border-collapse: collapse; }
+        .midu-search .midu-clock th, .midu-search .midu-clock td { border: none; padding: 2px 16px 2px 0; text-align: left; }
+        .midu-search .midu-clock th { text-align: center; color: var(--g-peach); }
         @media (max-width: 900px) { .midu-search .midu-sresult { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
         @media (max-width: 560px) { .midu-search .midu-sresult { grid-template-columns: 1fr; } }
         /* Títulos de sección (capas) = H2 del sitio main: DaddyTimeMono + teal. */
@@ -1087,13 +1091,17 @@
             ];
             var clockTimer = null;
             function renderClock() {
-              showItems(ZONES.map(function (z) {
-                var t;
+              var now = new Date();
+              var rows = ZONES.map(function (z) {
+                var fecha, hora;
                 try {
-                  t = new Intl.DateTimeFormat("es", { timeZone: z[1], weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date());
-                } catch (e) { t = "—"; }
-                return esc(z[0]) + ": " + esc(t);
-              }));
+                  fecha = new Intl.DateTimeFormat("es", { timeZone: z[1], dateStyle: "full" }).format(now);
+                  hora  = new Intl.DateTimeFormat("es", { timeZone: z[1], timeStyle: "short", hour12: false }).format(now);
+                } catch (e) { fecha = "—"; hora = "—"; }
+                return "<tr><td>" + esc(z[0]) + "</td><td>" + esc(fecha) + "</td><td>" + esc(hora) + "</td></tr>";
+              }).join("");
+              res.innerHTML = '<table class="midu-clock"><thead><tr><th>Lugar</th><th>Fecha</th><th>Hora</th></tr></thead><tbody>' + rows + '</tbody></table>';
+              res.hidden = false;
             }
             function stopClock() { if (clockTimer) { clearInterval(clockTimer); clockTimer = null; } }
             function showClock() { renderClock(); stopClock(); clockTimer = setInterval(renderClock, 15000); }
