@@ -665,6 +665,7 @@
         .midu-search .midu-clock { grid-column: 1 / -1; justify-self: center; width: auto; border-collapse: collapse; }
         .midu-search .midu-clock th, .midu-search .midu-clock td { border: none; padding: 2px 16px; text-align: left; white-space: nowrap; }
         .midu-search .midu-clock th { text-align: left; color: var(--g-peach); }
+        .midu-search .midu-clock td.midu-hr { text-align: right; }
         @media (max-width: 900px) { .midu-search .midu-sresult { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
         @media (max-width: 560px) { .midu-search .midu-sresult { grid-template-columns: 1fr; } }
         /* Títulos de sección (capas) = H2 del sitio main: DaddyTimeMono + teal. */
@@ -1085,9 +1086,9 @@
             }
             // Reloj mundial: hora actual en varios lugares (como la imagen de referencia). Se refresca solo.
             var ZONES = [
-              ["Bogotá", "America/Bogota"], ["UTC", "UTC"], ["Gaza", "Asia/Gaza"],
+              ["Bogotá", "America/Bogota"], ["Gaza", "Asia/Gaza"],
               ["Ciudad de México", "America/Mexico_City"], ["Nueva York", "America/New_York"],
-              ["Londres", "Europe/London"], ["Madrid", "Europe/Madrid"]
+              ["Londres", "Europe/London"], ["Madrid", "Europe/Madrid"], ["UTC", "UTC"]
             ];
             var clockTimer = null;
             // Offset de una zona respecto a UTC (minutos) y formato de diferencia con signo (+5, -1, +5:30).
@@ -1110,9 +1111,9 @@
                   hora = new Intl.DateTimeFormat("es", { timeZone: z[1], timeStyle: "short", hour12: false }).format(now);
                   diff = fmtDiff(tzOffsetMinutes(z[1], now) - bog);
                 } catch (e) { dia = "—"; hora = "—"; diff = "—"; }
-                return "<tr><td>" + esc(z[0]) + "</td><td>" + esc(dia) + "</td><td>" + esc(hora) + "</td><td>" + esc(diff) + "</td></tr>";
+                return "<tr><td>" + esc(z[0]) + "</td><td>" + esc(dia) + "</td><td class='midu-hr'>" + esc(hora) + "</td><td>" + esc(diff) + "</td></tr>";
               }).join("");
-              res.innerHTML = '<table class="midu-clock"><thead><tr><th>Lugar</th><th>Día</th><th>Hora</th><th>Diferencia</th></tr></thead><tbody>' + rows + '</tbody></table>';
+              res.innerHTML = '<table class="midu-clock"><thead><tr><th>Lugar</th><th>Día</th><th>Hora</th><th></th></tr></thead><tbody>' + rows + '</tbody></table>';
               res.hidden = false;
             }
             function stopClock() { if (clockTimer) { clearInterval(clockTimer); clockTimer = null; } }
