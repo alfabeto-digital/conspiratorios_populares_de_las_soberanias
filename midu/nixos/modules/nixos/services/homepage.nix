@@ -650,7 +650,7 @@
           color: var(--g-peach); border-color: var(--g-peach);
           box-shadow: inset 2px 2px 5px var(--glass-shadow), inset -2px -2px 5px var(--glass-hi), 0 0 0 1px var(--g-peach);
         }
-        /* Resultado del buscador (/info, listas de precios, conversión): grilla de 3 columnas en
+        /* Resultado del buscador (catálogos, listas de precios, conversión): grilla de 3 columnas en
            escritorio que baja a 2 y luego a 1 en móvil. Los mensajes de una línea ocupan todo el ancho. */
         .midu-search .midu-sresult {
           flex: 1 1 100%; color: var(--gmuted); font-size: 1.08rem; padding: 2px 4px;
@@ -659,6 +659,8 @@
         .midu-search .midu-sresult[hidden] { display: none; }
         .midu-search .midu-sr-item { min-width: 0; }
         .midu-search .midu-sr-full { grid-column: 1 / -1; }
+        /* Separador de sección: línea superior a todo el ancho + título peach. */
+        .midu-search .midu-sr-head { grid-column: 1 / -1; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--glass-edge); color: var(--g-peach); font-weight: bold; }
         @media (max-width: 900px) { .midu-search .midu-sresult { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
         @media (max-width: 560px) { .midu-search .midu-sresult { grid-template-columns: 1fr; } }
         /* Títulos de sección (capas) = H2 del sitio main: DaddyTimeMono + teal. */
@@ -1000,10 +1002,10 @@
             box.innerHTML =
               '<input class="midu-q" type="text" placeholder="Buscar" aria-label="Buscar">'
               + '<div class="midu-sbtns">'
-              +   '<button type="button" data-t="ddg" aria-label="Buscar / duck.ai"><span class="midu-ico">\u{F01E5}</span></button>'
+              +   '<button type="button" data-t="ddg" aria-label="DuckDuckGo sin IA"><span class="midu-ico">\u{F01E5}</span></button>'
+              +   '<button type="button" data-t="duckai" aria-label="duck.ai"><span class="midu-ico">\u{F06A9}</span></button>'
               +   '<button type="button" data-t="tr" aria-label="Traducir"><span class="midu-ico"></span></button>'
               +   '<button type="button" data-t="cur" aria-label="Convertir moneda"><span class="midu-ico"></span></button>'
-              +   '<button type="button" data-t="clock" aria-label="Reloj mundial"><span class="midu-ico">\u{F43A}</span></button>'
               + '</div>'
               + '<div class="midu-sresult" hidden></div>';
             host.appendChild(box);
@@ -1017,13 +1019,12 @@
             var mode = "search";
             var LABEL = {
               search: "Buscar",
-              duckai: "duck.ai (Enter abre el chat)",
-              tr: "Traducir (ej: hello en es, /info)",
-              cur: "Convertir (ej: 100 usd cop, /info)",
+              tr: "Traducir (ej: hello en es)",
+              cur: "Convertir (ej: 100 usd cop)",
               calc: "Calcular (ej: 2+2*3)",
               clock: "Reloj mundial"
             };
-            // Catálogos para /info (moneda/idioma + su diminutivo).
+            // Catálogos (moneda/idioma + su diminutivo) que se muestran al abrir convertir/traducir.
             var CUR = ["USD dólar", "EUR euro", "COP peso colombiano", "MXN peso mexicano", "BRL real brasileño", "GBP libra", "ARS peso argentino", "CLP peso chileno", "PEN sol peruano", "CAD dólar canadiense", "JPY yen", "CNY yuan", "ILS séquel israelí"];
             // Idiomas disponibles = los cargados en LibreTranslate (load-only en libretranslate.nix).
             // Mantener en sincronía con esa lista al ampliarla. "auto" detecta el origen.
@@ -1037,32 +1038,29 @@
               stopClock();   // si venía del reloj, corta su refresco
               box.querySelectorAll(".midu-sbtns button").forEach(function (b) {
                 var t = b.dataset.t;
-                // submodos: el botón duck queda activo en buscar y duck.ai; el de convertir, en cur y calc.
+                // el botón convertir agrupa tres submodos: convertir, calcular y reloj.
                 var active = t === m
-                  || (t === "ddg" && (m === "search" || m === "duckai"))
-                  || (t === "cur" && (m === "cur" || m === "calc"));
+                  || (t === "ddg" && m === "search")
+                  || (t === "cur" && (m === "cur" || m === "calc" || m === "clock"));
                 b.classList.toggle("midu-active", active);
               });
-              // Glifos que alternan según submodo.
-              var ddgIco = box.querySelector('.midu-sbtns button[data-t="ddg"] .midu-ico');
-              if (ddgIco) { ddgIco.textContent = (m === "duckai") ? "\u{F06A9}" : "\u{F01E5}"; centerIco(ddgIco); }
+              // El botón convertir alterna su glifo: f0d6 (convertir) / f0a9a (calcular) / f43a (reloj).
               var curIco = box.querySelector('.midu-sbtns button[data-t="cur"] .midu-ico');
-              if (curIco) { curIco.textContent = (m === "calc") ? "\u{F0A9A}" : "\u{F0D6}"; centerIco(curIco); }
+              if (curIco) {
+                curIco.textContent = m === "calc" ? "\u{F0A9A}" : m === "clock" ? "\u{F43A}" : "\u{F0D6}";
+                centerIco(curIco);
+              }
               q.placeholder = LABEL[m]; q.setAttribute("aria-label", LABEL[m]);
-              if (m === "cur") showRates();              // al entrar a convertir, precios por defecto
-              else if (m === "clock") showClock();        // al entrar al reloj, horas de los lugares
+              if (m === "cur") showRates();          // convertir: precios + catálogo de monedas
+              else if (m === "tr") showLangs();        // traducir: catálogo de idiomas
+              else if (m === "clock") showClock();     // reloj: horas de los lugares
               else res.hidden = true;
             }
-            // /info contextual: en traducir solo idiomas, en convertir solo monedas, en buscar ambas.
-            function showInfo() {
-              if (mode === "cur") { showItems(CUR); return; }
-              if (mode === "tr")  { showItems(LANGS); return; }
-              res.innerHTML = '<span class="midu-sr-full"><strong>Monedas</strong></span>'
-                + CUR.map(function (x) { return '<span class="midu-sr-item">' + x + '</span>'; }).join("")
-                + '<span class="midu-sr-full"><strong>Idiomas</strong></span>'
-                + LANGS.map(function (x) { return '<span class="midu-sr-item">' + x + '</span>'; }).join("");
-              res.hidden = false;
-            }
+            // Separador de sección (línea + título a todo el ancho) y helper de celdas.
+            function headSep(title) { return '<span class="midu-sr-head">' + esc(title) + '</span>'; }
+            function itemsHTML(arr) { return arr.map(function (x) { return '<span class="midu-sr-item">' + x + '</span>'; }).join(""); }
+            // Traducir: al abrir, catálogo de idiomas.
+            function showLangs() { res.innerHTML = headSep("Idiomas disponibles") + itemsHTML(LANGS); res.hidden = false; }
             // Lista de precios por defecto al abrir convertir: 1 <divisa> en COP.
             function showRates() {
               var bases = ["usd", "gbp", "eur", "mxn", "ils"];
@@ -1075,7 +1073,11 @@
                     return "1 " + b.toUpperCase() + " = " + (rate != null ? Number(rate).toLocaleString("es-CO", { maximumFractionDigits: 0 }) + " COP" : "—");
                   })
                   .catch(function () { return "1 " + b.toUpperCase() + " = —"; });
-              })).then(function (items) { if (mode === "cur") showItems(items); });
+              })).then(function (items) {
+                if (mode !== "cur") return;
+                res.innerHTML = itemsHTML(items) + headSep("Monedas disponibles") + itemsHTML(CUR);
+                res.hidden = false;
+              });
             }
             // Reloj mundial: hora actual en varios lugares (como la imagen de referencia). Se refresca solo.
             var ZONES = [
@@ -1098,16 +1100,7 @@
             function run() {
               var v = (q.value || "").trim();
               res.hidden = true;
-              if (/^\/info\b/i.test(v)) { showInfo(); return; }
               if (mode === "search") { open2("https://noai.duckduckgo.com/?q=" + encodeURIComponent(v)); return; }
-              if (mode === "duckai") {
-                // duck.ai no acepta prompt por URL; abrimos el chat y, si hay texto, lo copiamos para pegarlo.
-                open2("https://duck.ai");
-                if (v && navigator.clipboard) {
-                  navigator.clipboard.writeText(v).then(function () { showMsg("Prompt copiado; pégalo en duck.ai"); }).catch(function () {});
-                }
-                return;
-              }
               if (mode === "clock") { renderClock(); return; }
               if (mode === "tr") {
                 // Formato "texto origen destino". Dos códigos => origen y destino; uno => destino (origen
@@ -1174,9 +1167,10 @@
             box.querySelectorAll("button").forEach(function (b) {
               b.addEventListener("click", function () {
                 var t = b.dataset.t;
-                if (t === "ddg") { setMode(mode === "search" ? "duckai" : "search"); q.focus(); return; } // buscar <-> duck.ai
-                if (t === "cur") { setMode(mode === "cur" ? "calc" : "cur"); q.focus(); return; }          // convertir <-> calcular
-                setMode(t); q.focus();                                      // tr / clock: cambian de modo
+                if (t === "duckai") { open2("https://duck.ai"); return; }   // acción instantánea, sin modo
+                if (t === "ddg") { if (mode === "search") run(); else { setMode("search"); q.focus(); } return; }
+                if (t === "cur") { setMode(mode === "cur" ? "calc" : mode === "calc" ? "clock" : "cur"); q.focus(); return; } // convertir -> calcular -> reloj
+                setMode(t); q.focus();                                      // tr: cambia de modo
               });
             });
             q.addEventListener("keydown", function (e) { if (e.key === "Enter") run(); });
