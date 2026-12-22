@@ -865,7 +865,10 @@
         }
         /* Cada tarjeta interna del widget (las cajas de datos) es su propio vidrio HUNDIDO; no hay contenedor
            que las agrupe. */
-        .service-card.expanded > :not(.service-title):not(.service-tags) [class*="rounded"] {
+        /* El calendario queda EXCLUIDO (:not(#cal-mes *)): es un widget nativo con su propia visualización
+           (puntos de color por día, celdas, color de calendario), que no debe convertirse en tarjetas de
+           vidrio. Su contenedor sí lleva el vidrio hundido (regla de #cal-mes más abajo). */
+        .service-card.expanded > :not(.service-title):not(.service-tags) [class*="rounded"]:not(#cal-mes *) {
           border-radius: 12px !important;
           background: var(--ev-bg) !important;
           backdrop-filter: blur(6px) !important;
@@ -898,20 +901,15 @@
         #clima-8d .service-card.expanded > :not(.service-title):not(.service-tags) {
           max-height: 1000px !important;
         }
-        /* El calendario es un panel único (la cuadrícula del mes), no tarjetas sueltas: el vidrio hundido va
-           en el CONTENEDOR y sus celdas internas no llevan vidrio. */
+        /* El calendario es un panel único (la cuadrícula del mes): el vidrio hundido va en el CONTENEDOR y
+           dentro se conserva la visualización nativa (puntos de color, celdas, eventos del día con su color
+           de calendario), porque sus elementos quedaron fuera de la regla de tarjetas internas de arriba. */
         #cal-mes .service-card.expanded > :not(.service-title):not(.service-tags) {
           background: var(--ev-bg) !important;
           backdrop-filter: blur(6px) !important;
           border: 1px solid var(--glass-edge) !important;
           box-shadow: inset 2px 2px 5px var(--glass-shadow), inset -2px -2px 5px var(--glass-hi) !important;
           padding: 8px !important;
-        }
-        #cal-mes .service-card.expanded > :not(.service-title):not(.service-tags) [class*="rounded"] {
-          background: transparent !important;
-          border: none !important;
-          box-shadow: none !important;
-          backdrop-filter: none !important;
         }
         /* En desktop queremos el calendario JUSTO debajo del pronóstico. La grilla por filas deja un hueco
            (el calendario espera a la fila 2, que empieza bajo el widget más alto de la fila 1). Lo resolvemos
