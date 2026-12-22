@@ -632,7 +632,9 @@
         #midu-dtw { display: flex; flex-direction: column; align-items: center; gap: 14px; font-size: 1.15rem; }
         #midu-dtw .midu-wc-top { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 32px; }
         #midu-dtw .midu-wc-cur { display: flex; align-items: center; gap: 10px; }
-        #midu-dtw .midu-wc-cico { font-family:"ShureTechMono Nerd Font","ProFont IIx Nerd Font",ui-monospace,monospace; font-size: 3.8rem; line-height: 1; }
+        /* +25% sobre el doble anterior (3.8→4.75rem). El glifo del clima vuela a la derecha y se montaba
+           sobre la temperatura; el margin-right lo separa (lo deja más a la izquierda respecto al número). */
+        #midu-dtw .midu-wc-cico { font-family:"ShureTechMono Nerd Font","ProFont IIx Nerd Font",ui-monospace,monospace; font-size: 4.75rem; line-height: 1; margin-right: 1.4rem; }
         #midu-dtw .midu-wc-ctemp { font-size: 1.32rem; font-weight: 700; }
         #midu-dtw .midu-wc-cdesc { color: var(--gmuted); }
         #midu-dtw .midu-wc-now { display: flex; flex-direction: column; align-items: center; }
