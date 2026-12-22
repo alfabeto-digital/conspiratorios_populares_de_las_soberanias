@@ -690,11 +690,11 @@
           border-bottom: 1px solid var(--glass-edge) !important;
           padding-bottom: 10px !important; margin-bottom: 10px !important;
         }
-        /* La tarjeta inseta su contenido 14px por cada lado (padding-left + margin-right), así el título
-           (icono + texto) y los widgets que cuelgan debajo comparten EXACTAMENTE la misma caja: mismo
-           borde izquierdo y mismo borde derecho, sin depender de márgenes por elemento. El margin-right
-           además da aire a la sombra derecha; el LED va anclado a la caja de borde de .service-card. */
-        .service-card { padding: 0 0 0 14px !important; overflow: visible !important; margin-right: 14px !important; }
+        /* La tarjeta va a los bordes de su celda (sin inset), para ocupar el mismo ancho que el título de
+           sección y el buscador. El título (icono + texto) y los widgets que cuelgan debajo siguen
+           compartiendo la misma caja porque ambos arrancan en el borde de .service-card. El LED va
+           anclado a la caja de borde de .service-card. */
+        .service-card { padding: 0 !important; overflow: visible !important; margin-right: 0 !important; }
 
         /* El icono y el texto quedan separados: dos cajas de vidrio con un hueco entre ellas. El icono
            enlaza al servicio; el cuerpo de la tarjeta (el texto) despliega/pliega sus widgets al hacer
