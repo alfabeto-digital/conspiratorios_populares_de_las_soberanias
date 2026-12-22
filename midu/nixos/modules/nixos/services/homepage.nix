@@ -370,7 +370,7 @@
           "Comunicaciones"   = { style = "row"; columns = 3; };
           "Enrutamiento"     = { style = "row"; columns = 3; };
           "Observabilidad"   = { style = "row"; columns = 3; };
-          "Agenda"           = { style = "row"; columns = 2; };   # calendario (ancho) + próximos eventos
+          "Agenda"           = { style = "row"; columns = 2; header = false; };   # sin cabecera: sin título ni plegado (header=false quita ambos)
           "Colaboración"     = { style = "row"; columns = 3; };
           "Descubribilidad"  = { style = "row"; columns = 3; };
           "Reproducibilidad" = { style = "row"; columns = 3; };
@@ -990,13 +990,20 @@
           backdrop-filter: blur(6px);
         }
         .midu-agenda .midu-ev-date { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 0 0 2.8rem; line-height: 1.05; }
-        .midu-agenda .midu-ev-day { font-size: 1.9rem; font-weight: 700; color: var(--gfg); }
-        .midu-agenda .midu-ev-mon { font-size: .78rem; color: var(--gmuted); text-transform: uppercase; }
+        .midu-agenda .midu-ev-day { font-size: 1.805rem; font-weight: 700; color: var(--gfg); }
+        .midu-agenda .midu-ev-mon { font-size: .741rem; color: var(--gmuted); text-transform: uppercase; }
         .midu-agenda .midu-ev-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; flex: 0 0 auto; text-align: right; }
         .midu-agenda .midu-ev-dow { font-weight: 700; text-transform: capitalize; }
         .midu-agenda .midu-ev-time { font-size: 1.15em; font-weight: 700; color: var(--gfg); }
         .midu-agenda .midu-ev-cal { font-size: .85em; overflow-wrap: anywhere; }
         .midu-agenda .midu-ev-name { flex: 1 1 auto; min-width: 0; color: var(--gfg); white-space: normal; overflow-wrap: anywhere; padding-left: 12px; }
+
+        /* Toda la letra de las tarjetas de los widgets de la sección Agenda, un 5% más pequeña. Esto baja el
+           texto heredado y el relativo (em); los tamaños en rem (abajo) se reducen 5% uno a uno, porque rem
+           no hereda el font-size del contenedor. */
+        .services-list:has(#cal-mes) .service-card.expanded > :not(.service-title):not(.service-tags) {
+          font-size: 0.95em !important;
+        }
 
         /* Carrete de eventos: ventana de 8 tarjetas; el resto se alcanza con scroll (natural en móvil, rueda
            en escritorio). position:relative para medir el alto de 8 tarjetas (offsetTop relativo al carrete);
@@ -1027,11 +1034,11 @@
         }
         /* En pantallas reducidas las 6 no caben con holgura: pasan a 2 filas de 3 (base de 1/3 del ancho). */
         @media (max-width: 1200px) { .midu-forecast .midu-fc { flex: 1 1 calc(33.333% - 6px); } }
-        .midu-forecast .midu-fc-glyph { font-family: "ShureTechMono Nerd Font", "ProFont IIx Nerd Font", ui-monospace, monospace; font-size: 1.8rem; line-height: 1; }
-        .midu-forecast .midu-fc-max { color: var(--g-peach); font-weight: 700; font-size: 1.1rem; }
-        .midu-forecast .midu-fc-min { color: var(--gmuted); font-size: .9rem; }
-        .midu-forecast .midu-fc-sky { color: var(--gfg); font-size: .72rem; white-space: normal; overflow-wrap: anywhere; }
-        .midu-forecast .midu-fc-day { color: var(--gmuted); font-size: .7rem; text-transform: capitalize; }
+        .midu-forecast .midu-fc-glyph { font-family: "ShureTechMono Nerd Font", "ProFont IIx Nerd Font", ui-monospace, monospace; font-size: 1.71rem; line-height: 1; }
+        .midu-forecast .midu-fc-max { color: var(--g-peach); font-weight: 700; font-size: 1.045rem; }
+        .midu-forecast .midu-fc-min { color: var(--gmuted); font-size: .855rem; }
+        .midu-forecast .midu-fc-sky { color: var(--gfg); font-size: .684rem; white-space: normal; overflow-wrap: anywhere; }
+        .midu-forecast .midu-fc-day { color: var(--gmuted); font-size: .665rem; text-transform: capitalize; }
       '';
 
       # Animación ambiental: Game of Life en células de color, detrás del contenido (variante de life.js).
