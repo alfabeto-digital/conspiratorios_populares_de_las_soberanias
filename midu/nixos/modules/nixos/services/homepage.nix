@@ -679,7 +679,12 @@
           /* los íconos se reparten de borde a borde para ocupar el mismo ancho que el buscador. */
           #widgets-wrap { gap: 18px 10px !important; justify-content: space-between !important; }
           #widgets-wrap > .information-widget-greeting { flex: 1 1 100% !important; margin-right: 0 !important; text-align: center !important; }
-          #information-widgets .midu-search { width: 100% !important; margin: 0 auto !important; }
+          /* El doble de separación entre los íconos del sistema y el buscador: al gap de 18px del contenedor
+             le sumamos 18px de margen superior en el buscador (18 + 18 = 36, el doble). */
+          #information-widgets .midu-search { width: 100% !important; margin: 18px auto 0 !important; }
+          /* Doble espacio arriba y abajo del bloque reloj + clima (widget principal): arriba, al gap de 18px
+             del contenedor le sumamos 18px (= 36); abajo, como es el último hijo no hay gap, ponemos 36px. */
+          #midu-dtw { margin-top: 18px !important; margin-bottom: 36px !important; }
         }
 
         /* Buscador propio (lo inyecta el customJS): una barra de vidrio a todo el ancho con input + 4
@@ -966,13 +971,13 @@
         .midu-agenda .midu-ev-cal { font-size: .85em; overflow-wrap: anywhere; }
         .midu-agenda .midu-ev-name { flex: 1 1 auto; min-width: 0; color: var(--gfg); white-space: normal; overflow-wrap: anywhere; padding-left: 12px; }
 
-        /* Carrete de eventos: ventana de 5 tarjetas; el resto se alcanza con scroll (natural en móvil, rueda
-           en escritorio). position:relative para medir el alto de 5 tarjetas (offsetTop relativo al carrete);
-           ocultamos la barra de scroll nativa en favor de la barra de segmentos de abajo. Las sombras de las
-           tarjetas son inset, así que overflow:auto no recorta nada. */
+        /* Carrete de eventos: ventana de 8 tarjetas; el resto se alcanza con scroll (natural en móvil, rueda
+           en escritorio). position:relative para medir el alto de 8 tarjetas (offsetTop relativo al carrete);
+           ocultamos la barra de scroll nativa en favor del chevron de abajo. Las sombras de las tarjetas son
+           inset, así que overflow:auto no recorta nada. */
         .midu-agenda-reel { flex-direction: column; gap: 8px; position: relative; scrollbar-width: none; overscroll-behavior: auto; }
         .midu-agenda-reel::-webkit-scrollbar { display: none; }
-        /* Chevron de avance: ocupa el ancho del widget, apunta abajo (hay más) o arriba (final → volver al inicio). */
+        /* Chevron de avance (hacia abajo): ocupa el ancho del widget y avanza una ventana; desaparece al final. */
         .midu-agenda-bar { align-items: center; justify-content: center; }
         .midu-agenda-chev {
           width: 100%; height: 18px; align-items: center; justify-content: center;
@@ -1127,7 +1132,7 @@
             var el = box("#cal-agenda", "midu-agenda"); if (!el) return;
             var it = cache.agenda;
             if (!it || !it.length) { setHTML(el, '<div class="midu-empty">sin eventos próximos</div>'); return; }
-            var PAGE = 5, N = it.length, pages = Math.ceil(N / PAGE);
+            var PAGE = 8, N = it.length, pages = Math.ceil(N / PAGE);
             var cards = it.map(function (x) {
               var c = hex(x.color);
               var hora = x.hora ? '<span class="midu-ev-time">' + esc(x.hora) + '</span>' : "";
@@ -1142,9 +1147,9 @@
                 + '</div>';
             }).join("");
             // Carrete: todas las tarjetas en un contenedor desplazable (scroll natural en móvil y con la rueda
-            // en escritorio) que mostramos como una VENTANA de 5. Si hay más de 5, un chevron debajo: apunta
-            // hacia abajo para avanzar a la siguiente ventana y hacia arriba (al llegar al final) para volver
-            // al inicio. Con 5 o menos no hay chevron ni scroll.
+            // en escritorio) que mostramos como una VENTANA de 8. Si hay más de 8, un chevron (hacia abajo)
+            // debajo para avanzar a la siguiente ventana; al llegar al final de la lista desaparece. Con 8 o
+            // menos no hay chevron ni scroll.
             var bar = N > PAGE ? '<div class="midu-agenda-bar"><span class="midu-agenda-chev">\u{F0140}</span></div>' : "";
             setHTML(el, '<div class="midu-agenda-reel">' + cards + '</div>' + bar);
             // Igualar el ancho de la columna meta (día+hora+calendario) a la más ancha, para que la fecha y
@@ -1167,19 +1172,20 @@
               if (!reel.__wired) {
                 reel.__wired = 1;
                 var chev = el.querySelector(".midu-agenda-chev");
+                var barEl = el.querySelector(".midu-agenda-bar");
                 var pageTop = function (i) { var c = evs[i * PAGE]; return c ? c.offsetTop : 0; };
                 var atBottom = function () { return reel.scrollTop + reel.clientHeight >= reel.scrollHeight - 4; };
-                // El chevron apunta abajo (hay más) o arriba (final del carrete). F0140 = chevron-down, F0143 = up.
-                var updChev = function () { if (chev) chev.textContent = atBottom() ? "\u{F0143}" : "\u{F0140}"; };
+                // El chevron (siempre hacia abajo) solo se ve si queda lista por debajo; al llegar al final
+                // desaparece. display inline !important para ganarle al que setHTML fija en los descendientes.
+                var updBar = function () { if (barEl) barEl.style.setProperty("display", atBottom() ? "none" : "flex", "important"); };
                 var advance = function () {
-                  if (atBottom()) { reel.scrollTo({ top: 0, behavior: "smooth" }); return; }   // al final: vuelve al inicio
                   var st = reel.scrollTop + 4, cur = 0;
                   for (var i = 0; i < pages; i++) { if (pageTop(i) <= st) cur = i; }
                   reel.scrollTo({ top: pageTop(Math.min(cur + 1, pages - 1)), behavior: "smooth" });   // una ventana adelante
                 };
                 if (chev) chev.addEventListener("click", advance);
-                reel.addEventListener("scroll", updChev);
-                updChev();
+                reel.addEventListener("scroll", updBar);
+                updBar();
               }
             } else if (reel) {
               reel.style.maxHeight = "none"; reel.style.overflowY = "visible";
