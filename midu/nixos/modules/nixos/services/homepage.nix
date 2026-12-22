@@ -550,6 +550,7 @@
           --g-peach:#d65d0e;
           --glass-hi:rgba(255,251,224,0.55); --glass-edge:rgba(255,251,224,0.40); --glass-shadow:rgba(0,0,0,0.20);
           --btn-bg:rgba(249,245,215,0.82);
+          --ev-bg:rgba(249,245,215,0.5);   /* vidrio de las tarjetas de agenda: fondo al 50% */
           --page-grad:linear-gradient(0deg,#f9f5d7,#f9f5d7c5);
           /* velo del color base sobre la animación, para separar el fondo de los botones */
           --page-scrim:rgba(249,245,215,0.40);
@@ -558,6 +559,7 @@
         html.dark {
           --glass-hi:rgba(213,196,161,0.16); --glass-edge:rgba(213,196,161,0.16); --glass-shadow:rgba(0,0,0,0.45);
           --btn-bg:rgba(50,48,47,0.80);
+          --ev-bg:rgba(50,48,47,0.5);   /* vidrio de las tarjetas de agenda: fondo al 50% */
           --page-grad:linear-gradient(0deg,#282828,#282828c5);
           --page-scrim:rgba(40,40,40,0.40);
           --gfg:#fbf1c7; --gmuted:#bdae93;
@@ -892,12 +894,17 @@
         /* Agenda de próximos eventos: una TARJETA por evento (sin fondo en el contenedor, cada evento es su
            tarjeta). Dentro: fecha grande | día completo + calendario (coloreado) + hora | nombre del evento
            (parte en líneas). */
-        .midu-agenda { gap: 8px !important; }
-        /* Tarjetas sin marco (sin borde ni sombra): solo el color de fondo. fecha y meta (día+hora+calendario)
-           de ANCHO FIJO para que el nombre del evento empiece en el mismo punto en todas las tarjetas. */
+        /* El contenedor no tiene fondo: cada evento es su propia tarjeta de vidrio. */
+        .midu-agenda { gap: 8px !important; background: transparent !important; }
+        /* Tarjeta de vidrio por evento (fondo al 50%, borde, sombra y blur, como las demás cajas de vidrio).
+           fecha y meta (día+hora+calendario) de ANCHO FIJO para que el nombre del evento empiece en el mismo
+           punto en todas las tarjetas. */
         .midu-agenda .midu-ev {
-          display: flex; align-items: center; gap: 14px; padding: 8px 12px; border-radius: 10px;
-          background: var(--btn-bg);
+          display: flex; align-items: center; gap: 14px; padding: 8px 12px; border-radius: 12px;
+          background: var(--ev-bg);
+          border: 1px solid var(--glass-edge);
+          box-shadow: 4px 4px 8px var(--glass-shadow), -4px -4px 8px var(--glass-hi);
+          backdrop-filter: blur(6px);
         }
         .midu-agenda .midu-ev-date { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 0 0 2.8rem; line-height: 1.05; }
         .midu-agenda .midu-ev-day { font-size: 1.9rem; font-weight: 700; color: var(--gfg); }
