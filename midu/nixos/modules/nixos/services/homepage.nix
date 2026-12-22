@@ -489,6 +489,7 @@
           ]; }
         { "Navegación" = [
             { "Vaultwarden"     = { href = "https://warden.${d}"; icon = "vaultwarden"; siteMonitor = mon cfg.vaultwarden_port; description = "gestor de contraseñas"; }; }
+            { "Traductor"       = { href = "https://inicio.${d}/traducir/"; icon = "mdi-translate"; siteMonitor = "http://localhost:${toString cfg.libretranslate_port}/traducir/"; description = "traducción soberana (LibreTranslate)"; }; }
             # El widget `syncthing` no existe en homepage-dashboard 1.12.3 (el que trae nixpkgs 26.05);
             # se añadió después. Queda como tarjeta de enlace + LED hasta que se actualice el paquete.
             { "Syncthing"       = { href = "https://sync.${d}";   icon = "syncthing";   siteMonitor = mon cfg.syncthing_port;   description = "sincronización (por el túnel)"; }; }
@@ -652,7 +653,7 @@
         /* Resultado del buscador (/info, listas de precios, conversión): grilla de 3 columnas en
            escritorio que baja a 2 y luego a 1 en móvil. Los mensajes de una línea ocupan todo el ancho. */
         .midu-search .midu-sresult {
-          flex: 1 1 100%; color: var(--gmuted); font-size: .9rem; padding: 2px 4px;
+          flex: 1 1 100%; color: var(--gmuted); font-size: 1.08rem; padding: 2px 4px;
           display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px 16px;
         }
         .midu-search .midu-sresult[hidden] { display: none; }
@@ -999,10 +1000,10 @@
             box.innerHTML =
               '<input class="midu-q" type="text" placeholder="Buscar" aria-label="Buscar">'
               + '<div class="midu-sbtns">'
-              +   '<button type="button" data-t="ddg" aria-label="DuckDuckGo sin IA"><span class="midu-ico">\u{F01E5}</span></button>'
-              +   '<button type="button" data-t="duckai" aria-label="duck.ai"><span class="midu-ico">\u{F06A9}</span></button>'
+              +   '<button type="button" data-t="ddg" aria-label="Buscar / duck.ai"><span class="midu-ico">\u{F01E5}</span></button>'
               +   '<button type="button" data-t="tr" aria-label="Traducir"><span class="midu-ico"></span></button>'
               +   '<button type="button" data-t="cur" aria-label="Convertir moneda"><span class="midu-ico"></span></button>'
+              +   '<button type="button" data-t="clock" aria-label="Reloj mundial"><span class="midu-ico">\u{F43A}</span></button>'
               + '</div>'
               + '<div class="midu-sresult" hidden></div>';
             host.appendChild(box);
@@ -1016,9 +1017,11 @@
             var mode = "search";
             var LABEL = {
               search: "Buscar",
+              duckai: "duck.ai (Enter abre el chat)",
               tr: "Traducir (ej: hello en es, /info)",
               cur: "Convertir (ej: 100 usd cop, /info)",
-              calc: "Calcular (ej: 2+2*3)"
+              calc: "Calcular (ej: 2+2*3)",
+              clock: "Reloj mundial"
             };
             // Catálogos para /info (moneda/idioma + su diminutivo).
             var CUR = ["USD dólar", "EUR euro", "COP peso colombiano", "MXN peso mexicano", "BRL real brasileño", "GBP libra", "ARS peso argentino", "CLP peso chileno", "PEN sol peruano", "CAD dólar canadiense", "JPY yen", "CNY yuan", "ILS séquel israelí"];
@@ -1031,16 +1034,24 @@
             function showMsg(html) { res.innerHTML = '<span class="midu-sr-full">' + html + '</span>'; res.hidden = false; }
             function setMode(m) {
               mode = m;
+              stopClock();   // si venía del reloj, corta su refresco
               box.querySelectorAll(".midu-sbtns button").forEach(function (b) {
                 var t = b.dataset.t;
-                // calcular es un submodo del botón convertir: ese botón queda activo en cur y en calc.
-                b.classList.toggle("midu-active", t === m || (m === "search" && t === "ddg") || (m === "calc" && t === "cur"));
+                // submodos: el botón duck queda activo en buscar y duck.ai; el de convertir, en cur y calc.
+                var active = t === m
+                  || (t === "ddg" && (m === "search" || m === "duckai"))
+                  || (t === "cur" && (m === "cur" || m === "calc"));
+                b.classList.toggle("midu-active", active);
               });
-              // El botón convertir alterna su glifo según el submodo: f0d6 (convertir) / f0a9a (calcular).
+              // Glifos que alternan según submodo.
+              var ddgIco = box.querySelector('.midu-sbtns button[data-t="ddg"] .midu-ico');
+              if (ddgIco) { ddgIco.textContent = (m === "duckai") ? "\u{F06A9}" : "\u{F01E5}"; centerIco(ddgIco); }
               var curIco = box.querySelector('.midu-sbtns button[data-t="cur"] .midu-ico');
               if (curIco) { curIco.textContent = (m === "calc") ? "\u{F0A9A}" : "\u{F0D6}"; centerIco(curIco); }
               q.placeholder = LABEL[m]; q.setAttribute("aria-label", LABEL[m]);
-              if (m === "cur") showRates(); else res.hidden = true;   // al entrar a convertir, precios por defecto
+              if (m === "cur") showRates();              // al entrar a convertir, precios por defecto
+              else if (m === "clock") showClock();        // al entrar al reloj, horas de los lugares
+              else res.hidden = true;
             }
             // /info contextual: en traducir solo idiomas, en convertir solo monedas, en buscar ambas.
             function showInfo() {
@@ -1066,11 +1077,38 @@
                   .catch(function () { return "1 " + b.toUpperCase() + " = —"; });
               })).then(function (items) { if (mode === "cur") showItems(items); });
             }
+            // Reloj mundial: hora actual en varios lugares (como la imagen de referencia). Se refresca solo.
+            var ZONES = [
+              ["Bogotá", "America/Bogota"], ["UTC", "UTC"], ["Gaza", "Asia/Gaza"],
+              ["Ciudad de México", "America/Mexico_City"], ["Nueva York", "America/New_York"],
+              ["Londres", "Europe/London"], ["Madrid", "Europe/Madrid"]
+            ];
+            var clockTimer = null;
+            function renderClock() {
+              showItems(ZONES.map(function (z) {
+                var t;
+                try {
+                  t = new Intl.DateTimeFormat("es", { timeZone: z[1], weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date());
+                } catch (e) { t = "—"; }
+                return esc(z[0]) + ": " + esc(t);
+              }));
+            }
+            function stopClock() { if (clockTimer) { clearInterval(clockTimer); clockTimer = null; } }
+            function showClock() { renderClock(); stopClock(); clockTimer = setInterval(renderClock, 15000); }
             function run() {
               var v = (q.value || "").trim();
               res.hidden = true;
               if (/^\/info\b/i.test(v)) { showInfo(); return; }
               if (mode === "search") { open2("https://noai.duckduckgo.com/?q=" + encodeURIComponent(v)); return; }
+              if (mode === "duckai") {
+                // duck.ai no acepta prompt por URL; abrimos el chat y, si hay texto, lo copiamos para pegarlo.
+                open2("https://duck.ai");
+                if (v && navigator.clipboard) {
+                  navigator.clipboard.writeText(v).then(function () { showMsg("Prompt copiado; pégalo en duck.ai"); }).catch(function () {});
+                }
+                return;
+              }
+              if (mode === "clock") { renderClock(); return; }
               if (mode === "tr") {
                 // Formato "texto origen destino". Dos códigos => origen y destino; uno => destino (origen
                 // auto); sin códigos => auto a español. Traducción mismo origen (LibreTranslate local en
@@ -1136,14 +1174,9 @@
             box.querySelectorAll("button").forEach(function (b) {
               b.addEventListener("click", function () {
                 var t = b.dataset.t;
-                if (t === "duckai") { open2("https://duck.ai"); return; }   // acción instantánea, sin modo
-                if (t === "ddg") {                                          // duck: en modo search busca; si no, pasa a search
-                  if (mode === "search") run(); else { setMode("search"); q.focus(); }
-                  return;
-                }
-                if (t === "cur") setMode(mode === "cur" ? "calc" : "cur"); // convertir <-> calcular (submodo)
-                else setMode(t);                                            // tr: cambia de modo
-                q.focus();
+                if (t === "ddg") { setMode(mode === "search" ? "duckai" : "search"); q.focus(); return; } // buscar <-> duck.ai
+                if (t === "cur") { setMode(mode === "cur" ? "calc" : "cur"); q.focus(); return; }          // convertir <-> calcular
+                setMode(t); q.focus();                                      // tr / clock: cambian de modo
               });
             });
             q.addEventListener("keydown", function (e) { if (e.key === "Enter") run(); });
