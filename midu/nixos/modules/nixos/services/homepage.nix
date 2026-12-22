@@ -490,7 +490,7 @@
                 id          = "clima-8d";
                 href        = "https://open-meteo.com/";
                 icon        = "mdi-weather-partly-cloudy";
-                description = "8 días";
+                description = "6 días";
               }; }
             # Calendario (vista mensual): widget nativo calendar con las integraciones iCal.
             { "Calendario" = {
@@ -1077,7 +1077,7 @@
           var cache = { forecast: null, agenda: null };
           function renderForecast() {
             var el = box("#clima-8d", "midu-forecast"); if (!el) return;
-            var it = (cache.forecast && cache.forecast.dias) || [];
+            var it = ((cache.forecast && cache.forecast.dias) || []).slice(0, 6);   // 6 tarjetas
             if (!it.length) { setHTML(el, '<div class="midu-empty">sin datos</div>'); return; }
             setHTML(el, it.map(function (x) {
               return '<div class="midu-fc">'
