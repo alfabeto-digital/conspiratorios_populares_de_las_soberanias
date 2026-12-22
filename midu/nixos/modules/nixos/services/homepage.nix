@@ -663,7 +663,7 @@
         .midu-search .midu-sr-head { grid-column: 1 / -1; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--glass-edge); color: var(--g-peach); font-weight: bold; }
         /* Reloj mundial: una tarjeta por lugar (hora grande + lugar y, debajo, diferencia · día). */
         .midu-search .midu-clocks { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
-        .midu-search .midu-ck { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 10px; background: var(--btn-bg); border: 1px solid var(--glass-edge); box-shadow: 3px 3px 6px var(--glass-shadow), -3px -3px 6px var(--glass-hi); }
+        .midu-search .midu-ck { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 10px; background: var(--btn-bg); border: 1px solid var(--glass-edge); box-shadow: 3px 3px 6px var(--glass-shadow), -3px -3px 6px var(--glass-hi); font-family: "ShureTechMono Nerd Font", ui-monospace, monospace; }
         .midu-search .midu-ck-time { font-size: 1.7rem; font-weight: bold; line-height: 1; color: var(--gfg); }
         .midu-search .midu-ck-meta { display: flex; flex-direction: column; min-width: 0; }
         .midu-search .midu-ck-place { font-weight: bold; }
@@ -1119,6 +1119,11 @@
               }).join("");
               res.innerHTML = '<div class="midu-clocks">' + cards + '</div>';
               res.hidden = false;
+              // Iguala la altura de TODAS las tarjetas a la más alta (p. ej. "Ciudad de México" a 2 líneas),
+              // no solo las de su misma fila de la grilla.
+              var cks = res.querySelectorAll(".midu-ck"), maxH = 0;
+              cks.forEach(function (c) { if (c.offsetHeight > maxH) maxH = c.offsetHeight; });
+              cks.forEach(function (c) { c.style.minHeight = maxH + "px"; });
             }
             function stopClock() { if (clockTimer) { clearInterval(clockTimer); clockTimer = null; } }
             function showClock() { renderClock(); stopClock(); clockTimer = setInterval(renderClock, 15000); }
