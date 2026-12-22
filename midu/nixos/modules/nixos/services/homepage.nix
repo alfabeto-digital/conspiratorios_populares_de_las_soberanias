@@ -865,7 +865,13 @@
         #cal-agenda .service-card.expanded > :not(.service-title):not(.service-tags) {
           background: transparent !important;
           box-shadow: none !important;
-          padding: 0 !important;
+          /* El contenedor del widget es overflow:hidden (para la animación de plegado) y recortaba las
+             sombras laterales de las tarjetas. Le damos una zona de seguridad de 12px a cada lado con padding,
+             compensada con margen negativo igual, para que las tarjetas queden en el mismo sitio y la sombra
+             entre en el área visible. */
+          padding: 0 12px !important;
+          margin-left: -12px !important; margin-right: -12px !important;
+          max-width: none !important; width: auto !important;
         }
 
         /* Sin efecto de hover en el contenedor de estos dos (se conserva el de :active y el plegado). */
@@ -916,7 +922,7 @@
         .midu-agenda .midu-ev-date { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 0 0 2.8rem; line-height: 1.05; }
         .midu-agenda .midu-ev-day { font-size: 1.9rem; font-weight: 700; color: var(--gfg); }
         .midu-agenda .midu-ev-mon { font-size: .78rem; color: var(--gmuted); text-transform: uppercase; }
-        .midu-agenda .midu-ev-meta { display: flex; flex-direction: column; gap: 1px; flex: 0 0 11rem; }
+        .midu-agenda .midu-ev-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; flex: 0 0 11rem; text-align: right; }
         .midu-agenda .midu-ev-dow { font-weight: 700; text-transform: capitalize; }
         .midu-agenda .midu-ev-time { font-size: 1.15em; font-weight: 700; color: var(--gfg); }
         .midu-agenda .midu-ev-cal { font-size: .85em; overflow-wrap: anywhere; }
