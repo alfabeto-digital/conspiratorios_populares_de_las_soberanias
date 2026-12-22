@@ -875,10 +875,13 @@
         #cal-agenda .service-card.expanded > :not(.service-title):not(.service-tags) {
           max-height: 1000px !important;
         }
-        /* El contenedor del calendario usa el mismo vidrio hundido (fondo al 30%) que las tarjetas de agenda
-           y reloj; el relieve hundido (box-shadow inset) ya lo trae la regla general de desplegables. */
+        /* El contenedor del calendario usa el mismo vidrio hundido que las tarjetas de agenda y reloj: fondo
+           al 30%, blur del fondo (para que se vea igual de opaco) y borde de vidrio; el relieve hundido
+           (box-shadow inset) ya lo trae la regla general de desplegables. */
         #cal-mes .service-card.expanded > :not(.service-title):not(.service-tags) {
           background: var(--ev-bg) !important;
+          backdrop-filter: blur(6px) !important;
+          border: 1px solid var(--glass-edge) !important;
         }
         /* La agenda NO lleva el recuadro del widget desplegable (fondo de gethomepage + relieve hundido +
            padding): cada evento es su propia tarjeta de vidrio, sin contenedor que las agrupe. */
