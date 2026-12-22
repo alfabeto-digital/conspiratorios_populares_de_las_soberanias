@@ -891,7 +891,7 @@
            mantiene la grilla apilada. Scope a la agenda con :has(#cal-mes). */
         @media (min-width: 768px) {
           .services-list:has(#cal-mes) {
-            display: block !important; columns: 2 !important; column-gap: 8px !important; column-fill: auto !important;
+            display: block !important; columns: 2 !important; column-gap: 8px !important;
           }
           .services-list:has(#cal-mes) > * { break-inside: avoid; margin-bottom: 8px; }
           #clima-8d { break-before: column !important; }
