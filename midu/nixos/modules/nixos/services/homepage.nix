@@ -970,7 +970,7 @@
            en escritorio). position:relative para medir el alto de 5 tarjetas (offsetTop relativo al carrete);
            ocultamos la barra de scroll nativa en favor de la barra de segmentos de abajo. Las sombras de las
            tarjetas son inset, así que overflow:auto no recorta nada. */
-        .midu-agenda-reel { flex-direction: column; gap: 8px; position: relative; scrollbar-width: none; overscroll-behavior: contain; }
+        .midu-agenda-reel { flex-direction: column; gap: 8px; position: relative; scrollbar-width: none; overscroll-behavior: auto; }
         .midu-agenda-reel::-webkit-scrollbar { display: none; }
         /* Chevron de avance: ocupa el ancho del widget, apunta abajo (hay más) o arriba (final → volver al inicio). */
         .midu-agenda-bar { align-items: center; justify-content: center; }
