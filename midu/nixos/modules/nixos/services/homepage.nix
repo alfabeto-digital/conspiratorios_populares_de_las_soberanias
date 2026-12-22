@@ -662,8 +662,8 @@
         /* Separador de sección: línea superior a todo el ancho + título peach. */
         .midu-search .midu-sr-head { grid-column: 1 / -1; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--glass-edge); color: var(--g-peach); font-weight: bold; }
         /* Reloj mundial como tabla sin bordes (ocupa todo el ancho del resultado). */
-        .midu-search .midu-clock { grid-column: 1 / -1; width: 100%; border-collapse: collapse; }
-        .midu-search .midu-clock th, .midu-search .midu-clock td { border: none; padding: 2px 16px 2px 0; text-align: left; }
+        .midu-search .midu-clock { grid-column: 1 / -1; justify-self: center; width: auto; border-collapse: collapse; }
+        .midu-search .midu-clock th, .midu-search .midu-clock td { border: none; padding: 2px 16px; text-align: left; white-space: nowrap; }
         .midu-search .midu-clock th { text-align: left; color: var(--g-peach); }
         @media (max-width: 900px) { .midu-search .midu-sresult { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
         @media (max-width: 560px) { .midu-search .midu-sresult { grid-template-columns: 1fr; } }
