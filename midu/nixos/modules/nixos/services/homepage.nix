@@ -884,9 +884,18 @@
           backdrop-filter: blur(6px) !important;
           border: 1px solid var(--glass-edge) !important;
         }
-        /* En desktop (la sección es grilla de 2 columnas) el calendario va en la columna 2, debajo del
-           pronóstico. En móvil (1 columna) se apila al final con normalidad. */
-        @media (min-width: 768px) { #cal-mes { grid-column: 2 !important; } }
+        /* En desktop queremos el calendario JUSTO debajo del pronóstico. La grilla por filas deja un hueco
+           (el calendario espera a la fila 2, que empieza bajo el widget más alto de la fila 1). Lo resolvemos
+           con multicolumna: col1 = próximos eventos; col2 = pronóstico + calendario apilados sin hueco
+           (break-before: column fuerza que la 2ª columna empiece en el pronóstico). En móvil (1 columna) se
+           mantiene la grilla apilada. Scope a la agenda con :has(#cal-mes). */
+        @media (min-width: 768px) {
+          .services-list:has(#cal-mes) {
+            display: block !important; columns: 2 !important; column-gap: 8px !important; column-fill: auto !important;
+          }
+          .services-list:has(#cal-mes) > * { break-inside: avoid; margin-bottom: 8px; }
+          #clima-8d { break-before: column !important; }
+        }
         /* La agenda NO lleva el recuadro del widget desplegable (fondo de gethomepage + relieve hundido +
            padding): cada evento es su propia tarjeta de vidrio, sin contenedor que las agrupe. */
         #cal-agenda .service-card.expanded > :not(.service-title):not(.service-tags),
