@@ -942,7 +942,7 @@
         .midu-agenda .midu-ev-dow { font-weight: 700; text-transform: capitalize; }
         .midu-agenda .midu-ev-time { font-size: 1.15em; font-weight: 700; color: var(--gfg); }
         .midu-agenda .midu-ev-cal { font-size: .85em; overflow-wrap: anywhere; }
-        .midu-agenda .midu-ev-name { flex: 1 1 auto; min-width: 0; color: var(--gfg); white-space: normal; overflow-wrap: anywhere; }
+        .midu-agenda .midu-ev-name { flex: 1 1 auto; min-width: 0; color: var(--gfg); white-space: normal; overflow-wrap: anywhere; padding-left: 12px; }
 
         /* Pronóstico: 5 columnas (día | máx | mín | ícono | cielo), con fila de encabezados. */
         .midu-forecast .midu-row { grid-template-columns: 1fr 1fr 1fr 1fr 2fr; }
@@ -1086,11 +1086,11 @@
               var c = hex(x.color);
               var hora = x.hora ? '<span class="midu-ev-time">' + esc(x.hora) + '</span>' : "";
               return '<div class="midu-ev">'
-                + '<div class="midu-ev-date"><span class="midu-ev-day">' + esc(x.dia) + '</span><span class="midu-ev-mon">' + esc(x.mes) + '</span></div>'
                 + '<div class="midu-ev-meta"><span class="midu-ev-dow">' + esc(x.dow) + '</span>'
                 + hora
                 + '<span class="midu-ev-cal" style="color:' + c + '">' + esc(x.calendario) + '</span></div>'
                 + '<div class="midu-ev-name">' + esc(x.evento) + '</div>'
+                + '<div class="midu-ev-date"><span class="midu-ev-day">' + esc(x.dia) + '</span><span class="midu-ev-mon">' + esc(x.mes) + '</span></div>'
                 + '</div>';
             }).join(""));
             // Igualar el ancho de la columna meta (día+hora+calendario) a la más ancha, para que la fecha y
