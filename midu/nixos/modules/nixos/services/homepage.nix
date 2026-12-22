@@ -736,8 +736,8 @@
         .midu-search .midu-sr-head { grid-column: 1 / -1; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--glass-edge); color: var(--g-peach); font-weight: bold; }
         /* Reloj mundial: una tarjeta por lugar (hora grande + lugar y, debajo, diferencia · día). */
         .midu-search .midu-clocks { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
-        .midu-search .midu-ck { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 10px; background: var(--ev-bg); border: 1px solid var(--glass-edge); box-shadow: inset 2px 2px 5px var(--glass-shadow), inset -2px -2px 5px var(--glass-hi); backdrop-filter: blur(6px); font-family: "ProFont IIx Nerd Font", ui-monospace, monospace; }
-        .midu-search .midu-ck-time { font-size: 1.7rem; font-weight: bold; line-height: 1; color: var(--gfg); }
+        .midu-search .midu-ck { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 10px; background: var(--ev-bg); border: 1px solid var(--glass-edge); box-shadow: inset 2px 2px 5px var(--glass-shadow), inset -2px -2px 5px var(--glass-hi); backdrop-filter: blur(6px); font-family: "ProFont IIx Nerd Font", ui-monospace, monospace; font-size: 0.9em; }
+        .midu-search .midu-ck-time { font-size: 1.53rem; font-weight: bold; line-height: 1; color: var(--gfg); }
         .midu-search .midu-ck-meta { display: flex; flex-direction: column; min-width: 0; }
         .midu-search .midu-ck-place { font-weight: bold; }
         .midu-search .midu-ck-sub { color: var(--gmuted); font-size: .8em; }
