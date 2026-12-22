@@ -464,10 +464,28 @@
               }; }
           ]; }
         { "Agenda" = [
-            # La VISTA MENSUAL (Calendario) sí usa el widget nativo calendar con las integraciones iCal
-            # (feed secreto, auto-descubierto, cada calendario con su color). Próximos eventos y Pronóstico
-            # NO usan widget nativo: los dibuja nuestro customJS a partir de /datos/eventos.json y
-            # /datos/forecast.json (servidos mismo-origen por Caddy), para separarlos en columnas.
+            # Orden: Próximos eventos y Pronóstico primero (abiertos por defecto), luego el Calendario
+            # (cerrado por defecto). Próximos eventos y Pronóstico NO usan widget nativo: los dibuja nuestro
+            # customJS desde /datos/eventos.json y /datos/forecast.json (mismo-origen por Caddy), en columnas.
+            # La vista mensual (Calendario) sí usa el widget nativo calendar con las integraciones iCal
+            # (feed secreto, auto-descubierto, cada calendario con su color).
+            # Próximos eventos: tarjeta sin widget nativo; el customJS inyecta la agenda en 3 columnas
+            # (fecha | nombre del calendario + LED | evento) leyendo /datos/eventos.json.
+            { "Próximos eventos" = {
+                id          = "cal-agenda";
+                href        = "https://cloud.${d}/apps/calendar/listMonth/now";
+                icon        = "mdi-calendar-clock";
+                description = "agenda";
+              }; }
+            # Pronóstico: tarjeta sin widget nativo; el customJS inyecta el pronóstico en columnas
+            # (día | mín/máx | ícono | descripción) leyendo /datos/forecast.json.
+            { "Pronóstico" = {
+                id          = "clima-8d";
+                href        = "https://open-meteo.com/";
+                icon        = "mdi-weather-partly-cloudy";
+                description = "8 días";
+              }; }
+            # Calendario (vista mensual): widget nativo calendar con las integraciones iCal.
             { "Calendario" = {
                 id          = "cal-mes";
                 href        = "https://cloud.${d}/apps/calendar";
@@ -481,22 +499,6 @@
                   timezone       = cfg.timezone;
                   integrations   = calIntegrations;
                 };
-              }; }
-            # Próximos eventos: tarjeta sin widget nativo; el customJS inyecta la agenda en 3 columnas
-            # (fecha | nombre del calendario + LED | evento) leyendo /datos/eventos.json.
-            { "Próximos eventos" = {
-                id          = "cal-agenda";
-                href        = "https://cloud.${d}/apps/calendar/listMonth/now";
-                icon        = "mdi-calendar-clock";
-                description = "agenda";
-              }; }
-            # Pronóstico: tarjeta sin widget nativo; el customJS inyecta el pronóstico en 4 columnas
-            # (fecha | mín/máx | ícono | descripción) leyendo /datos/forecast.json.
-            { "Pronóstico" = {
-                id          = "clima-8d";
-                href        = "https://open-meteo.com/";
-                icon        = "mdi-weather-partly-cloudy";
-                description = "8 días";
               }; }
           ]; }
         { "Descubribilidad" = [
@@ -841,10 +843,10 @@
         }
         .service-card.expanded.has-widget .service-title-text::after { transform: rotate(180deg); }
 
-        /* El calendario y los próximos eventos son plegables como el pronóstico (chevron + animación de
-           abrir/cerrar), pero arrancan ABIERTOS: customJS les añade .expanded una sola vez al cargar, y
-           un clic en el cuerpo los cierra y los vuelve a abrir. Les damos más altura máxima que al resto
-           porque la vista mensual y la agenda son más altas que un widget de lista. */
+        /* Los tres (calendario, próximos eventos, pronóstico) son plegables (chevron + animación). Próximos
+           eventos y pronóstico arrancan ABIERTOS; el calendario, cerrado (customJS añade .expanded una sola
+           vez al cargar a los dos primeros). A la vista mensual y la agenda les damos más altura máxima que
+           al resto porque son más altas que un widget de lista. */
         #cal-mes .service-card.expanded > :not(.service-title):not(.service-tags),
         #cal-agenda .service-card.expanded > :not(.service-title):not(.service-tags) {
           max-height: 1000px !important;
@@ -979,10 +981,10 @@
               if (c.classList.contains("has-widget") !== has) c.classList.toggle("has-widget", has);
             });
           }
-          // El calendario y próximos eventos arrancan ABIERTOS, pero una sola vez (dataset): así un clic
-          // del usuario puede cerrarlos sin que el refresco los vuelva a abrir solos.
+          // Próximos eventos y el pronóstico arrancan ABIERTOS (el calendario queda cerrado), pero una sola
+          // vez (dataset): así un clic del usuario puede cerrarlos sin que el refresco los vuelva a abrir.
           function openByDefault() {
-            document.querySelectorAll("#cal-mes .service-card, #cal-agenda .service-card").forEach(function (c) {
+            document.querySelectorAll("#cal-agenda .service-card, #clima-8d .service-card").forEach(function (c) {
               if (!c.dataset.defaultOpen) { c.dataset.defaultOpen = "1"; c.classList.add("expanded"); }
             });
           }
