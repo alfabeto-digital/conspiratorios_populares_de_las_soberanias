@@ -803,7 +803,7 @@
         .service-description { color: var(--gmuted) !important; }
         /* Títulos más grandes en las tarjetas de la agenda, el pronóstico y el calendario. */
         #cal-agenda .service-name, #clima-8d .service-name, #cal-mes .service-name {
-          font-size: 0.75em !important; line-height: 1.15 !important;
+          font-size: 1.2em !important; line-height: 1.15 !important;
         }
 
         /* Pulsación (hover + clic) en iconos, tarjetas y botones: se levanta al pasar el ratón y se
@@ -1134,6 +1134,28 @@
               n.style.setProperty("display", d, "important");
             });
           }
+          // Centra un glifo Nerd Font por su caja de TINTA real (X e Y), no por su avance (que suele dejarlo
+          // corrido a la derecha). actualBoundingBox* existe en Firefox. Lo comparten el buscador y los glifos
+          // del clima (reloj+clima y pronóstico). Requiere line-height:1 y que el flex ya centre el avance.
+          var cvx = document.createElement("canvas").getContext("2d");
+          function centerIco(sp) {
+            try {
+              sp.style.transform = "none";
+              var cs = getComputedStyle(sp);
+              cvx.font = cs.fontSize + " " + cs.fontFamily;
+              cvx.textBaseline = "alphabetic"; cvx.textAlign = "start";
+              var ref = cvx.measureText("█");   // bloque lleno => ascenso/descenso reales de la fuente
+              var m = cvx.measureText(sp.textContent);
+              if (m.actualBoundingBoxRight == null) return;
+              // X: centra la tinta dentro del avance (que el flex ya centra).
+              var tx = (m.width - (m.actualBoundingBoxRight - m.actualBoundingBoxLeft)) / 2;
+              // Y: con line-height:1 el flex centra la caja de la fuente (≈ el bloque); corregimos el desfase
+              // entre el centro de la tinta del glifo y el centro de esa caja.
+              var ty = ((m.actualBoundingBoxAscent - m.actualBoundingBoxDescent)
+                      - (ref.actualBoundingBoxAscent - ref.actualBoundingBoxDescent)) / 2;
+              sp.style.transform = "translate(" + tx.toFixed(2) + "px," + ty.toFixed(2) + "px)";
+            } catch (e) {}
+          }
 
           function tagWidgets() {
             document.querySelectorAll(".service-card").forEach(function (c) {
@@ -1178,6 +1200,7 @@
                 + '<span class="midu-fc-day">' + esc(x.fecha) + '</span>'
                 + '</div>';
             }).join(""));
+            el.querySelectorAll(".midu-fc-glyph").forEach(centerIco);   // centra el glifo por su tinta (no por el avance)
           }
           function renderAgenda() {
             var el = box("#cal-agenda", "midu-agenda"); if (!el) return;
@@ -1273,8 +1296,8 @@
               + "<div class='midu-wc-now'><span class='midu-wc-time'>" + esc(hora) + "</span>"
               + "<span class='midu-wc-day'>" + esc(dia) + "</span>"
               + "<span class='midu-wc-date'>" + esc(fecha) + "</span></div></div>" + hrs;
-            if (dtw.__html === html) return;
-            dtw.__html = html; dtw.innerHTML = html;
+            if (dtw.__html !== html) { dtw.__html = html; dtw.innerHTML = html; }
+            dtw.querySelectorAll(".midu-wc-cico, .midu-wc-hg").forEach(centerIco);   // centra los glifos por su tinta (siempre, idempotente)
           }
           function renderAll() { renderForecast(); renderAgenda(); renderWeatherClock(); }
           function fetchJSON(url, key, render) {
@@ -1494,28 +1517,7 @@
               });
             });
             q.addEventListener("keydown", function (e) { if (e.key === "Enter") run(); });
-            // Centrado por la caja de TINTA real (X e Y). actualBoundingBox* sí existe en Firefox. Con
-            // line-height:0 la línea base queda en el centro vertical; con justify-center el AVANCE del glifo
-            // queda centrado en X. Corregimos el desfase de la tinta respecto a esos centros en ambos ejes.
-            var cvx = document.createElement("canvas").getContext("2d");
-            function centerIco(sp) {
-              try {
-                sp.style.transform = "none";
-                var cs = getComputedStyle(sp);
-                cvx.font = cs.fontSize + " " + cs.fontFamily;
-                cvx.textBaseline = "alphabetic"; cvx.textAlign = "start";
-                var ref = cvx.measureText("█");   // bloque lleno => ascenso/descenso reales de la fuente
-                var m = cvx.measureText(sp.textContent);
-                if (m.actualBoundingBoxRight == null) return;
-                // X: centra la tinta dentro del avance (que el flex ya centra).
-                var tx = (m.width - (m.actualBoundingBoxRight - m.actualBoundingBoxLeft)) / 2;
-                // Y: con line-height:1 el flex centra la caja de la fuente (≈ el bloque); corregimos el
-                // desfase entre el centro de la tinta del glifo y el centro de esa caja.
-                var ty = ((m.actualBoundingBoxAscent - m.actualBoundingBoxDescent)
-                        - (ref.actualBoundingBoxAscent - ref.actualBoundingBoxDescent)) / 2;
-                sp.style.transform = "translate(" + tx.toFixed(2) + "px," + ty.toFixed(2) + "px)";
-              } catch (e) {}
-            }
+            // centerIco vive ahora en el ámbito exterior (lo comparten los glifos del clima). Aquí solo recentramos.
             function recenter() { box.querySelectorAll(".midu-ico").forEach(centerIco); }
             recenter();
             if (document.fonts && document.fonts.ready) document.fonts.ready.then(recenter);
@@ -1566,6 +1568,9 @@
           if (window.MutationObserver) {
             new MutationObserver(refresh).observe(document.body, { childList: true, subtree: true });
           }
+          // Cuando la Nerd Font termina de cargar, re-renderiza para centrar los glifos del clima por su tinta
+          // (si el primer render midió con la fuente de reserva, el centrado quedaría corrido).
+          if (document.fonts && document.fonts.ready) document.fonts.ready.then(renderAll);
           // Al cruzar el punto de quiebre estrecho, redibuja la agenda para abreviar/expandir el nombre
           // del calendario (setHTML fuerza el display en línea, así que no sirve un swap solo con CSS).
           if (MQ_ABBR.addEventListener) MQ_ABBR.addEventListener("change", renderAgenda);
