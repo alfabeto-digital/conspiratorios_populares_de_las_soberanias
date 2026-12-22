@@ -482,22 +482,19 @@
                 id          = "cal-agenda";
                 href        = "https://cloud.${d}/apps/calendar/listMonth/now";
                 icon        = "mdi-calendar-clock";
-                description = "agenda";
               }; }
             # Pronóstico: tarjeta sin widget nativo; el customJS inyecta el pronóstico en columnas
             # (día | mín/máx | ícono | descripción) leyendo /datos/forecast.json.
-            { "Pronóstico" = {
+            { "Pronóstico del clima" = {
                 id          = "clima-8d";
                 href        = "https://open-meteo.com/";
                 icon        = "mdi-weather-partly-cloudy";
-                description = "6 días";
               }; }
             # Calendario (vista mensual): widget nativo calendar con las integraciones iCal.
             { "Calendario" = {
                 id          = "cal-mes";
                 href        = "https://cloud.${d}/apps/calendar";
                 icon        = "mdi-calendar-month";
-                description = "este mes";
                 widget = {
                   type           = "calendar";
                   view           = "monthly";
@@ -798,6 +795,10 @@
 
         .service-name { color: var(--gfg) !important; }
         .service-description { color: var(--gmuted) !important; }
+        /* Títulos más grandes en las tarjetas de la agenda, el pronóstico y el calendario. */
+        #cal-agenda .service-name, #clima-8d .service-name, #cal-mes .service-name {
+          font-size: 1.35rem !important; line-height: 1.15 !important;
+        }
 
         /* Pulsación (hover + clic) en iconos, tarjetas y botones: se levanta al pasar el ratón y se
            hunde (sombra interior) al pulsar, como los botones de vidrio del sitio main. button:not(.group)
@@ -850,15 +851,27 @@
           margin-left: 0 !important; margin-right: 0 !important; width: auto !important; max-width: 100% !important;
           transition: max-height .25s ease, opacity .2s ease, margin-top .25s ease !important;
         }
+        /* Al desplegar, el contenedor del widget pierde el fondo de gethomepage y pasa a vidrio HUNDIDO
+           (igual que la agenda/el reloj/el calendario): fondo al 30%, blur, borde de vidrio y relieve
+           interior. Vale para TODOS los servicios. La agenda y el pronóstico lo neutralizan más abajo
+           (cada evento/tarjeta es su propio vidrio). */
         .service-card.expanded > :not(.service-title):not(.service-tags) {
           max-height: 480px !important; opacity: 1 !important;
           margin-top: 12px !important;
           padding: 8px !important;
+          background: var(--ev-bg) !important;
+          backdrop-filter: blur(6px) !important;
+          border: 1px solid var(--glass-edge) !important;
           box-shadow: inset 2px 2px 5px var(--glass-shadow), inset -2px -2px 5px var(--glass-hi) !important;
         }
-        /* Bloques internos del widget: mismas esquinas redondeadas que los botones; conservan su fondo. */
+        /* Bloques internos del widget: mismas esquinas redondeadas que los botones. */
         .service-card.expanded > :not(.service-title):not(.service-tags) [class*="rounded"] {
           border-radius: 10px !important;
+        }
+        /* Todos los widgets de servicio usan la misma fuente de código que los demás (ProFont IIx), salvo
+           los glifos (clima), que conservan la suya. */
+        .service-card.expanded > :not(.service-title):not(.service-tags) *:not([class*="glyph"]) {
+          font-family: "ProFont IIx Nerd Font", ui-monospace, monospace !important;
         }
         /* Chevron indicador (solo en tarjetas con widget), con su centro en el centro del círculo de la
            esquina inferior derecha: una caja de 12x12 con el glifo centrado, anclada a 6px de cada
@@ -881,14 +894,7 @@
         #clima-8d .service-card.expanded > :not(.service-title):not(.service-tags) {
           max-height: 1000px !important;
         }
-        /* El contenedor del calendario usa el mismo vidrio hundido que las tarjetas de agenda y reloj: fondo
-           al 30%, blur del fondo (para que se vea igual de opaco) y borde de vidrio; el relieve hundido
-           (box-shadow inset) ya lo trae la regla general de desplegables. */
-        #cal-mes .service-card.expanded > :not(.service-title):not(.service-tags) {
-          background: var(--ev-bg) !important;
-          backdrop-filter: blur(6px) !important;
-          border: 1px solid var(--glass-edge) !important;
-        }
+        /* El vidrio hundido del contenedor del calendario ya lo aplica la regla general de desplegables. */
         /* En desktop queremos el calendario JUSTO debajo del pronóstico. La grilla por filas deja un hueco
            (el calendario espera a la fila 2, que empieza bajo el widget más alto de la fila 1). Lo resolvemos
            con multicolumna: col1 = próximos eventos; col2 = pronóstico + calendario apilados sin hueco
@@ -907,6 +913,8 @@
         #clima-8d .service-card.expanded > :not(.service-title):not(.service-tags) {
           background: transparent !important;
           box-shadow: none !important;
+          border: none !important;
+          backdrop-filter: none !important;
           /* El contenedor del widget es overflow:hidden (para la animación de plegado) y recortaba las
              sombras de las tarjetas por los cuatro lados. Le damos 12px de zona de seguridad en todos los
              lados con padding, compensada con margen negativo (lados y abajo) para que las tarjetas no se
@@ -928,6 +936,9 @@
         #cal-mes span.w-12 {
           white-space: nowrap !important; width: 3.2rem !important; min-width: 3.2rem !important; flex: none !important;
         }
+        /* Eventos del día: 15% más grandes. Cada evento es la fila que contiene su fecha (span.w-12) como
+           hijo directo; :has la selecciona sin agrandar los números de la cuadrícula del mes. */
+        #cal-mes :has(> span.w-12) { font-size: 1.15em !important; }
 
         /* Widgets propios (agenda y pronóstico) que dibuja nuestro customJS a partir de /datos/*.json.
            Heredan de la regla de plegado la caja, la fuente de código y la animación de abrir/cerrar.
@@ -1093,10 +1104,11 @@
               if (c.classList.contains("has-widget") !== has) c.classList.toggle("has-widget", has);
             });
           }
-          // Próximos eventos, el pronóstico y el calendario arrancan ABIERTOS, pero una sola vez (dataset):
-          // así un clic del usuario puede cerrarlos sin que el refresco los vuelva a abrir.
+          // TODOS los widgets de servicio arrancan ABIERTOS, pero una sola vez por tarjeta (dataset): así un
+          // clic del usuario puede cerrarlos sin que el refresco los vuelva a abrir. Solo las que tienen widget
+          // (has-widget lo marca tagWidgets antes, en refresh); cada una se abre cuando su widget aparece.
           function openByDefault() {
-            document.querySelectorAll("#cal-agenda .service-card, #clima-8d .service-card, #cal-mes .service-card").forEach(function (c) {
+            document.querySelectorAll(".service-card.has-widget").forEach(function (c) {
               if (!c.dataset.defaultOpen) { c.dataset.defaultOpen = "1"; c.classList.add("expanded"); }
             });
           }
