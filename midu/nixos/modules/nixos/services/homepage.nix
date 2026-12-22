@@ -664,7 +664,7 @@
         /* Reloj mundial como tabla sin bordes (ocupa todo el ancho del resultado). */
         .midu-search .midu-clock { grid-column: 1 / -1; width: 100%; border-collapse: collapse; }
         .midu-search .midu-clock th, .midu-search .midu-clock td { border: none; padding: 2px 16px 2px 0; text-align: left; }
-        .midu-search .midu-clock th { text-align: center; color: var(--g-peach); }
+        .midu-search .midu-clock th { text-align: left; color: var(--g-peach); }
         @media (max-width: 900px) { .midu-search .midu-sresult { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
         @media (max-width: 560px) { .midu-search .midu-sresult { grid-template-columns: 1fr; } }
         /* Títulos de sección (capas) = H2 del sitio main: DaddyTimeMono + teal. */
@@ -1090,17 +1090,29 @@
               ["Londres", "Europe/London"], ["Madrid", "Europe/Madrid"]
             ];
             var clockTimer = null;
+            // Offset de una zona respecto a UTC (minutos) y formato de diferencia con signo (+5, -1, +5:30).
+            function tzOffsetMinutes(tz, date) {
+              var p = new Intl.DateTimeFormat("en-US", { timeZone: tz, hour12: false, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" })
+                .formatToParts(date).reduce(function (a, x) { a[x.type] = x.value; return a; }, {});
+              var asUTC = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second);
+              return Math.round((asUTC - date.getTime()) / 60000);
+            }
+            function fmtDiff(min) {
+              var s = min < 0 ? "-" : "+", a = Math.abs(min), h = Math.floor(a / 60), m = a % 60;
+              return s + h + (m ? ":" + (m < 10 ? "0" : "") + m : "");
+            }
             function renderClock() {
-              var now = new Date();
+              var now = new Date(), bog = tzOffsetMinutes("America/Bogota", now);
               var rows = ZONES.map(function (z) {
-                var dia, hora;
+                var dia, hora, diff;
                 try {
                   dia  = new Intl.DateTimeFormat("es", { timeZone: z[1], weekday: "long" }).format(now);
                   hora = new Intl.DateTimeFormat("es", { timeZone: z[1], timeStyle: "short", hour12: false }).format(now);
-                } catch (e) { dia = "—"; hora = "—"; }
-                return "<tr><td>" + esc(z[0]) + "</td><td>" + esc(dia) + "</td><td>" + esc(hora) + "</td></tr>";
+                  diff = fmtDiff(tzOffsetMinutes(z[1], now) - bog);
+                } catch (e) { dia = "—"; hora = "—"; diff = "—"; }
+                return "<tr><td>" + esc(z[0]) + "</td><td>" + esc(diff) + "</td><td>" + esc(dia) + "</td><td>" + esc(hora) + "</td></tr>";
               }).join("");
-              res.innerHTML = '<table class="midu-clock"><thead><tr><th>Lugar</th><th>Día</th><th>Hora</th></tr></thead><tbody>' + rows + '</tbody></table>';
+              res.innerHTML = '<table class="midu-clock"><thead><tr><th>Lugar</th><th>Dif. Bogotá</th><th>Día</th><th>Hora</th></tr></thead><tbody>' + rows + '</tbody></table>';
               res.hidden = false;
             }
             function stopClock() { if (clockTimer) { clearInterval(clockTimer); clockTimer = null; } }
