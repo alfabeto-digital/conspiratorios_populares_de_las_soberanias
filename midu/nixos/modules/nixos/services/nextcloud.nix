@@ -75,7 +75,9 @@
     # NextCloud escribe en el almacenamiento externo (raid1 y folders de Syncthing)
     # como el usuario `nextcloud`. umask 0002 → archivos con escritura de grupo
     # `storage`, para compartir R/W con Syncthing en ${dataPath}/helios.
-    systemd.services.phpfpm-nextcloud.serviceConfig.UMask = "0002";
+    # NixOS 26.11: el módulo de phpfpm ahora fija UMask=0007 por defecto; lo forzamos a 0002 para
+    # conservar la escritura de grupo `storage` (compartir R/W con Syncthing en ${dataPath}/helios).
+    systemd.services.phpfpm-nextcloud.serviceConfig.UMask = lib.mkForce "0002";
 
     # Base de datos (la línea peer se añade en database.nix).
     services.postgresql.ensureDatabases = [ "nextcloud" ];

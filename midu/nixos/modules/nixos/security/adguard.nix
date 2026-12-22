@@ -14,9 +14,10 @@
       # NO se aplicarían en un nodo ya desplegado, porque AdGuard sería dueño del archivo).
       # A partir de aquí TODO (listas de filtros, clientes) se gestiona en este `settings`.
       mutableSettings = false;
-      host            = "127.0.0.1";
-      port            = cfg.adguard_port;
       settings = {
+        # Interfaz web de administración (loopback; Caddy la expone tras Authelia). NixOS 26.11
+        # reemplazó services.adguardhome.host/port por settings.http.address.
+        http.address = "127.0.0.1:${toString cfg.adguard_port}";
         dns = {
           bind_hosts      = [ "0.0.0.0" ];
           port            = 53;
