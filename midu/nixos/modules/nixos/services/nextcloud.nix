@@ -32,13 +32,14 @@
       # fusiona con el resto sin pisarlas.
       phpOptions."opcache.interned_strings_buffer" = "16";
 
+      # NixOS 26.11 retiró config.adminuser/adminpassFile: el admin solo se crea en la instalación
+      # inicial. Esta instancia ya está instalada, así que el admin vive en la base de datos de
+      # Nextcloud y no se gestiona desde aquí. Para resetearlo: `nextcloud-occ user:resetpassword <user>`.
       config = {
-        dbtype        = "pgsql";
-        dbname        = "nextcloud";
-        dbuser        = "nextcloud";
-        dbhost        = "/run/postgresql";   # socket Unix → peer auth, sin contraseña
-        adminuser     = cfg.nextcloud_admin_username;   # login del admin de cloud (independiente de admin_username)
-        adminpassFile = config.sops.secrets.nextcloud_admin_password.path;
+        dbtype = "pgsql";
+        dbname = "nextcloud";
+        dbuser = "nextcloud";
+        dbhost = "/run/postgresql";   # socket Unix → peer auth, sin contraseña
       };
       settings = {
         # 127.0.0.1 = nginx local; ::1 = el salto de cloudflared→Caddy por loopback
@@ -75,9 +76,6 @@
     # como el usuario `nextcloud`. umask 0002 → archivos con escritura de grupo
     # `storage`, para compartir R/W con Syncthing en ${dataPath}/helios.
     systemd.services.phpfpm-nextcloud.serviceConfig.UMask = "0002";
-
-    # Contraseña del admin (owner nextcloud).
-    sops.secrets.nextcloud_admin_password = { owner = "nextcloud"; mode = "0400"; };
 
     # Base de datos (la línea peer se añade en database.nix).
     services.postgresql.ensureDatabases = [ "nextcloud" ];

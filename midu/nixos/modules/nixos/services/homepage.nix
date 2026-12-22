@@ -267,8 +267,8 @@
       color = builtins.elemAt calColors i;
     }) (builtins.length calColors);
   in {
-    # Secretos de los widgets. Se declaran aquí los nuevos; grafana_admin_password y
-    # nextcloud_admin_password ya los declaran sus módulos. sops.templates arma un archivo .env
+    # Secretos de los widgets. Se declaran aquí los nuevos; grafana_admin_password ya lo declara su
+    # módulo, y nextcloud_serverinfo_token lo declara nextcloud.nix. sops.templates arma un archivo .env
     # (HOMEPAGE_VAR_*) que systemd lee como root por environmentFiles; Homepage sustituye
     # {{HOMEPAGE_VAR_X}} en el config de cada widget. AdGuard no lleva credencial (corre sin login
     # en loopback, protegido por Authelia en su vhost).
