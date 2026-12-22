@@ -194,9 +194,10 @@
       os.replace(ev_tmp, os.path.join(out_dir, "eventos.json"))
       os.chmod(os.path.join(out_dir, "eventos.json"), 0o644)
     '';
-    # Pronóstico de 8 días (Open-Meteo, datos abiertos, sin API key). Reduce los arrays paralelos a una
-    # lista de objetos {fecha,tmax,tmin,emoji,desc} que nuestro propio JS dibuja en 4 columnas (fecha,
-    # temperaturas, ícono y descripción). Recibe: <lat> <long> <tz> <archivo_de_salida>.
+    # Pronóstico (Open-Meteo, datos abiertos, sin API key). Emite un objeto {dias, actual, horas}: `dias` =
+    # 8 días {fecha,tmax,tmin,glyph,desc} para el widget de pronóstico; `actual` = clima actual {temp,glyph,
+    # desc}; `horas` = próximas 6 horas {hora,temp,glyph} para el bloque reloj+clima bajo el buscador. Todo
+    # lo dibuja nuestro propio JS. Recibe: <lat> <long> <tz> <archivo_de_salida>.
     forecastJson = pkgs.writers.writePython3Bin "homepage-forecast"
       { flakeIgnore = [ "E501" "E302" "E303" "E305" "E306" "W291" "W293" "W391" ]; } ''
       import json
@@ -210,7 +211,10 @@
       query = urllib.parse.urlencode({
           "latitude": lat, "longitude": lon, "timezone": tz,
           "daily": "weathercode,temperature_2m_max,temperature_2m_min",
+          "current": "temperature_2m,weather_code",
+          "hourly": "temperature_2m,weather_code",
           "forecast_days": "8",
+          "forecast_hours": "7",
       })
       url = "https://api.open-meteo.com/v1/forecast?" + query
       data = json.loads(urllib.request.urlopen(url, timeout=30).read())
@@ -247,9 +251,31 @@
               "desc": WMO.get(code, ""),
           })
 
+      # Clima actual y próximas 6 horas (para el bloque reloj+clima bajo el buscador). Reutiliza WMO/GLYPH.
+      cur = data.get("current", {})
+      ccode = cur.get("weather_code")
+      actual = {
+          "temp": round(cur["temperature_2m"]) if cur.get("temperature_2m") is not None else None,
+          "glyph": GLYPH.get(ccode, ""),
+          "desc": WMO.get(ccode, ""),
+      }
+      hourly = data.get("hourly", {})
+      htime = hourly.get("time", [])
+      cur_time = cur.get("time", "")
+      start = next((i for i, t in enumerate(htime) if t > cur_time), 0)   # primera hora futura (ISO comparable)
+      horas = []
+      for i in range(start, min(start + 6, len(htime))):   # próximas 6 horas
+          hcode = hourly["weather_code"][i]
+          horas.append({
+              "hora": htime[i][11:16],
+              "temp": round(hourly["temperature_2m"][i]),
+              "glyph": GLYPH.get(hcode, ""),
+          })
+      out = {"dias": items, "actual": actual, "horas": horas}
+
       tmp = out_file + ".tmp"
       with open(tmp, "w", encoding="utf-8") as fh:
-          json.dump(items, fh, ensure_ascii=False)
+          json.dump(out, fh, ensure_ascii=False)
       os.replace(tmp, out_file)
       os.chmod(out_file, 0o644)
     '';
@@ -599,7 +625,22 @@
         /* Fila 2: buscador centrado al 70% (100% en móvil), con el doble de separación vertical. */
         #information-widgets .midu-search { width: 70% !important; align-self: center !important; margin: 18px auto !important; }
         /* Fila 3: fecha/hora + clima (lo arma el customJS), centrada. */
-        #midu-dtw { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 14px; }
+        /* Fila 3: bloque reloj + clima (lo arma el customJS, estilo widget de clima de la referencia):
+           clima actual + hora grande + fecha completa, y debajo las próximas 6 horas. */
+        #midu-dtw { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+        #midu-dtw .midu-wc-top { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 28px; }
+        #midu-dtw .midu-wc-cur { display: flex; align-items: center; gap: 8px; }
+        #midu-dtw .midu-wc-cico { font-family:"ShureTechMono Nerd Font","ProFont IIx Nerd Font",ui-monospace,monospace; font-size: 1.9rem; line-height: 1; }
+        #midu-dtw .midu-wc-ctemp { font-size: 1.15rem; font-weight: 700; }
+        #midu-dtw .midu-wc-cdesc { color: var(--gmuted); }
+        #midu-dtw .midu-wc-now { display: flex; flex-direction: column; align-items: center; }
+        #midu-dtw .midu-wc-time { font-size: 2.6rem; font-weight: 700; line-height: 1; color: var(--gfg); }
+        #midu-dtw .midu-wc-date { color: var(--gmuted); font-size: .9rem; }
+        #midu-dtw .midu-wc-hours { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; }
+        #midu-dtw .midu-wc-h { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 46px; }
+        #midu-dtw .midu-wc-ht { color: var(--gmuted); font-size: .8rem; }
+        #midu-dtw .midu-wc-hg { font-family:"ShureTechMono Nerd Font","ProFont IIx Nerd Font",ui-monospace,monospace; font-size: 1.35rem; line-height: 1; }
+        #midu-dtw .midu-wc-htemp { font-weight: 700; }
         @media (max-width: 640px) {
           /* móvil: título centrado en su fila; los íconos del sistema fluyen debajo (temp y RAID juntos).
              El row-gap de #widgets-wrap (18px) iguala el espacio título↔íconos con el espacio íconos↔buscador
@@ -952,11 +993,12 @@
             el.style.setProperty("display", "flex", "important");
             return el;
           }
+          var TZ = "${cfg.timezone}";   // zona horaria de la midu para el reloj grande
           var cache = { forecast: null, agenda: null };
           function renderForecast() {
             var el = box("#clima-8d", "midu-forecast"); if (!el) return;
-            var it = cache.forecast;
-            if (!it || !it.length) { setHTML(el, '<div class="midu-empty">sin datos</div>'); return; }
+            var it = (cache.forecast && cache.forecast.dias) || [];
+            if (!it.length) { setHTML(el, '<div class="midu-empty">sin datos</div>'); return; }
             var head = '<div class="midu-row midu-head">'
               + '<span class="midu-fecha">Día</span>'
               + '<span class="midu-tmax">Máx</span>'
@@ -987,7 +1029,38 @@
                 + '</div>';
             }).join(""));
           }
-          function renderAll() { renderForecast(); renderAgenda(); }
+          // Bloque reloj + clima bajo el buscador (#midu-dtw), estilo widget de clima: clima actual +
+          // hora grande + fecha completa + próximas 6 horas. La hora/fecha salen del reloj local (TZ de la
+          // midu); el clima, de /datos/forecast.json. Guardamos la firma en __html para no reentrar en el
+          // MutationObserver (igual que setHTML) y no usamos setHTML aquí porque forzaría display block.
+          function renderWeatherClock() {
+            var dtw = document.querySelector("#midu-dtw");
+            if (!dtw) return;
+            var now = new Date(), hora, fecha;
+            try {
+              hora  = new Intl.DateTimeFormat("es", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hour12: false }).format(now);
+              fecha = new Intl.DateTimeFormat("es", { timeZone: TZ, weekday: "long", day: "numeric", month: "long" }).format(now);
+            } catch (e) {
+              hora  = new Intl.DateTimeFormat("es", { hour: "2-digit", minute: "2-digit", hour12: false }).format(now);
+              fecha = new Intl.DateTimeFormat("es", { weekday: "long", day: "numeric", month: "long" }).format(now);
+            }
+            var fc = cache.forecast || {}, a = fc.actual, horas = fc.horas || [];
+            var cur = a ? ("<span class='midu-wc-cur'>"
+              + "<span class='midu-wc-cico'>" + esc(a.glyph) + "</span>"
+              + "<span class='midu-wc-ctemp'>" + esc(a.temp) + "°</span>"
+              + "<span class='midu-wc-cdesc'>" + esc(a.desc) + "</span></span>") : "";
+            var hrs = horas.length ? ("<div class='midu-wc-hours'>" + horas.map(function (h) {
+              return "<div class='midu-wc-h'><span class='midu-wc-ht'>" + esc(h.hora) + "</span>"
+                + "<span class='midu-wc-hg'>" + esc(h.glyph) + "</span>"
+                + "<span class='midu-wc-htemp'>" + esc(h.temp) + "°</span></div>";
+            }).join("") + "</div>") : "";
+            var html = "<div class='midu-wc-top'>" + cur
+              + "<div class='midu-wc-now'><span class='midu-wc-time'>" + esc(hora) + "</span>"
+              + "<span class='midu-wc-date'>" + esc(fecha) + "</span></div></div>" + hrs;
+            if (dtw.__html === html) return;
+            dtw.__html = html; dtw.innerHTML = html;
+          }
+          function renderAll() { renderForecast(); renderAgenda(); renderWeatherClock(); }
           function fetchJSON(url, key, render) {
             fetch(url, { cache: "no-store", credentials: "same-origin" })
               .then(function (r) { return r.ok ? r.json() : null; })
@@ -995,7 +1068,7 @@
               .catch(function () {});
           }
           function loadData() {
-            fetchJSON("/datos/forecast.json", "forecast", renderForecast);
+            fetchJSON("/datos/forecast.json", "forecast", function () { renderForecast(); renderWeatherClock(); });
             fetchJSON("/datos/eventos.json", "agenda", renderAgenda);
           }
           // Buscador propio: input + 4 botones. Tres redirigen la búsqueda (DuckDuckGo sin IA, duck.ai,
@@ -1241,16 +1314,22 @@
             var iw = document.querySelector("#information-widgets");
             if (!iw) return;
             var search = iw.querySelector(".midu-search");
+            // Ocultamos los widgets nativos de fecha y clima (y su contenedor #information-widgets-right, que
+            // los aloja), porque construimos un bloque propio (clima actual + reloj grande + próximas 6
+            // horas) en #midu-dtw con renderWeatherClock().
+            var right = iw.querySelector("#information-widgets-right");
             var dt = document.querySelector(".information-widget-datetime");
             var om = document.querySelector(".information-widget-openmeteo");
+            if (right) right.style.setProperty("display", "none", "important");
+            if (dt) dt.style.setProperty("display", "none", "important");
+            if (om) om.style.setProperty("display", "none", "important");
             var dtw = iw.querySelector("#midu-dtw");
             if (!dtw) { dtw = document.createElement("div"); dtw.id = "midu-dtw"; }
-            if (dt && dt.parentElement !== dtw) dtw.appendChild(dt);
-            if (om && om.parentElement !== dtw) dtw.appendChild(om);
             var ordered = dtw.parentElement === iw && search && search.parentElement === iw
               && search.nextElementSibling === dtw
               && search.previousElementSibling && search.previousElementSibling.id === "widgets-wrap";
             if (search && !ordered) { iw.appendChild(search); iw.appendChild(dtw); }
+            renderWeatherClock();
           }
           function refresh() { tagWidgets(); openByDefault(); renderAll(); buildSearch(); layoutHeader(); }
 
@@ -1267,6 +1346,7 @@
           refresh();
           loadData();
           setInterval(loadData, 600000);   // re-lee los JSON cada 10 min (el servidor los regenera cada 15)
+          setInterval(renderWeatherClock, 30000);   // mantiene el reloj grande al minuto
           if (window.MutationObserver) {
             new MutationObserver(refresh).observe(document.body, { childList: true, subtree: true });
           }
