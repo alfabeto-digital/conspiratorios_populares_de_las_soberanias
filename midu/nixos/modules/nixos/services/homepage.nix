@@ -966,6 +966,18 @@
         .midu-agenda .midu-ev-cal { font-size: .85em; overflow-wrap: anywhere; }
         .midu-agenda .midu-ev-name { flex: 1 1 auto; min-width: 0; color: var(--gfg); white-space: normal; overflow-wrap: anywhere; padding-left: 12px; }
 
+        /* Carrete de eventos: ventana de 5 tarjetas; el resto se alcanza con scroll (natural en móvil, rueda
+           en escritorio). position:relative para medir el alto de 5 tarjetas (offsetTop relativo al carrete);
+           ocultamos la barra de scroll nativa en favor de la barra de segmentos de abajo. Las sombras de las
+           tarjetas son inset, así que overflow:auto no recorta nada. */
+        .midu-agenda-reel { flex-direction: column; gap: 8px; position: relative; scrollbar-width: none; overscroll-behavior: contain; }
+        .midu-agenda-reel::-webkit-scrollbar { display: none; }
+        /* Barra delgada: un segmento por ventana (N/5). El activo en peach; clic avanza a esa ventana. */
+        .midu-agenda-bar { align-items: center; gap: 4px; padding: 0 2px; }
+        .midu-agenda-seg { flex: 1 1 auto; height: 4px; border-radius: 2px; background: var(--glass-edge); cursor: pointer; transition: background .15s ease; }
+        .midu-agenda-seg:hover { background: var(--gmuted); }
+        .midu-agenda-seg.active { background: var(--g-peach); }
+
         /* Pronóstico: 8 tarjetas VERTICALES (contenido apilado) en una fila de izquierda a derecha (se
            envuelven a otra fila si no caben). Prioridad visual dentro de cada tarjeta, de arriba abajo:
            glifo del clima > máx/mín > cielo; la fecha va al final como contexto. Vidrio hundido como agenda. */
@@ -1050,6 +1062,7 @@
             "midu-fecha": "block", "midu-evento": "block", "midu-desc": "block", "midu-empty": "block",
             "midu-tmax": "block", "midu-tmin": "block", "midu-glyph": "block",
             "midu-ev": "flex", "midu-ev-date": "flex", "midu-ev-meta": "flex",
+            "midu-agenda-reel": "flex", "midu-agenda-bar": "flex",
             "midu-fc": "flex", "midu-fc-info": "flex", "midu-fc-temps": "flex"
           };
           function setHTML(el, html) {
@@ -1110,7 +1123,8 @@
             var el = box("#cal-agenda", "midu-agenda"); if (!el) return;
             var it = cache.agenda;
             if (!it || !it.length) { setHTML(el, '<div class="midu-empty">sin eventos próximos</div>'); return; }
-            setHTML(el, it.map(function (x) {
+            var PAGE = 5, N = it.length, pages = Math.ceil(N / PAGE);
+            var cards = it.map(function (x) {
               var c = hex(x.color);
               var hora = x.hora ? '<span class="midu-ev-time">' + esc(x.hora) + '</span>' : "";
               // En pantallas estrechas abreviamos "alfabeto.digital" a "a.d" (el único nombre largo).
@@ -1122,7 +1136,19 @@
                 + '<span class="midu-ev-cal" style="color:' + c + '">' + esc(cal) + '</span></div>'
                 + '<div class="midu-ev-name">' + esc(x.evento) + '</div>'
                 + '</div>';
-            }).join(""));
+            }).join("");
+            // Carrete: todas las tarjetas en un contenedor desplazable (scroll natural en móvil y con la rueda
+            // en escritorio) que mostramos como una VENTANA de 5. Si hay más de 5, una barra delgada debajo con
+            // un segmento por ventana (carrete de N / 5): el activo va en peach y al hacer clic avanza a esa
+            // ventana. Con 5 o menos no hay barra ni scroll.
+            var bar = "";
+            if (N > PAGE) {
+              for (var p = 0; p < pages; p++) {
+                bar += '<span class="midu-agenda-seg' + (p === 0 ? " active" : "") + '" data-p="' + p + '"></span>';
+              }
+              bar = '<div class="midu-agenda-bar">' + bar + '</div>';
+            }
+            setHTML(el, '<div class="midu-agenda-reel">' + cards + '</div>' + bar);
             // Igualar el ancho de la columna meta (día+hora+calendario) a la más ancha, para que la fecha y
             // el nombre queden alineados entre tarjetas (cada tarjeta es su propia grilla; no comparten columnas
             // por CSS). Cambiar width inline no dispara el MutationObserver (solo observa childList), sin bucle.
@@ -1130,6 +1156,34 @@
             metas.forEach(function (m) { m.style.width = "auto"; });
             metas.forEach(function (m) { if (m.offsetWidth > mw) mw = m.offsetWidth; });
             metas.forEach(function (m) { m.style.width = mw + "px"; });
+            // Fija la altura del carrete al alto EXACTO de las 5 primeras tarjetas (alturas variables, así que
+            // se mide; offsetTop es relativo al carrete por su position:relative). Se recalcula en cada render,
+            // después de igualar la meta (que puede cambiar el alto de las tarjetas).
+            var reel = el.querySelector(".midu-agenda-reel");
+            var evs = reel ? reel.querySelectorAll(".midu-ev") : [];
+            if (reel && evs.length > PAGE) {
+              var vh = evs[PAGE - 1].offsetTop + evs[PAGE - 1].offsetHeight - evs[0].offsetTop;
+              if (vh > 0) { reel.style.maxHeight = vh + "px"; reel.style.overflowY = "auto"; }
+              // Cablear una sola vez por carrete: al cambiar el innerHTML, reel es un elemento nuevo (sin __wired);
+              // si setHTML no tocó nada (mismo contenido), es el mismo y no re-cableamos (evita listeners duplicados).
+              if (!reel.__wired) {
+                reel.__wired = 1;
+                var segs = el.querySelectorAll(".midu-agenda-seg");
+                var pageTop = function (i) { var c = evs[i * PAGE]; return c ? c.offsetTop : 0; };
+                var setActive = function () {
+                  var st = reel.scrollTop + 4, act = 0;
+                  for (var i = 0; i < segs.length; i++) { if (pageTop(i) <= st) act = i; }
+                  segs.forEach(function (s, i) { s.classList.toggle("active", i === act); });
+                };
+                segs.forEach(function (s) {
+                  s.addEventListener("click", function () { reel.scrollTo({ top: pageTop(+s.dataset.p), behavior: "smooth" }); });
+                });
+                reel.addEventListener("scroll", setActive);
+                setActive();
+              }
+            } else if (reel) {
+              reel.style.maxHeight = "none"; reel.style.overflowY = "visible";
+            }
           }
           // Bloque reloj + clima bajo el buscador (#midu-dtw), estilo widget de clima: clima actual +
           // hora grande + fecha completa + próximas 6 horas. La hora/fecha salen del reloj local (TZ de la
