@@ -884,6 +884,9 @@
           backdrop-filter: blur(6px) !important;
           border: 1px solid var(--glass-edge) !important;
         }
+        /* En desktop (la sección es grilla de 2 columnas) el calendario va en la columna 2, debajo del
+           pronóstico. En móvil (1 columna) se apila al final con normalidad. */
+        @media (min-width: 768px) { #cal-mes { grid-column: 2 !important; } }
         /* La agenda NO lleva el recuadro del widget desplegable (fondo de gethomepage + relieve hundido +
            padding): cada evento es su propia tarjeta de vidrio, sin contenedor que las agrupe. */
         #cal-agenda .service-card.expanded > :not(.service-title):not(.service-tags),
@@ -959,12 +962,14 @@
            glifo del clima > máx/mín > cielo; la fecha va al final como contexto. Vidrio hundido como agenda. */
         .midu-forecast { flex-direction: row !important; flex-wrap: wrap !important; gap: 8px !important; }
         .midu-forecast .midu-fc {
-          flex: 1 1 60px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px;
+          flex: 1 1 calc(16.666% - 7px); display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px;
           padding: 10px 6px; border-radius: 12px;
           background: var(--ev-bg); border: 1px solid var(--glass-edge);
           box-shadow: inset 2px 2px 5px var(--glass-shadow), inset -2px -2px 5px var(--glass-hi);
           backdrop-filter: blur(6px);
         }
+        /* En pantallas reducidas las 6 no caben con holgura: pasan a 2 filas de 3 (base de 1/3 del ancho). */
+        @media (max-width: 1200px) { .midu-forecast .midu-fc { flex: 1 1 calc(33.333% - 6px); } }
         .midu-forecast .midu-fc-glyph { font-family: "ShureTechMono Nerd Font", "ProFont IIx Nerd Font", ui-monospace, monospace; font-size: 1.8rem; line-height: 1; }
         .midu-forecast .midu-fc-max { color: var(--g-peach); font-weight: 700; font-size: 1.1rem; }
         .midu-forecast .midu-fc-min { color: var(--gmuted); font-size: .9rem; }
@@ -1054,10 +1059,10 @@
               if (c.classList.contains("has-widget") !== has) c.classList.toggle("has-widget", has);
             });
           }
-          // Próximos eventos y el pronóstico arrancan ABIERTOS (el calendario queda cerrado), pero una sola
-          // vez (dataset): así un clic del usuario puede cerrarlos sin que el refresco los vuelva a abrir.
+          // Próximos eventos, el pronóstico y el calendario arrancan ABIERTOS, pero una sola vez (dataset):
+          // así un clic del usuario puede cerrarlos sin que el refresco los vuelva a abrir.
           function openByDefault() {
-            document.querySelectorAll("#cal-agenda .service-card, #clima-8d .service-card").forEach(function (c) {
+            document.querySelectorAll("#cal-agenda .service-card, #clima-8d .service-card, #cal-mes .service-card").forEach(function (c) {
               if (!c.dataset.defaultOpen) { c.dataset.defaultOpen = "1"; c.classList.add("expanded"); }
             });
           }
