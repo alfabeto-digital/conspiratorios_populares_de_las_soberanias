@@ -156,6 +156,7 @@
                   agenda.append({
                       "ord": to_dt(x).isoformat(),
                       "fecha": f"{DIAS[dd.weekday()]} {dd.day}",
+                      "hora": x.strftime("%H:%M") if isinstance(x, datetime) else "",
                       "calendario": first,
                       "color": color,
                       "evento": str(ev.get("SUMMARY", "")),
@@ -882,13 +883,12 @@
           display: inline-block; box-shadow: 0 0 6px currentColor;
         }
 
-        /* Agenda de próximos eventos: 3 columnas (fecha | calendario + LED | evento); el evento más ancho. */
-        .midu-agenda .midu-row { grid-template-columns: 1fr 1fr 2fr; }
-        .midu-agenda .midu-calcol {
-          display: inline-flex; align-items: center; gap: 6px;
-          white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-        }
-        .midu-agenda .midu-evento { color: var(--gfg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        /* Agenda de próximos eventos: 4 columnas (fecha | hora | LED del color del calendario | evento).
+           Las tres primeras se ajustan al contenido; el evento toma el resto y PARTE en varias líneas para
+           que quepa completo. Alineación por línea base para que todo cuadre con la primera línea del evento. */
+        .midu-agenda .midu-row { grid-template-columns: auto auto auto 1fr; align-items: baseline; }
+        .midu-agenda .midu-hora { color: var(--gmuted); white-space: nowrap; }
+        .midu-agenda .midu-evento { color: var(--gfg); white-space: normal; overflow-wrap: anywhere; }
 
         /* Pronóstico: 5 columnas (día | máx | mín | ícono | cielo), con fila de encabezados. */
         .midu-forecast .midu-row { grid-template-columns: 1fr 1fr 1fr 1fr 2fr; }
@@ -1031,7 +1031,8 @@
               var c = hex(x.color);
               return '<div class="midu-row">'
                 + '<span class="midu-fecha">' + esc(x.fecha) + '</span>'
-                + '<span class="midu-calcol"><span class="midu-led" style="color:' + c + ';background:' + c + '"></span>' + esc(x.calendario) + '</span>'
+                + '<span class="midu-hora">' + esc(x.hora) + '</span>'
+                + '<span class="midu-led" style="color:' + c + ';background:' + c + '"></span>'
                 + '<span class="midu-evento">' + esc(x.evento) + '</span>'
                 + '</div>';
             }).join(""));
