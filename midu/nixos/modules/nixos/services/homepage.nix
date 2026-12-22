@@ -972,11 +972,15 @@
            tarjetas son inset, así que overflow:auto no recorta nada. */
         .midu-agenda-reel { flex-direction: column; gap: 8px; position: relative; scrollbar-width: none; overscroll-behavior: contain; }
         .midu-agenda-reel::-webkit-scrollbar { display: none; }
-        /* Barra delgada: un segmento por ventana (N/5). El activo en peach; clic avanza a esa ventana. */
-        .midu-agenda-bar { align-items: center; gap: 4px; padding: 0 2px; }
-        .midu-agenda-seg { flex: 1 1 auto; height: 4px; border-radius: 2px; background: var(--glass-edge); cursor: pointer; transition: background .15s ease; }
-        .midu-agenda-seg:hover { background: var(--gmuted); }
-        .midu-agenda-seg.active { background: var(--g-peach); }
+        /* Chevron de avance: ocupa el ancho del widget, apunta abajo (hay más) o arriba (final → volver al inicio). */
+        .midu-agenda-bar { align-items: center; justify-content: center; }
+        .midu-agenda-chev {
+          width: 100%; height: 18px; align-items: center; justify-content: center;
+          color: var(--gmuted); cursor: pointer; border-radius: 4px; background: var(--glass-edge);
+          font-family: "ShureTechMono Nerd Font", "ProFont IIx Nerd Font", ui-monospace, monospace;
+          font-size: 1rem; line-height: 1; transition: color .15s ease, background .15s ease;
+        }
+        .midu-agenda-chev:hover { color: var(--g-peach); background: var(--glass-hi); }
 
         /* Pronóstico: 8 tarjetas VERTICALES (contenido apilado) en una fila de izquierda a derecha (se
            envuelven a otra fila si no caben). Prioridad visual dentro de cada tarjeta, de arriba abajo:
@@ -1062,7 +1066,7 @@
             "midu-fecha": "block", "midu-evento": "block", "midu-desc": "block", "midu-empty": "block",
             "midu-tmax": "block", "midu-tmin": "block", "midu-glyph": "block",
             "midu-ev": "flex", "midu-ev-date": "flex", "midu-ev-meta": "flex",
-            "midu-agenda-reel": "flex", "midu-agenda-bar": "flex",
+            "midu-agenda-reel": "flex", "midu-agenda-bar": "flex", "midu-agenda-chev": "flex",
             "midu-fc": "flex", "midu-fc-info": "flex", "midu-fc-temps": "flex"
           };
           function setHTML(el, html) {
@@ -1138,16 +1142,10 @@
                 + '</div>';
             }).join("");
             // Carrete: todas las tarjetas en un contenedor desplazable (scroll natural en móvil y con la rueda
-            // en escritorio) que mostramos como una VENTANA de 5. Si hay más de 5, una barra delgada debajo con
-            // un segmento por ventana (carrete de N / 5): el activo va en peach y al hacer clic avanza a esa
-            // ventana. Con 5 o menos no hay barra ni scroll.
-            var bar = "";
-            if (N > PAGE) {
-              for (var p = 0; p < pages; p++) {
-                bar += '<span class="midu-agenda-seg' + (p === 0 ? " active" : "") + '" data-p="' + p + '"></span>';
-              }
-              bar = '<div class="midu-agenda-bar">' + bar + '</div>';
-            }
+            // en escritorio) que mostramos como una VENTANA de 5. Si hay más de 5, un chevron debajo: apunta
+            // hacia abajo para avanzar a la siguiente ventana y hacia arriba (al llegar al final) para volver
+            // al inicio. Con 5 o menos no hay chevron ni scroll.
+            var bar = N > PAGE ? '<div class="midu-agenda-bar"><span class="midu-agenda-chev">\u{F0140}</span></div>' : "";
             setHTML(el, '<div class="midu-agenda-reel">' + cards + '</div>' + bar);
             // Igualar el ancho de la columna meta (día+hora+calendario) a la más ancha, para que la fecha y
             // el nombre queden alineados entre tarjetas (cada tarjeta es su propia grilla; no comparten columnas
@@ -1168,18 +1166,20 @@
               // si setHTML no tocó nada (mismo contenido), es el mismo y no re-cableamos (evita listeners duplicados).
               if (!reel.__wired) {
                 reel.__wired = 1;
-                var segs = el.querySelectorAll(".midu-agenda-seg");
+                var chev = el.querySelector(".midu-agenda-chev");
                 var pageTop = function (i) { var c = evs[i * PAGE]; return c ? c.offsetTop : 0; };
-                var setActive = function () {
-                  var st = reel.scrollTop + 4, act = 0;
-                  for (var i = 0; i < segs.length; i++) { if (pageTop(i) <= st) act = i; }
-                  segs.forEach(function (s, i) { s.classList.toggle("active", i === act); });
+                var atBottom = function () { return reel.scrollTop + reel.clientHeight >= reel.scrollHeight - 4; };
+                // El chevron apunta abajo (hay más) o arriba (final del carrete). F0140 = chevron-down, F0143 = up.
+                var updChev = function () { if (chev) chev.textContent = atBottom() ? "\u{F0143}" : "\u{F0140}"; };
+                var advance = function () {
+                  if (atBottom()) { reel.scrollTo({ top: 0, behavior: "smooth" }); return; }   // al final: vuelve al inicio
+                  var st = reel.scrollTop + 4, cur = 0;
+                  for (var i = 0; i < pages; i++) { if (pageTop(i) <= st) cur = i; }
+                  reel.scrollTo({ top: pageTop(Math.min(cur + 1, pages - 1)), behavior: "smooth" });   // una ventana adelante
                 };
-                segs.forEach(function (s) {
-                  s.addEventListener("click", function () { reel.scrollTo({ top: pageTop(+s.dataset.p), behavior: "smooth" }); });
-                });
-                reel.addEventListener("scroll", setActive);
-                setActive();
+                if (chev) chev.addEventListener("click", advance);
+                reel.addEventListener("scroll", updChev);
+                updChev();
               }
             } else if (reel) {
               reel.style.maxHeight = "none"; reel.style.overflowY = "visible";
