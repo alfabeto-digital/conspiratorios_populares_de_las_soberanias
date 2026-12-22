@@ -1093,6 +1093,13 @@
                 + '<div class="midu-ev-name">' + esc(x.evento) + '</div>'
                 + '</div>';
             }).join(""));
+            // Igualar el ancho de la columna meta (día+hora+calendario) a la más ancha, para que la fecha y
+            // el nombre queden alineados entre tarjetas (cada tarjeta es su propia grilla; no comparten columnas
+            // por CSS). Cambiar width inline no dispara el MutationObserver (solo observa childList), sin bucle.
+            var metas = el.querySelectorAll(".midu-ev-meta"), mw = 0;
+            metas.forEach(function (m) { m.style.width = "auto"; });
+            metas.forEach(function (m) { if (m.offsetWidth > mw) mw = m.offsetWidth; });
+            metas.forEach(function (m) { m.style.width = mw + "px"; });
           }
           // Bloque reloj + clima bajo el buscador (#midu-dtw), estilo widget de clima: clima actual +
           // hora grande + fecha completa + próximas 6 horas. La hora/fecha salen del reloj local (TZ de la
