@@ -884,9 +884,10 @@
         }
 
         /* Agenda de próximos eventos: 4 columnas (fecha | hora | LED del color del calendario | evento).
-           Las tres primeras se ajustan al contenido; el evento toma el resto y PARTE en varias líneas para
-           que quepa completo. Alineación por línea base para que todo cuadre con la primera línea del evento. */
-        .midu-agenda .midu-row { grid-template-columns: auto auto auto 1fr; align-items: baseline; }
+           Cada fila es su propia grilla, así que damos ANCHO FIJO a las tres primeras (ajustado a su contenido
+           máximo: "mié 30" = 6ch, "14:30" = 5ch, LED = 1rem) para que todas las filas queden alineadas; el
+           evento toma el resto y PARTE en varias líneas para caber completo. Alineación por línea base. */
+        .midu-agenda .midu-row { grid-template-columns: 6ch 5ch 1rem 1fr; align-items: baseline; }
         .midu-agenda .midu-hora { color: var(--gmuted); white-space: nowrap; }
         .midu-agenda .midu-evento { color: var(--gfg); white-space: normal; overflow-wrap: anywhere; }
 
