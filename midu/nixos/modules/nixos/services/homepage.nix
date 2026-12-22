@@ -860,6 +860,13 @@
         #cal-agenda .service-card.expanded > :not(.service-title):not(.service-tags) {
           max-height: 1000px !important;
         }
+        /* La agenda NO lleva el recuadro del widget desplegable (fondo de gethomepage + relieve hundido +
+           padding): cada evento es su propia tarjeta de vidrio, sin contenedor que las agrupe. */
+        #cal-agenda .service-card.expanded > :not(.service-title):not(.service-tags) {
+          background: transparent !important;
+          box-shadow: none !important;
+          padding: 0 !important;
+        }
 
         /* Sin efecto de hover en el contenedor de estos dos (se conserva el de :active y el plegado). */
         #cal-mes .service-icon:hover, #cal-mes .service-title-text:hover,
