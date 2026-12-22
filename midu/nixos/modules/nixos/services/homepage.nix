@@ -655,7 +655,7 @@
            clima actual + hora grande + fecha completa, y debajo las próximas 6 horas. */
         /* font-size 1.15rem = todo un 15% más grande (lo que hereda); los tamaños explícitos ya van
            escalados ×1.15, y el ícono principal del clima va al doble. */
-        #midu-dtw { display: flex; flex-direction: column; align-items: center; gap: 14px; font-size: 1.15rem; }
+        #midu-dtw { display: flex; flex-direction: column; align-items: center; gap: 14px; font-size: 1.15rem; font-family: "ProFont IIx Nerd Font", ui-monospace, monospace; }
         #midu-dtw .midu-wc-top { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 32px; }
         #midu-dtw .midu-wc-cur { display: flex; align-items: center; gap: 10px; }
         /* +25% sobre el doble anterior (3.8→4.75rem). El glifo del clima vuela a la derecha y se montaba
@@ -736,7 +736,7 @@
         .midu-search .midu-sr-head { grid-column: 1 / -1; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--glass-edge); color: var(--g-peach); font-weight: bold; }
         /* Reloj mundial: una tarjeta por lugar (hora grande + lugar y, debajo, diferencia · día). */
         .midu-search .midu-clocks { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
-        .midu-search .midu-ck { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 10px; background: var(--btn-bg); border: 1px solid var(--glass-edge); box-shadow: 3px 3px 6px var(--glass-shadow), -3px -3px 6px var(--glass-hi); font-family: "ShureTechMono Nerd Font", ui-monospace, monospace; }
+        .midu-search .midu-ck { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 10px; background: var(--ev-bg); border: 1px solid var(--glass-edge); box-shadow: inset 2px 2px 5px var(--glass-shadow), inset -2px -2px 5px var(--glass-hi); backdrop-filter: blur(6px); font-family: "ProFont IIx Nerd Font", ui-monospace, monospace; }
         .midu-search .midu-ck-time { font-size: 1.7rem; font-weight: bold; line-height: 1; color: var(--gfg); }
         .midu-search .midu-ck-meta { display: flex; flex-direction: column; min-width: 0; }
         .midu-search .midu-ck-place { font-weight: bold; }
