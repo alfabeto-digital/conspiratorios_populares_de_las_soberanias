@@ -872,7 +872,8 @@
            vez al cargar a los dos primeros). A la vista mensual y la agenda les damos más altura máxima que
            al resto porque son más altas que un widget de lista. */
         #cal-mes .service-card.expanded > :not(.service-title):not(.service-tags),
-        #cal-agenda .service-card.expanded > :not(.service-title):not(.service-tags) {
+        #cal-agenda .service-card.expanded > :not(.service-title):not(.service-tags),
+        #clima-8d .service-card.expanded > :not(.service-title):not(.service-tags) {
           max-height: 1000px !important;
         }
         /* El contenedor del calendario usa el mismo vidrio hundido que las tarjetas de agenda y reloj: fondo
@@ -885,7 +886,8 @@
         }
         /* La agenda NO lleva el recuadro del widget desplegable (fondo de gethomepage + relieve hundido +
            padding): cada evento es su propia tarjeta de vidrio, sin contenedor que las agrupe. */
-        #cal-agenda .service-card.expanded > :not(.service-title):not(.service-tags) {
+        #cal-agenda .service-card.expanded > :not(.service-title):not(.service-tags),
+        #clima-8d .service-card.expanded > :not(.service-title):not(.service-tags) {
           background: transparent !important;
           box-shadow: none !important;
           /* El contenedor del widget es overflow:hidden (para la animación de plegado) y recortaba las
@@ -952,15 +954,22 @@
         .midu-agenda .midu-ev-cal { font-size: .85em; overflow-wrap: anywhere; }
         .midu-agenda .midu-ev-name { flex: 1 1 auto; min-width: 0; color: var(--gfg); white-space: normal; overflow-wrap: anywhere; padding-left: 12px; }
 
-        /* Pronóstico: 5 columnas (día | máx | mín | ícono | cielo), con fila de encabezados. */
-        .midu-forecast .midu-row { grid-template-columns: 1fr 1fr 1fr 1fr 2fr; }
-        .midu-forecast .midu-tmax { color: var(--g-peach); font-weight: 700; }
-        .midu-forecast .midu-tmin { color: var(--gmuted); }
-        .midu-forecast .midu-glyph {
-          font-family: "ShureTechMono Nerd Font", "ProFont IIx Nerd Font", ui-monospace, monospace;
-          font-size: 1.15rem; line-height: 1;
+        /* Pronóstico: una tarjeta vidrio hundida por día (8), con prioridad visual glifo del clima > máx/mín >
+           cielo; la fecha va al final como contexto. Mismo efecto que las tarjetas de agenda. */
+        .midu-forecast { gap: 8px !important; }
+        .midu-forecast .midu-fc {
+          display: flex; align-items: center; gap: 14px; padding: 8px 12px; border-radius: 12px;
+          background: var(--ev-bg); border: 1px solid var(--glass-edge);
+          box-shadow: inset 2px 2px 5px var(--glass-shadow), inset -2px -2px 5px var(--glass-hi);
+          backdrop-filter: blur(6px);
         }
-        .midu-forecast .midu-desc { color: var(--gfg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .midu-forecast .midu-fc-glyph { font-family: "ShureTechMono Nerd Font", "ProFont IIx Nerd Font", ui-monospace, monospace; font-size: 2.2rem; line-height: 1; min-width: 2.4rem; text-align: center; }
+        .midu-forecast .midu-fc-temps { display: flex; flex-direction: column; align-items: center; line-height: 1.05; min-width: 2.6rem; }
+        .midu-forecast .midu-fc-max { color: var(--g-peach); font-weight: 700; font-size: 1.3rem; }
+        .midu-forecast .midu-fc-min { color: var(--gmuted); font-size: 1rem; }
+        .midu-forecast .midu-fc-info { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; }
+        .midu-forecast .midu-fc-sky { color: var(--gfg); }
+        .midu-forecast .midu-fc-day { color: var(--gmuted); font-size: .8em; text-transform: capitalize; }
       '';
 
       # Animación ambiental: Game of Life en células de color, detrás del contenido (variante de life.js).
@@ -1023,7 +1032,8 @@
             "midu-row": "grid", "midu-calcol": "flex", "midu-led": "inline-block",
             "midu-fecha": "block", "midu-evento": "block", "midu-desc": "block", "midu-empty": "block",
             "midu-tmax": "block", "midu-tmin": "block", "midu-glyph": "block",
-            "midu-ev": "flex", "midu-ev-date": "flex", "midu-ev-meta": "flex"
+            "midu-ev": "flex", "midu-ev-date": "flex", "midu-ev-meta": "flex",
+            "midu-fc": "flex", "midu-fc-info": "flex", "midu-fc-temps": "flex"
           };
           function setHTML(el, html) {
             if (el.__html === html) return;
@@ -1069,20 +1079,11 @@
             var el = box("#clima-8d", "midu-forecast"); if (!el) return;
             var it = (cache.forecast && cache.forecast.dias) || [];
             if (!it.length) { setHTML(el, '<div class="midu-empty">sin datos</div>'); return; }
-            var head = '<div class="midu-row midu-head">'
-              + '<span class="midu-fecha">Día</span>'
-              + '<span class="midu-tmax">Máx</span>'
-              + '<span class="midu-tmin">Mín</span>'
-              + '<span class="midu-glyph"></span>'
-              + '<span class="midu-desc">Cielo</span>'
-              + '</div>';
-            setHTML(el, head + it.map(function (x) {
-              return '<div class="midu-row">'
-                + '<span class="midu-fecha">' + esc(x.fecha) + '</span>'
-                + '<span class="midu-tmax">' + esc(x.tmax) + '°</span>'
-                + '<span class="midu-tmin">' + esc(x.tmin) + '°</span>'
-                + '<span class="midu-glyph">' + esc(x.glyph) + '</span>'
-                + '<span class="midu-desc">' + esc(x.desc) + '</span>'
+            setHTML(el, it.map(function (x) {
+              return '<div class="midu-fc">'
+                + '<span class="midu-fc-glyph">' + esc(x.glyph) + '</span>'
+                + '<div class="midu-fc-temps"><span class="midu-fc-max">' + esc(x.tmax) + '°</span><span class="midu-fc-min">' + esc(x.tmin) + '°</span></div>'
+                + '<div class="midu-fc-info"><span class="midu-fc-sky">' + esc(x.desc) + '</span><span class="midu-fc-day">' + esc(x.fecha) + '</span></div>'
                 + '</div>';
             }).join(""));
           }
