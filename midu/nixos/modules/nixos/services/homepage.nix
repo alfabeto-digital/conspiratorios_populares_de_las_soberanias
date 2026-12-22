@@ -590,7 +590,7 @@
            El contenedor derecho quedó vacío (movimos fecha/clima) y se oculta para que no reste espacio. */
         #widgets-wrap {
           display: flex !important; flex-direction: row !important; flex-wrap: wrap !important;
-          align-items: center !important; gap: 10px 10px !important;
+          align-items: center !important; justify-content: flex-end !important; gap: 10px 10px !important;
         }
         #widgets-wrap > .information-widget-greeting { flex: 0 1 auto !important; min-width: 0; margin-right: auto !important; }
         #widgets-wrap > :not(.information-widget-greeting):not(#information-widgets-right),
@@ -604,7 +604,8 @@
           /* móvil: título centrado en su fila; los íconos del sistema fluyen debajo (temp y RAID juntos).
              El row-gap de #widgets-wrap (18px) iguala el espacio título↔íconos con el espacio íconos↔buscador
              (= el gap de 18px de #information-widgets, quitándole la separación extra del buscador). */
-          #widgets-wrap { gap: 18px 10px !important; }
+          /* los íconos se reparten de borde a borde para ocupar el mismo ancho que el buscador. */
+          #widgets-wrap { gap: 18px 10px !important; justify-content: space-between !important; }
           #widgets-wrap > .information-widget-greeting { flex: 1 1 100% !important; margin-right: 0 !important; text-align: center !important; }
           #information-widgets .midu-search { width: 100% !important; margin: 0 auto !important; }
         }
