@@ -5,7 +5,7 @@
     # interno escucha solo en localhost y Caddy (o Cloudflare) termina TLS.
     services.nextcloud = {
       enable   = true;
-      package  = pkgs.nextcloud34;   # upgrade de a un major por vez: 33 -> 34 -> 35
+      package  = pkgs.nextcloud35;   # upgrade de a un major por vez: 33 -> 34 -> 35
       hostName = "cloud.${cfg.domain}";
       datadir  = "${servicesPath}/nextcloud";
       https    = true;
