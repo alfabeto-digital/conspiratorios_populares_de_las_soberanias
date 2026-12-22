@@ -649,7 +649,7 @@
         #widgets-wrap > :not(.information-widget-greeting):not(#information-widgets-right) > div { display: contents !important; }
         #widgets-wrap > #information-widgets-right:empty { display: none !important; }
         /* Fila 2: buscador centrado al 70% (100% en móvil), con el doble de separación vertical. */
-        #information-widgets .midu-search { width: 70% !important; align-self: center !important; margin: 18px auto !important; }
+        #information-widgets .midu-search { width: 70% !important; align-self: center !important; margin: 21.6px auto !important; }
         /* Fila 3: fecha/hora + clima (lo arma el customJS), centrada. */
         /* Fila 3: bloque reloj + clima (lo arma el customJS, estilo widget de clima de la referencia):
            clima actual + hora grande + fecha completa, y debajo las próximas 6 horas. */
@@ -875,6 +875,11 @@
         #cal-agenda .service-card.expanded > :not(.service-title):not(.service-tags) {
           max-height: 1000px !important;
         }
+        /* El contenedor del calendario usa el mismo vidrio hundido (fondo al 30%) que las tarjetas de agenda
+           y reloj; el relieve hundido (box-shadow inset) ya lo trae la regla general de desplegables. */
+        #cal-mes .service-card.expanded > :not(.service-title):not(.service-tags) {
+          background: var(--ev-bg) !important;
+        }
         /* La agenda NO lleva el recuadro del widget desplegable (fondo de gethomepage + relieve hundido +
            padding): cada evento es su propia tarjeta de vidrio, sin contenedor que las agrupe. */
         #cal-agenda .service-card.expanded > :not(.service-title):not(.service-tags) {
@@ -886,7 +891,7 @@
              muevan; arriba el margen va a 0 y el espacio con el título lo da el propio padding-top (así la
              sombra de la primera tarjeta entra completa sin aumentar la separación). */
           padding: 12px !important;
-          margin: 0 -12px -12px -12px !important;
+          margin: 0 -12px 0 -12px !important;
           max-width: none !important; width: auto !important;
         }
 
@@ -1086,11 +1091,11 @@
               var c = hex(x.color);
               var hora = x.hora ? '<span class="midu-ev-time">' + esc(x.hora) + '</span>' : "";
               return '<div class="midu-ev">'
+                + '<div class="midu-ev-date"><span class="midu-ev-day">' + esc(x.dia) + '</span><span class="midu-ev-mon">' + esc(x.mes) + '</span></div>'
                 + '<div class="midu-ev-meta"><span class="midu-ev-dow">' + esc(x.dow) + '</span>'
                 + hora
                 + '<span class="midu-ev-cal" style="color:' + c + '">' + esc(x.calendario) + '</span></div>'
                 + '<div class="midu-ev-name">' + esc(x.evento) + '</div>'
-                + '<div class="midu-ev-date"><span class="midu-ev-day">' + esc(x.dia) + '</span><span class="midu-ev-mon">' + esc(x.mes) + '</span></div>'
                 + '</div>';
             }).join(""));
             // Igualar el ancho de la columna meta (día+hora+calendario) a la más ancha, para que la fecha y
