@@ -1038,6 +1038,9 @@
             });
           }
           function hex(s) { return /^#[0-9a-fA-F]{3,8}$/.test(s || "") ? s : "#d65d0e"; }
+          // Punto de quiebre estrecho (mismo que parte el pronóstico en 2 filas de 3): ahí el nombre
+          // del calendario "alfabeto.digital" se abrevia a "a.d" en la agenda para no robar ancho.
+          var MQ_ABBR = window.matchMedia ? window.matchMedia("(max-width: 1200px)") : { matches: false };
           // innerHTML solo si cambió (evita que el propio MutationObserver entre en bucle con nuestras
           // mutaciones); guardamos la firma en una propiedad JS, no en un atributo del DOM. Forzamos display
           // en línea en cada elemento como cinturón de seguridad extra (defensivo); el display correcto ya
@@ -1091,7 +1094,7 @@
           var cache = { forecast: null, agenda: null };
           function renderForecast() {
             var el = box("#clima-8d", "midu-forecast"); if (!el) return;
-            var it = ((cache.forecast && cache.forecast.dias) || []).slice(0, 6);   // 6 tarjetas
+            var it = ((cache.forecast && cache.forecast.dias) || []).slice(1, 7);   // 6 tarjetas, desde mañana (índice 0 = hoy)
             if (!it.length) { setHTML(el, '<div class="midu-empty">sin datos</div>'); return; }
             setHTML(el, it.map(function (x) {
               return '<div class="midu-fc">'
@@ -1110,11 +1113,13 @@
             setHTML(el, it.map(function (x) {
               var c = hex(x.color);
               var hora = x.hora ? '<span class="midu-ev-time">' + esc(x.hora) + '</span>' : "";
+              // En pantallas estrechas abreviamos "alfabeto.digital" a "a.d" (el único nombre largo).
+              var cal = (x.calendario === "alfabeto.digital" && MQ_ABBR.matches) ? "a.d" : x.calendario;
               return '<div class="midu-ev">'
                 + '<div class="midu-ev-date"><span class="midu-ev-day">' + esc(x.dia) + '</span><span class="midu-ev-mon">' + esc(x.mes) + '</span></div>'
                 + '<div class="midu-ev-meta"><span class="midu-ev-dow">' + esc(x.dow) + '</span>'
                 + hora
-                + '<span class="midu-ev-cal" style="color:' + c + '">' + esc(x.calendario) + '</span></div>'
+                + '<span class="midu-ev-cal" style="color:' + c + '">' + esc(cal) + '</span></div>'
                 + '<div class="midu-ev-name">' + esc(x.evento) + '</div>'
                 + '</div>';
             }).join(""));
@@ -1450,6 +1455,9 @@
           if (window.MutationObserver) {
             new MutationObserver(refresh).observe(document.body, { childList: true, subtree: true });
           }
+          // Al cruzar el punto de quiebre estrecho, redibuja la agenda para abreviar/expandir el nombre
+          // del calendario (setHTML fuerza el display en línea, así que no sirve un swap solo con CSS).
+          if (MQ_ABBR.addEventListener) MQ_ABBR.addEventListener("change", renderAgenda);
         })();
       '';
     };
