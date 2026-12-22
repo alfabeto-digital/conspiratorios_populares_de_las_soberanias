@@ -851,22 +851,26 @@
           margin-left: 0 !important; margin-right: 0 !important; width: auto !important; max-width: 100% !important;
           transition: max-height .25s ease, opacity .2s ease, margin-top .25s ease !important;
         }
-        /* Al desplegar, el contenedor del widget pierde el fondo de gethomepage y pasa a vidrio HUNDIDO
-           (igual que la agenda/el reloj/el calendario): fondo al 30%, blur, borde de vidrio y relieve
-           interior. Vale para TODOS los servicios. La agenda y el pronóstico lo neutralizan más abajo
-           (cada evento/tarjeta es su propio vidrio). */
+        /* Al desplegar NO hay contenedor exterior: el bloque del widget es transparente (sin fondo, borde ni
+           sombra) y cada tarjeta interna de datos lleva el vidrio hundido. Igual que la agenda/el pronóstico.
+           Excepción: el calendario es un panel único (ver más abajo). */
         .service-card.expanded > :not(.service-title):not(.service-tags) {
           max-height: 480px !important; opacity: 1 !important;
           margin-top: 12px !important;
-          padding: 8px !important;
+          padding: 0 !important;
+          background: transparent !important;
+          border: none !important;
+          box-shadow: none !important;
+          backdrop-filter: none !important;
+        }
+        /* Cada tarjeta interna del widget (las cajas de datos) es su propio vidrio HUNDIDO; no hay contenedor
+           que las agrupe. */
+        .service-card.expanded > :not(.service-title):not(.service-tags) [class*="rounded"] {
+          border-radius: 12px !important;
           background: var(--ev-bg) !important;
           backdrop-filter: blur(6px) !important;
           border: 1px solid var(--glass-edge) !important;
           box-shadow: inset 2px 2px 5px var(--glass-shadow), inset -2px -2px 5px var(--glass-hi) !important;
-        }
-        /* Bloques internos del widget: mismas esquinas redondeadas que los botones. */
-        .service-card.expanded > :not(.service-title):not(.service-tags) [class*="rounded"] {
-          border-radius: 10px !important;
         }
         /* Todos los widgets de servicio usan la misma fuente de código que los demás (ProFont IIx), salvo
            los glifos (clima), que conservan la suya. */
@@ -894,7 +898,21 @@
         #clima-8d .service-card.expanded > :not(.service-title):not(.service-tags) {
           max-height: 1000px !important;
         }
-        /* El vidrio hundido del contenedor del calendario ya lo aplica la regla general de desplegables. */
+        /* El calendario es un panel único (la cuadrícula del mes), no tarjetas sueltas: el vidrio hundido va
+           en el CONTENEDOR y sus celdas internas no llevan vidrio. */
+        #cal-mes .service-card.expanded > :not(.service-title):not(.service-tags) {
+          background: var(--ev-bg) !important;
+          backdrop-filter: blur(6px) !important;
+          border: 1px solid var(--glass-edge) !important;
+          box-shadow: inset 2px 2px 5px var(--glass-shadow), inset -2px -2px 5px var(--glass-hi) !important;
+          padding: 8px !important;
+        }
+        #cal-mes .service-card.expanded > :not(.service-title):not(.service-tags) [class*="rounded"] {
+          background: transparent !important;
+          border: none !important;
+          box-shadow: none !important;
+          backdrop-filter: none !important;
+        }
         /* En desktop queremos el calendario JUSTO debajo del pronóstico. La grilla por filas deja un hueco
            (el calendario espera a la fila 2, que empieza bajo el widget más alto de la fila 1). Lo resolvemos
            con multicolumna: col1 = próximos eventos; col2 = pronóstico + calendario apilados sin hueco
