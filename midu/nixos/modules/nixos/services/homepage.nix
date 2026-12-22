@@ -938,7 +938,7 @@
         .midu-agenda .midu-ev-date { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 0 0 2.8rem; line-height: 1.05; }
         .midu-agenda .midu-ev-day { font-size: 1.9rem; font-weight: 700; color: var(--gfg); }
         .midu-agenda .midu-ev-mon { font-size: .78rem; color: var(--gmuted); text-transform: uppercase; }
-        .midu-agenda .midu-ev-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; flex: 0 0 11rem; text-align: right; }
+        .midu-agenda .midu-ev-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; flex: 0 0 auto; text-align: right; }
         .midu-agenda .midu-ev-dow { font-weight: 700; text-transform: capitalize; }
         .midu-agenda .midu-ev-time { font-size: 1.15em; font-weight: 700; color: var(--gfg); }
         .midu-agenda .midu-ev-cal { font-size: .85em; overflow-wrap: anywhere; }
@@ -1086,10 +1086,10 @@
               var c = hex(x.color);
               var hora = x.hora ? '<span class="midu-ev-time">' + esc(x.hora) + '</span>' : "";
               return '<div class="midu-ev">'
-                + '<div class="midu-ev-date"><span class="midu-ev-day">' + esc(x.dia) + '</span><span class="midu-ev-mon">' + esc(x.mes) + '</span></div>'
                 + '<div class="midu-ev-meta"><span class="midu-ev-dow">' + esc(x.dow) + '</span>'
                 + hora
                 + '<span class="midu-ev-cal" style="color:' + c + '">' + esc(x.calendario) + '</span></div>'
+                + '<div class="midu-ev-date"><span class="midu-ev-day">' + esc(x.dia) + '</span><span class="midu-ev-mon">' + esc(x.mes) + '</span></div>'
                 + '<div class="midu-ev-name">' + esc(x.evento) + '</div>'
                 + '</div>';
             }).join(""));
