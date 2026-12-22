@@ -893,18 +893,19 @@
            tarjeta). Dentro: fecha grande | día completo + calendario (coloreado) + hora | nombre del evento
            (parte en líneas). */
         .midu-agenda { gap: 8px !important; }
+        /* Tarjetas sin marco (sin borde ni sombra): solo el color de fondo. fecha y meta (día+hora+calendario)
+           de ANCHO FIJO para que el nombre del evento empiece en el mismo punto en todas las tarjetas. */
         .midu-agenda .midu-ev {
           display: flex; align-items: center; gap: 14px; padding: 8px 12px; border-radius: 10px;
-          background: var(--btn-bg); border: 1px solid var(--glass-edge);
-          box-shadow: 3px 3px 6px var(--glass-shadow), -3px -3px 6px var(--glass-hi);
+          background: var(--btn-bg);
         }
-        .midu-agenda .midu-ev-date { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 2.6rem; line-height: 1.05; }
+        .midu-agenda .midu-ev-date { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 0 0 2.8rem; line-height: 1.05; }
         .midu-agenda .midu-ev-day { font-size: 1.9rem; font-weight: 700; color: var(--gfg); }
         .midu-agenda .midu-ev-mon { font-size: .78rem; color: var(--gmuted); text-transform: uppercase; }
-        .midu-agenda .midu-ev-meta { display: flex; flex-direction: column; gap: 1px; flex: 0 0 auto; }
+        .midu-agenda .midu-ev-meta { display: flex; flex-direction: column; gap: 1px; flex: 0 0 11rem; }
         .midu-agenda .midu-ev-dow { font-weight: 700; text-transform: capitalize; }
-        .midu-agenda .midu-ev-cal { font-size: .85em; }
-        .midu-agenda .midu-ev-time { font-size: .85em; color: var(--gmuted); }
+        .midu-agenda .midu-ev-time { font-size: 1.15em; font-weight: 700; color: var(--gfg); }
+        .midu-agenda .midu-ev-cal { font-size: .85em; overflow-wrap: anywhere; }
         .midu-agenda .midu-ev-name { flex: 1 1 auto; min-width: 0; color: var(--gfg); white-space: normal; overflow-wrap: anywhere; }
 
         /* Pronóstico: 5 columnas (día | máx | mín | ícono | cielo), con fila de encabezados. */
@@ -1051,7 +1052,8 @@
               return '<div class="midu-ev">'
                 + '<div class="midu-ev-date"><span class="midu-ev-day">' + esc(x.dia) + '</span><span class="midu-ev-mon">' + esc(x.mes) + '</span></div>'
                 + '<div class="midu-ev-meta"><span class="midu-ev-dow">' + esc(x.dow) + '</span>'
-                + '<span class="midu-ev-cal" style="color:' + c + '">' + esc(x.calendario) + '</span>' + hora + '</div>'
+                + hora
+                + '<span class="midu-ev-cal" style="color:' + c + '">' + esc(x.calendario) + '</span></div>'
                 + '<div class="midu-ev-name">' + esc(x.evento) + '</div>'
                 + '</div>';
             }).join(""));
