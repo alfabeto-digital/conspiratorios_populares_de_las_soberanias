@@ -1017,7 +1017,8 @@
             var LABEL = {
               search: "Buscar",
               tr: "Traducir (ej: hello en es, /info)",
-              cur: "Convertir (ej: 100 usd cop, /info)"
+              cur: "Convertir (ej: 100 usd cop, /info)",
+              calc: "Calcular (ej: 2+2*3)"
             };
             // Catálogos para /info (moneda/idioma + su diminutivo).
             var CUR = ["USD dólar", "EUR euro", "COP peso colombiano", "MXN peso mexicano", "BRL real brasileño", "GBP libra", "ARS peso argentino", "CLP peso chileno", "PEN sol peruano", "CAD dólar canadiense", "JPY yen", "CNY yuan", "ILS séquel israelí"];
@@ -1032,8 +1033,12 @@
               mode = m;
               box.querySelectorAll(".midu-sbtns button").forEach(function (b) {
                 var t = b.dataset.t;
-                b.classList.toggle("midu-active", t === m || (m === "search" && t === "ddg"));
+                // calcular es un submodo del botón convertir: ese botón queda activo en cur y en calc.
+                b.classList.toggle("midu-active", t === m || (m === "search" && t === "ddg") || (m === "calc" && t === "cur"));
               });
+              // El botón convertir alterna su glifo según el submodo: f0d6 (convertir) / f0a9a (calcular).
+              var curIco = box.querySelector('.midu-sbtns button[data-t="cur"] .midu-ico');
+              if (curIco) { curIco.textContent = (m === "calc") ? "\u{F0A9A}" : "\u{F0D6}"; centerIco(curIco); }
               q.placeholder = LABEL[m]; q.setAttribute("aria-label", LABEL[m]);
               if (m === "cur") showRates(); else res.hidden = true;   // al entrar a convertir, precios por defecto
             }
@@ -1114,6 +1119,19 @@
                   .catch(function () { showMsg("Error al consultar la tasa"); });
                 return;
               }
+              if (mode === "calc") {
+                var expr = v;
+                if (!expr) { showMsg("Escribe una operación, ej: 2+2*3"); return; }
+                // Solo aritmética: dígitos y + - * / % ( ) . ; nada de código arbitrario.
+                if (!/^[0-9+\-*/().%\s]+$/.test(expr)) { showMsg("Solo números y operadores (+ - * / % ( ))"); return; }
+                try {
+                  var r = Function('"use strict"; return (' + expr + ')')();
+                  if (typeof r !== "number" || !isFinite(r)) { showMsg("Resultado no válido"); return; }
+                  r = Math.round(r * 1e10) / 1e10;   // quita el ruido de coma flotante
+                  showMsg(esc(expr) + " = " + r.toLocaleString("es-CO", { maximumFractionDigits: 10 }));
+                } catch (e) { showMsg("No se pudo calcular"); }
+                return;
+              }
             }
             box.querySelectorAll("button").forEach(function (b) {
               b.addEventListener("click", function () {
@@ -1123,11 +1141,12 @@
                   if (mode === "search") run(); else { setMode("search"); q.focus(); }
                   return;
                 }
-                setMode(t); q.focus();                                      // tr / cur: solo cambian de modo
+                if (t === "cur") setMode(mode === "cur" ? "calc" : "cur"); // convertir <-> calcular (submodo)
+                else setMode(t);                                            // tr: cambia de modo
+                q.focus();
               });
             });
             q.addEventListener("keydown", function (e) { if (e.key === "Enter") run(); });
-            setMode("search");
             // Centrado por la caja de TINTA real (X e Y). actualBoundingBox* sí existe en Firefox. Con
             // line-height:0 la línea base queda en el centro vertical; con justify-center el AVANCE del glifo
             // queda centrado en X. Corregimos el desfase de la tinta respecto a esos centros en ambos ejes.
@@ -1154,6 +1173,7 @@
             recenter();
             if (document.fonts && document.fonts.ready) document.fonts.ready.then(recenter);
             setTimeout(recenter, 600);
+            setMode("search");   // modo inicial; al final para que centerIco/cvx ya existan al ajustar el glifo
           }
           // Reordena el encabezado a 3 filas: (1) #widgets-wrap = título + íconos del sistema,
           // (2) buscador, (3) #midu-dtw = fecha/hora + clima. gethomepage mete datetime y openmeteo dentro
