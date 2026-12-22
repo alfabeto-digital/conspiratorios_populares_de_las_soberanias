@@ -588,13 +588,15 @@
            de la barra en AMBOS lados para que el margen derecho iguale al izquierdo. */
         #inner_wrapper { padding-inline: 1rem !important; scrollbar-gutter: stable both-edges !important; }
         /* Cada sección (grupo de servicios) va dentro de un panel de headlessui con overflow:hidden (para la
-           animación de plegar/desplegar la sección). Ese panel recortaba las sombras laterales de las tarjetas
-           de los extremos justo en el borde de la tarjeta. Le damos una zona de seguridad de 14px a cada lado
-           con padding, compensada con margen negativo igual, para que las tarjetas queden en el mismo sitio y
-           la sombra entre completa. El id del panel es dinámico, así que lo targeteamos por prefijo. */
+           animación de plegar/desplegar la sección). Ese panel recortaba las sombras de las tarjetas de los
+           extremos (lados, arriba y abajo, incluido el borde inferior de la sección). Le damos una zona de
+           seguridad con padding (14px a los lados, 12px arriba/abajo), compensada con margen negativo igual,
+           para que las tarjetas queden en el mismo sitio y la sombra entre completa. Al plegar la sección el
+           alto va a 0 y, con box-sizing border-box, el padding también se recorta (no asoma ninguna franja).
+           El id del panel es dinámico, así que lo targeteamos por prefijo. */
         [id^="headlessui-disclosure-panel"] {
-          padding-inline: 14px !important;
-          margin-inline: -14px !important;
+          padding: 12px 14px !important;
+          margin: -12px -14px !important;
           max-width: none !important;
         }
         /* El contenido lo encajona un contenedor Tailwind (.container) a ~1280px y lo centra, dejando mucho
