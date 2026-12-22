@@ -881,11 +881,12 @@
           background: transparent !important;
           box-shadow: none !important;
           /* El contenedor del widget es overflow:hidden (para la animación de plegado) y recortaba las
-             sombras laterales de las tarjetas. Le damos una zona de seguridad de 12px a cada lado con padding,
-             compensada con margen negativo igual, para que las tarjetas queden en el mismo sitio y la sombra
-             entre en el área visible. */
-          padding: 0 12px !important;
-          margin-left: -12px !important; margin-right: -12px !important;
+             sombras de las tarjetas por los cuatro lados. Le damos 12px de zona de seguridad en todos los
+             lados con padding, compensada con margen negativo (lados y abajo) para que las tarjetas no se
+             muevan; arriba el margen va a 0 y el espacio con el título lo da el propio padding-top (así la
+             sombra de la primera tarjeta entra completa sin aumentar la separación). */
+          padding: 12px !important;
+          margin: 0 -12px -12px -12px !important;
           max-width: none !important; width: auto !important;
         }
 
