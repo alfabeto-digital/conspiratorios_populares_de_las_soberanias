@@ -1086,10 +1086,10 @@
               var c = hex(x.color);
               var hora = x.hora ? '<span class="midu-ev-time">' + esc(x.hora) + '</span>' : "";
               return '<div class="midu-ev">'
+                + '<div class="midu-ev-date"><span class="midu-ev-day">' + esc(x.dia) + '</span><span class="midu-ev-mon">' + esc(x.mes) + '</span></div>'
                 + '<div class="midu-ev-meta"><span class="midu-ev-dow">' + esc(x.dow) + '</span>'
                 + hora
                 + '<span class="midu-ev-cal" style="color:' + c + '">' + esc(x.calendario) + '</span></div>'
-                + '<div class="midu-ev-date"><span class="midu-ev-day">' + esc(x.dia) + '</span><span class="midu-ev-mon">' + esc(x.mes) + '</span></div>'
                 + '<div class="midu-ev-name">' + esc(x.evento) + '</div>'
                 + '</div>';
             }).join(""));
