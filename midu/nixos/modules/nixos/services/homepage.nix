@@ -627,19 +627,22 @@
         /* Fila 3: fecha/hora + clima (lo arma el customJS), centrada. */
         /* Fila 3: bloque reloj + clima (lo arma el customJS, estilo widget de clima de la referencia):
            clima actual + hora grande + fecha completa, y debajo las próximas 6 horas. */
-        #midu-dtw { display: flex; flex-direction: column; align-items: center; gap: 12px; }
-        #midu-dtw .midu-wc-top { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 28px; }
-        #midu-dtw .midu-wc-cur { display: flex; align-items: center; gap: 8px; }
-        #midu-dtw .midu-wc-cico { font-family:"ShureTechMono Nerd Font","ProFont IIx Nerd Font",ui-monospace,monospace; font-size: 1.9rem; line-height: 1; }
-        #midu-dtw .midu-wc-ctemp { font-size: 1.15rem; font-weight: 700; }
+        /* font-size 1.15rem = todo un 15% más grande (lo que hereda); los tamaños explícitos ya van
+           escalados ×1.15, y el ícono principal del clima va al doble. */
+        #midu-dtw { display: flex; flex-direction: column; align-items: center; gap: 14px; font-size: 1.15rem; }
+        #midu-dtw .midu-wc-top { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 32px; }
+        #midu-dtw .midu-wc-cur { display: flex; align-items: center; gap: 10px; }
+        #midu-dtw .midu-wc-cico { font-family:"ShureTechMono Nerd Font","ProFont IIx Nerd Font",ui-monospace,monospace; font-size: 3.8rem; line-height: 1; }
+        #midu-dtw .midu-wc-ctemp { font-size: 1.32rem; font-weight: 700; }
         #midu-dtw .midu-wc-cdesc { color: var(--gmuted); }
         #midu-dtw .midu-wc-now { display: flex; flex-direction: column; align-items: center; }
-        #midu-dtw .midu-wc-time { font-size: 2.6rem; font-weight: 700; line-height: 1; color: var(--gfg); }
-        #midu-dtw .midu-wc-date { color: var(--gmuted); font-size: .9rem; }
-        #midu-dtw .midu-wc-hours { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; }
-        #midu-dtw .midu-wc-h { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 46px; }
-        #midu-dtw .midu-wc-ht { color: var(--gmuted); font-size: .8rem; }
-        #midu-dtw .midu-wc-hg { font-family:"ShureTechMono Nerd Font","ProFont IIx Nerd Font",ui-monospace,monospace; font-size: 1.35rem; line-height: 1; }
+        #midu-dtw .midu-wc-time { font-size: 3rem; font-weight: 700; line-height: 1; color: var(--gfg); }
+        #midu-dtw .midu-wc-day { font-weight: 700; }
+        #midu-dtw .midu-wc-date { color: var(--gmuted); font-size: 1.03rem; }
+        #midu-dtw .midu-wc-hours { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; }
+        #midu-dtw .midu-wc-h { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 52px; }
+        #midu-dtw .midu-wc-ht { color: var(--gmuted); font-size: .92rem; }
+        #midu-dtw .midu-wc-hg { font-family:"ShureTechMono Nerd Font","ProFont IIx Nerd Font",ui-monospace,monospace; font-size: 1.55rem; line-height: 1; }
         #midu-dtw .midu-wc-htemp { font-weight: 700; }
         @media (max-width: 640px) {
           /* móvil: título centrado en su fila; los íconos del sistema fluyen debajo (temp y RAID juntos).
@@ -1036,13 +1039,15 @@
           function renderWeatherClock() {
             var dtw = document.querySelector("#midu-dtw");
             if (!dtw) return;
-            var now = new Date(), hora, fecha;
+            var now = new Date(), hora, dia, fecha;
             try {
               hora  = new Intl.DateTimeFormat("es", { timeZone: TZ, hour: "2-digit", minute: "2-digit", hour12: false }).format(now);
-              fecha = new Intl.DateTimeFormat("es", { timeZone: TZ, weekday: "long", day: "numeric", month: "long" }).format(now);
+              dia   = new Intl.DateTimeFormat("es", { timeZone: TZ, weekday: "long" }).format(now);
+              fecha = new Intl.DateTimeFormat("es", { timeZone: TZ, day: "numeric", month: "long" }).format(now);
             } catch (e) {
               hora  = new Intl.DateTimeFormat("es", { hour: "2-digit", minute: "2-digit", hour12: false }).format(now);
-              fecha = new Intl.DateTimeFormat("es", { weekday: "long", day: "numeric", month: "long" }).format(now);
+              dia   = new Intl.DateTimeFormat("es", { weekday: "long" }).format(now);
+              fecha = new Intl.DateTimeFormat("es", { day: "numeric", month: "long" }).format(now);
             }
             var fc = cache.forecast || {}, a = fc.actual, horas = fc.horas || [];
             var cur = a ? ("<span class='midu-wc-cur'>"
@@ -1056,6 +1061,7 @@
             }).join("") + "</div>") : "";
             var html = "<div class='midu-wc-top'>" + cur
               + "<div class='midu-wc-now'><span class='midu-wc-time'>" + esc(hora) + "</span>"
+              + "<span class='midu-wc-day'>" + esc(dia) + "</span>"
               + "<span class='midu-wc-date'>" + esc(fecha) + "</span></div></div>" + hrs;
             if (dtw.__html === html) return;
             dtw.__html = html; dtw.innerHTML = html;
