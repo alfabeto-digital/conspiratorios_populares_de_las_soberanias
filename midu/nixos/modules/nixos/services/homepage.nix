@@ -578,12 +578,15 @@
         #life-canvas { display: block; width: 100%; height: 100%; }
         #__next { position: relative; z-index: 1; background: var(--page-scrim) !important; }
 
-        /* Margen interno para que las sombras no se corten, y bordes izquierdo/derecho simétricos.
-           #inner_wrapper es overflow-auto: su barra de scroll vertical come espacio solo a la derecha
-           y desalinea los bordes; `scrollbar-gutter: stable both-edges` reserva ese hueco en AMBOS
-           lados, así el margen derecho iguala al izquierdo. Se incluye la cabecera (#information-widgets)
-           para que quede alineada con los grupos. */
-        #inner_wrapper { padding-inline: 0.5rem !important; scrollbar-gutter: stable both-edges !important; }
+        /* Zona de seguridad para que las sombras no se corten en el borde de la página, y bordes
+           izquierdo/derecho simétricos. #inner_wrapper es overflow-auto (scroll vertical), así que recorta
+           en su caja de relleno: el `padding-inline` es el único colchón garantizado ahí. Lo fijamos en 1rem
+           (16px), por encima del alcance de las sombras (4px de desplazamiento + 8px de blur = 12px), para
+           que la sombra de las tarjetas y cajas de los extremos entre completa en cuadro. No se puede usar
+           `overflow-x: visible` (con overflow-y auto se vuelve auto) ni `overflow-clip-margin` (solo con
+           `overflow: clip`, que rompería el scroll). `scrollbar-gutter: stable both-edges` reserva el hueco
+           de la barra en AMBOS lados para que el margen derecho iguale al izquierdo. */
+        #inner_wrapper { padding-inline: 1rem !important; scrollbar-gutter: stable both-edges !important; }
         /* El contenido lo encajona un contenedor Tailwind (.container) a ~1280px y lo centra, dejando mucho
            margen a los lados en pantallas anchas. Le quitamos el ancho máximo para aprovechar todo el ancho
            (así los íconos del sistema y las tarjetas llegan hasta el borde). */
