@@ -954,22 +954,22 @@
         .midu-agenda .midu-ev-cal { font-size: .85em; overflow-wrap: anywhere; }
         .midu-agenda .midu-ev-name { flex: 1 1 auto; min-width: 0; color: var(--gfg); white-space: normal; overflow-wrap: anywhere; padding-left: 12px; }
 
-        /* Pronóstico: una tarjeta vidrio hundida por día (8), con prioridad visual glifo del clima > máx/mín >
-           cielo; la fecha va al final como contexto. Mismo efecto que las tarjetas de agenda. */
-        .midu-forecast { gap: 8px !important; }
+        /* Pronóstico: 8 tarjetas VERTICALES (contenido apilado) en una fila de izquierda a derecha (se
+           envuelven a otra fila si no caben). Prioridad visual dentro de cada tarjeta, de arriba abajo:
+           glifo del clima > máx/mín > cielo; la fecha va al final como contexto. Vidrio hundido como agenda. */
+        .midu-forecast { flex-direction: row !important; flex-wrap: wrap !important; gap: 8px !important; }
         .midu-forecast .midu-fc {
-          display: flex; align-items: center; gap: 14px; padding: 8px 12px; border-radius: 12px;
+          flex: 1 1 60px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2px;
+          padding: 10px 6px; border-radius: 12px;
           background: var(--ev-bg); border: 1px solid var(--glass-edge);
           box-shadow: inset 2px 2px 5px var(--glass-shadow), inset -2px -2px 5px var(--glass-hi);
           backdrop-filter: blur(6px);
         }
-        .midu-forecast .midu-fc-glyph { font-family: "ShureTechMono Nerd Font", "ProFont IIx Nerd Font", ui-monospace, monospace; font-size: 2.2rem; line-height: 1; min-width: 2.4rem; text-align: center; }
-        .midu-forecast .midu-fc-temps { display: flex; flex-direction: column; align-items: center; line-height: 1.05; min-width: 2.6rem; }
-        .midu-forecast .midu-fc-max { color: var(--g-peach); font-weight: 700; font-size: 1.3rem; }
-        .midu-forecast .midu-fc-min { color: var(--gmuted); font-size: 1rem; }
-        .midu-forecast .midu-fc-info { display: flex; flex-direction: column; min-width: 0; flex: 1 1 auto; }
-        .midu-forecast .midu-fc-sky { color: var(--gfg); }
-        .midu-forecast .midu-fc-day { color: var(--gmuted); font-size: .8em; text-transform: capitalize; }
+        .midu-forecast .midu-fc-glyph { font-family: "ShureTechMono Nerd Font", "ProFont IIx Nerd Font", ui-monospace, monospace; font-size: 1.8rem; line-height: 1; }
+        .midu-forecast .midu-fc-max { color: var(--g-peach); font-weight: 700; font-size: 1.1rem; }
+        .midu-forecast .midu-fc-min { color: var(--gmuted); font-size: .9rem; }
+        .midu-forecast .midu-fc-sky { color: var(--gfg); font-size: .72rem; white-space: normal; overflow-wrap: anywhere; }
+        .midu-forecast .midu-fc-day { color: var(--gmuted); font-size: .7rem; text-transform: capitalize; }
       '';
 
       # Animación ambiental: Game of Life en células de color, detrás del contenido (variante de life.js).
@@ -1082,8 +1082,10 @@
             setHTML(el, it.map(function (x) {
               return '<div class="midu-fc">'
                 + '<span class="midu-fc-glyph">' + esc(x.glyph) + '</span>'
-                + '<div class="midu-fc-temps"><span class="midu-fc-max">' + esc(x.tmax) + '°</span><span class="midu-fc-min">' + esc(x.tmin) + '°</span></div>'
-                + '<div class="midu-fc-info"><span class="midu-fc-sky">' + esc(x.desc) + '</span><span class="midu-fc-day">' + esc(x.fecha) + '</span></div>'
+                + '<span class="midu-fc-max">' + esc(x.tmax) + '°</span>'
+                + '<span class="midu-fc-min">' + esc(x.tmin) + '°</span>'
+                + '<span class="midu-fc-sky">' + esc(x.desc) + '</span>'
+                + '<span class="midu-fc-day">' + esc(x.fecha) + '</span>'
                 + '</div>';
             }).join(""));
           }
