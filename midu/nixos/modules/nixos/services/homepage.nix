@@ -85,6 +85,8 @@
       # calendario en la vista mensual (ver calColors en Nix, mismo orden de tonos).
       PALETTE = ["#d65d0e", "#66981a", "#458588", "#d79921", "#98971a", "#b16286"]
       DIAS = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"]
+      DIASL = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
+      MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
 
       def new_cal():
           c = Calendar()
@@ -136,6 +138,8 @@
               continue
           href, name = calendars[i]
           first = name.split()[0] if name else "cal"
+          if name and "alfabeto" in name.lower():   # el calendario de alfabeto.digital se muestra completo
+              first = "alfabeto.digital"
           url = urllib.parse.urljoin(home, href).rstrip("/") + "/?export"
           try:
               src = Calendar.from_ical(dav(url))
@@ -155,7 +159,9 @@
                   dd = x.date() if isinstance(x, datetime) else x
                   agenda.append({
                       "ord": to_dt(x).isoformat(),
-                      "fecha": f"{DIAS[dd.weekday()]} {dd.day}",
+                      "dia": str(dd.day),
+                      "mes": MESES[dd.month - 1],
+                      "dow": DIASL[dd.weekday()],
                       "hora": x.strftime("%H:%M") if isinstance(x, datetime) else "",
                       "calendario": first,
                       "color": color,
@@ -883,13 +889,23 @@
           display: inline-block; box-shadow: 0 0 6px currentColor;
         }
 
-        /* Agenda de próximos eventos: 4 columnas (fecha | hora | LED del color del calendario | evento).
-           Cada fila es su propia grilla, así que damos ANCHO FIJO a las tres primeras (ajustado a su contenido
-           máximo: "mié 30" = 6ch, "14:30" = 5ch, LED = 1rem) para que todas las filas queden alineadas; el
-           evento toma el resto y PARTE en varias líneas para caber completo. Alineación por línea base. */
-        .midu-agenda .midu-row { grid-template-columns: 6ch 5ch 1rem 1fr; align-items: baseline; }
-        .midu-agenda .midu-hora { color: var(--gmuted); white-space: nowrap; }
-        .midu-agenda .midu-evento { color: var(--gfg); white-space: normal; overflow-wrap: anywhere; }
+        /* Agenda de próximos eventos: una TARJETA por evento (sin fondo en el contenedor, cada evento es su
+           tarjeta). Dentro: fecha grande | día completo + calendario (coloreado) + hora | nombre del evento
+           (parte en líneas). */
+        .midu-agenda { gap: 8px !important; }
+        .midu-agenda .midu-ev {
+          display: flex; align-items: center; gap: 14px; padding: 8px 12px; border-radius: 10px;
+          background: var(--btn-bg); border: 1px solid var(--glass-edge);
+          box-shadow: 3px 3px 6px var(--glass-shadow), -3px -3px 6px var(--glass-hi);
+        }
+        .midu-agenda .midu-ev-date { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 2.6rem; line-height: 1.05; }
+        .midu-agenda .midu-ev-day { font-size: 1.9rem; font-weight: 700; color: var(--gfg); }
+        .midu-agenda .midu-ev-mon { font-size: .78rem; color: var(--gmuted); text-transform: uppercase; }
+        .midu-agenda .midu-ev-meta { display: flex; flex-direction: column; gap: 1px; flex: 0 0 auto; }
+        .midu-agenda .midu-ev-dow { font-weight: 700; text-transform: capitalize; }
+        .midu-agenda .midu-ev-cal { font-size: .85em; }
+        .midu-agenda .midu-ev-time { font-size: .85em; color: var(--gmuted); }
+        .midu-agenda .midu-ev-name { flex: 1 1 auto; min-width: 0; color: var(--gfg); white-space: normal; overflow-wrap: anywhere; }
 
         /* Pronóstico: 5 columnas (día | máx | mín | ícono | cielo), con fila de encabezados. */
         .midu-forecast .midu-row { grid-template-columns: 1fr 1fr 1fr 1fr 2fr; }
@@ -961,7 +977,8 @@
           var DISP = {
             "midu-row": "grid", "midu-calcol": "flex", "midu-led": "inline-block",
             "midu-fecha": "block", "midu-evento": "block", "midu-desc": "block", "midu-empty": "block",
-            "midu-tmax": "block", "midu-tmin": "block", "midu-glyph": "block"
+            "midu-tmax": "block", "midu-tmin": "block", "midu-glyph": "block",
+            "midu-ev": "flex", "midu-ev-date": "flex", "midu-ev-meta": "flex"
           };
           function setHTML(el, html) {
             if (el.__html === html) return;
@@ -1030,11 +1047,12 @@
             if (!it || !it.length) { setHTML(el, '<div class="midu-empty">sin eventos próximos</div>'); return; }
             setHTML(el, it.map(function (x) {
               var c = hex(x.color);
-              return '<div class="midu-row">'
-                + '<span class="midu-fecha">' + esc(x.fecha) + '</span>'
-                + '<span class="midu-hora">' + esc(x.hora) + '</span>'
-                + '<span class="midu-led" style="color:' + c + ';background:' + c + '"></span>'
-                + '<span class="midu-evento">' + esc(x.evento) + '</span>'
+              var hora = x.hora ? '<span class="midu-ev-time">' + esc(x.hora) + '</span>' : '';
+              return '<div class="midu-ev">'
+                + '<div class="midu-ev-date"><span class="midu-ev-day">' + esc(x.dia) + '</span><span class="midu-ev-mon">' + esc(x.mes) + '</span></div>'
+                + '<div class="midu-ev-meta"><span class="midu-ev-dow">' + esc(x.dow) + '</span>'
+                + '<span class="midu-ev-cal" style="color:' + c + '">' + esc(x.calendario) + '</span>' + hora + '</div>'
+                + '<div class="midu-ev-name">' + esc(x.evento) + '</div>'
                 + '</div>';
             }).join(""));
           }
