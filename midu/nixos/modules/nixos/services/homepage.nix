@@ -1093,14 +1093,14 @@
             function renderClock() {
               var now = new Date();
               var rows = ZONES.map(function (z) {
-                var fecha, hora;
+                var dia, hora;
                 try {
-                  fecha = new Intl.DateTimeFormat("es", { timeZone: z[1], dateStyle: "full" }).format(now);
-                  hora  = new Intl.DateTimeFormat("es", { timeZone: z[1], timeStyle: "short", hour12: false }).format(now);
-                } catch (e) { fecha = "—"; hora = "—"; }
-                return "<tr><td>" + esc(z[0]) + "</td><td>" + esc(fecha) + "</td><td>" + esc(hora) + "</td></tr>";
+                  dia  = new Intl.DateTimeFormat("es", { timeZone: z[1], weekday: "long" }).format(now);
+                  hora = new Intl.DateTimeFormat("es", { timeZone: z[1], timeStyle: "short", hour12: false }).format(now);
+                } catch (e) { dia = "—"; hora = "—"; }
+                return "<tr><td>" + esc(z[0]) + "</td><td>" + esc(dia) + "</td><td>" + esc(hora) + "</td></tr>";
               }).join("");
-              res.innerHTML = '<table class="midu-clock"><thead><tr><th>Lugar</th><th>Fecha</th><th>Hora</th></tr></thead><tbody>' + rows + '</tbody></table>';
+              res.innerHTML = '<table class="midu-clock"><thead><tr><th>Lugar</th><th>Día</th><th>Hora</th></tr></thead><tbody>' + rows + '</tbody></table>';
               res.hidden = false;
             }
             function stopClock() { if (clockTimer) { clearInterval(clockTimer); clockTimer = null; } }
