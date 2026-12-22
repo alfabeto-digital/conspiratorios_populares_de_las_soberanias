@@ -661,11 +661,13 @@
         .midu-search .midu-sr-full { grid-column: 1 / -1; }
         /* Separador de sección: línea superior a todo el ancho + título peach. */
         .midu-search .midu-sr-head { grid-column: 1 / -1; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--glass-edge); color: var(--g-peach); font-weight: bold; }
-        /* Reloj mundial como tabla sin bordes (ocupa todo el ancho del resultado). */
-        .midu-search .midu-clock { grid-column: 1 / -1; justify-self: center; width: auto; border-collapse: collapse; }
-        .midu-search .midu-clock th, .midu-search .midu-clock td { border: none; padding: 2px 16px; text-align: left; white-space: nowrap; }
-        .midu-search .midu-clock th { text-align: left; color: var(--g-peach); }
-        .midu-search .midu-clock td.midu-hr { text-align: right; }
+        /* Reloj mundial: una tarjeta por lugar (hora grande + lugar y, debajo, diferencia · día). */
+        .midu-search .midu-clocks { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+        .midu-search .midu-ck { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 10px; background: var(--btn-bg); border: 1px solid var(--glass-edge); box-shadow: 3px 3px 6px var(--glass-shadow), -3px -3px 6px var(--glass-hi); }
+        .midu-search .midu-ck-time { font-size: 1.7rem; font-weight: bold; line-height: 1; color: var(--gfg); }
+        .midu-search .midu-ck-meta { display: flex; flex-direction: column; min-width: 0; }
+        .midu-search .midu-ck-place { font-weight: bold; }
+        .midu-search .midu-ck-sub { color: var(--gmuted); font-size: .8em; }
         @media (max-width: 900px) { .midu-search .midu-sresult { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
         @media (max-width: 560px) { .midu-search .midu-sresult { grid-template-columns: 1fr; } }
         /* Títulos de sección (capas) = H2 del sitio main: DaddyTimeMono + teal. */
@@ -1104,16 +1106,18 @@
             }
             function renderClock() {
               var now = new Date(), bog = tzOffsetMinutes("America/Bogota", now);
-              var rows = ZONES.map(function (z) {
+              var cards = ZONES.map(function (z) {
                 var dia, hora, diff;
                 try {
                   dia  = new Intl.DateTimeFormat("es", { timeZone: z[1], weekday: "long" }).format(now);
                   hora = new Intl.DateTimeFormat("es", { timeZone: z[1], timeStyle: "short", hour12: false }).format(now);
                   diff = fmtDiff(tzOffsetMinutes(z[1], now) - bog);
                 } catch (e) { dia = "—"; hora = "—"; diff = "—"; }
-                return "<tr><td>" + esc(z[0]) + "</td><td>" + esc(dia) + "</td><td class='midu-hr'>" + esc(hora) + "</td><td>" + esc(diff) + "</td></tr>";
+                return "<div class='midu-ck'><span class='midu-ck-time'>" + esc(hora) + "</span>"
+                  + "<span class='midu-ck-meta'><span class='midu-ck-place'>" + esc(z[0]) + "</span>"
+                  + "<span class='midu-ck-sub'>" + esc(diff) + " · " + esc(dia) + "</span></span></div>";
               }).join("");
-              res.innerHTML = '<table class="midu-clock"><thead><tr><th>Lugar</th><th>Día</th><th>Hora</th><th></th></tr></thead><tbody>' + rows + '</tbody></table>';
+              res.innerHTML = '<div class="midu-clocks">' + cards + '</div>';
               res.hidden = false;
             }
             function stopClock() { if (clockTimer) { clearInterval(clockTimer); clockTimer = null; } }
