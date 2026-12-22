@@ -684,6 +684,12 @@
           #midu-dtw { margin-top: 18px !important; margin-bottom: 36px !important; }
         }
 
+        /* En desktop, el doble de separación entre el bloque reloj + clima y las tarjetas de abajo (próximos
+           eventos / pronóstico). En móvil ya se maneja en el bloque de arriba. */
+        @media (min-width: 641px) {
+          #midu-dtw { margin-bottom: 36px !important; }
+        }
+
         /* Buscador propio (lo inyecta el customJS): una barra de vidrio a todo el ancho con input + 4
            botones (DuckDuckGo sin IA, duck.ai, traductor, conversor de moneda). */
         .midu-search {
@@ -797,7 +803,7 @@
         .service-description { color: var(--gmuted) !important; }
         /* Títulos más grandes en las tarjetas de la agenda, el pronóstico y el calendario. */
         #cal-agenda .service-name, #clima-8d .service-name, #cal-mes .service-name {
-          font-size: 1.35rem !important; line-height: 1.15 !important;
+          font-size: 0.75em !important; line-height: 1.15 !important;
         }
 
         /* Pulsación (hover + clic) en iconos, tarjetas y botones: se levanta al pasar el ratón y se
@@ -955,6 +961,16 @@
         /* Eventos del día: 15% más grandes. Cada evento es la fila que contiene su fecha (span.w-12) como
            hijo directo; :has la selecciona sin agrandar los números de la cuadrícula del mes. */
         #cal-mes :has(> span.w-12) { font-size: 1.15em !important; }
+        /* Evento del día (leyenda inferior del calendario, p.ej. "Holidays: Fiesta de la Inmaculada
+           Concepción"): gethomepage lo trunca en una línea. Lo mostramos completo, que parta en las líneas
+           que haga falta, y un poco más grande. */
+        #cal-mes [class*="truncate"] {
+          white-space: normal !important;
+          overflow: visible !important;
+          text-overflow: clip !important;
+          overflow-wrap: anywhere !important;
+          font-size: 1.2em !important;
+        }
 
         /* Widgets propios (agenda y pronóstico) que dibuja nuestro customJS a partir de /datos/*.json.
            Heredan de la regla de plegado la caja, la fuente de código y la animación de abrir/cerrar.
@@ -990,12 +1006,12 @@
           backdrop-filter: blur(6px);
         }
         .midu-agenda .midu-ev-date { display: flex; flex-direction: column; align-items: center; justify-content: center; flex: 0 0 2.8rem; line-height: 1.05; }
-        .midu-agenda .midu-ev-day { font-size: 1.805rem; font-weight: 700; color: var(--gfg); }
-        .midu-agenda .midu-ev-mon { font-size: .741rem; color: var(--gmuted); text-transform: uppercase; }
+        .midu-agenda .midu-ev-day { font-size: 1.6245rem; font-weight: 700; color: var(--gfg); }
+        .midu-agenda .midu-ev-mon { font-size: .6669rem; color: var(--gmuted); text-transform: uppercase; }
         .midu-agenda .midu-ev-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 1px; flex: 0 0 auto; text-align: right; }
         .midu-agenda .midu-ev-dow { font-weight: 700; text-transform: capitalize; }
         .midu-agenda .midu-ev-time { font-size: 1.15em; font-weight: 700; color: var(--gfg); }
-        .midu-agenda .midu-ev-cal { font-size: .85em; overflow-wrap: anywhere; }
+        .midu-agenda .midu-ev-cal { font-size: .85em; white-space: nowrap; }
         .midu-agenda .midu-ev-name { flex: 1 1 auto; min-width: 0; color: var(--gfg); white-space: normal; overflow-wrap: anywhere; padding-left: 12px; }
 
         /* Toda la letra de las tarjetas de los widgets de la sección Agenda, un 5% más pequeña. Esto baja el
