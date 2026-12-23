@@ -360,7 +360,7 @@
       environmentFiles = [ config.sops.templates."homepage.env".path ];
 
       settings = {
-        title       = "alfabeto.digital";
+        title       = cfg.hostname;   # título = hostname (de config.nix)
         language    = "es";   # traduce textos de widgets nativos (p.ej. el clima: "Cloudy" -> "Nublado")
         headerStyle = "clean";
         cardBlur    = "sm";
@@ -388,7 +388,7 @@
       # El buscador nativo (`search`) no permite varios destinos con botones, así que lo reemplaza el
       # customJS. Las coordenadas del clima vienen de config.nix.
       widgets = [
-        { greeting = { text_size = "4xl"; text = "alfabeto.digital"; }; }
+        { greeting = { text_size = "4xl"; text = cfg.hostname; }; }   # saludo = hostname (de config.nix)
         # Íconos del sistema: CPU, memoria, temperatura de CPU y disco de sistema (sin etiqueta).
         { resources = { cpu = true; memory = true; cputemp = true; disk = "/"; }; }
         # Espacio del arreglo RAID 1 (almacenamiento local en espejo), sin etiqueta.
@@ -444,7 +444,7 @@
         { "Enrutamiento" = [
             # Caddy no tiene UI propia; el icono enlaza a la doc y el LED usa su API de administración
             # (localhost:2019/metrics, las métricas Prometheus de Caddy) como siteMonitor.
-            { "Caddy" = { href = "https://info.${d}"; icon = "caddy"; siteMonitor = "http://localhost:2019/metrics"; description = "proxy inverso + HTTPS automático"; }; }
+            { "Caddy" = { id = "svc-caddy"; href = "https://info.${d}"; icon = "caddy"; siteMonitor = "http://localhost:2019/metrics"; description = "proxy inverso + HTTPS automático"; }; }
             # WireGuard es UDP (sin UI web). El icono enlaza a la doc; el estado se ve en el widget
             # (prometheusmetric sobre el exporter de wg0) y el LED usa el exporter como siteMonitor.
             { "WireGuard" = {
@@ -499,7 +499,7 @@
             { "Cockpit"      = { href = "https://cockpit.${d}";    icon = "cockpit";      siteMonitor = mon cfg.cockpit_port;      description = "gestión del sistema"; }; }
           ]; }
         { "Colaboración" = [
-            { "Nextcloud" = { href = "https://cloud.${d}"; icon = "nextcloud"; siteMonitor = "http://localhost:${toString cfg.nextcloud_port}/status.php"; description = "archivos, documentos, calendario";
+            { "Nextcloud" = { id = "svc-nextcloud"; href = "https://cloud.${d}"; icon = "nextcloud"; siteMonitor = "http://localhost:${toString cfg.nextcloud_port}/status.php"; description = "archivos, documentos, calendario";
                 # El widget nativo de Nextcloud en homepage 1.12.3 no soporta el NC-Token y el basic-auth
                 # admin da 401; usamos customapi contra el endpoint serverinfo con el NC-Token por
                 # cabecera (confirmado 200) y mapeamos los campos del JSON.
@@ -516,6 +516,8 @@
                   ];
                 };
               }; }
+            # EuroOffice = la suite ofimática Collabora Online integrada en Nextcloud (collabora.<dominio>).
+            { "EuroOffice" = { href = "https://collabora.${d}"; icon = "collabora"; siteMonitor = mon cfg.collabora_port; description = "suite ofimática (Collabora)"; }; }
           ]; }
         { "Descubribilidad" = [
             { "Sitio principal"       = { href = "https://${d}";      icon = "mdi-web";               siteMonitor = "https://${d}";      description = "la cara pública de alfabeto.digital"; }; }
@@ -531,15 +533,20 @@
                   fields = [ "repositories" "issues" "pulls" ];
                 };
               }; }
+            # Podman (contenedores) y Terminal (configuración: bash, aliases) no tienen UI web: tarjetas de
+            # enlace a la doc, sin LED.
+            { "Podman"   = { href = "https://info.${d}"; icon = "podman";      description = "contenedores"; }; }
+            { "Terminal" = { href = "https://info.${d}"; icon = "mdi-console"; description = "configuración de terminal"; }; }
           ]; }
         { "Navegación" = [
             # PostgreSQL no tiene UI web (ni habla HTTP). El icono enlaza a la doc y el LED usa su exporter
             # de Prometheus (localhost:postgres_exporter_port/metrics) como siteMonitor.
             { "PostgreSQL"      = { href = "https://info.${d}"; icon = "postgres"; siteMonitor = "http://localhost:${toString cfg.postgres_exporter_port}/metrics"; description = "base de datos compartida"; }; }
             # El widget `syncthing` no existe en homepage-dashboard 1.12.3 (el que trae nixpkgs 26.05);
-            # se añadió después. Queda como tarjeta de enlace + LED hasta que se actualice el paquete.
-            { "Syncthing"       = { href = "https://sync.${d}";   icon = "syncthing";   siteMonitor = mon cfg.syncthing_port;   description = "sincronización (por el túnel)"; }; }
-            { "Syncthing local" = { href = "https://localhost:8384/"; icon = "syncthing"; description = "Syncthing en este dispositivo"; }; }
+            # se añadió después. Queda como tarjeta de enlace + LED hasta que se actualice el paquete. El acceso
+            # LOCAL (localhost:8384) ya no es una tarjeta aparte: el customJS lo inyecta como widget hundido que
+            # se despliega desde esta tarjeta (glifo "local" centrado, ver renderSyncLocal/#sync-main).
+            { "Syncthing"       = { id = "sync-main"; href = "https://sync.${d}";   icon = "syncthing";   siteMonitor = mon cfg.syncthing_port;   description = "sincronización (por el túnel)"; }; }
             { "Vaultwarden"     = { href = "https://warden.${d}"; icon = "vaultwarden"; siteMonitor = mon cfg.vaultwarden_port; description = "gestor de contraseñas"; }; }
           ]; }
       ];
@@ -766,10 +773,21 @@
         .midu-search .midu-ck-sub { color: var(--gmuted); font-size: .8em; }
         @media (max-width: 900px) { .midu-search .midu-sresult { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
         @media (max-width: 560px) { .midu-search .midu-sresult { grid-template-columns: 1fr; } }
-        /* Títulos de sección (capas) = H2 del sitio main: DaddyTimeMono + teal. */
+        /* Títulos de las CAPAS (H3 del roadmap: Comunicaciones, Observabilidad, Descubribilidad, ...) =
+           título de sección: DaddyTimeMono + teal. */
         .service-group-name {
           font-family:"DaddyTimeMono Nerd Font", ui-monospace, monospace !important;
           color: #66981a !important; letter-spacing: .02em;
+        }
+        /* SUBCAPAS (H4 del roadmap: Enrutamiento bajo Comunicaciones, Colaboración bajo Procesamiento) =
+           subtítulo: un nivel por debajo de la capa. Las identificamos por un servicio propio (:has) y les
+           damos el efecto del siguiente nivel de encabezado (amarillo, como H3 del sitio), más pequeñas y con
+           sangría, para que se lean como subtítulo de su capa. */
+        .services-group:has(#svc-caddy) .service-group-name,
+        .services-group:has(#svc-nextcloud) .service-group-name {
+          color: #d79921 !important;
+          font-size: 0.8em !important;
+          margin-left: 1.4em !important;
         }
 
         /* Sin cajón de sección ni cajón de tarjeta: los contenedores quedan transparentes. */
@@ -1070,6 +1088,18 @@
         .midu-forecast .midu-fc-min { color: var(--gmuted); font-size: .855rem; }
         .midu-forecast .midu-fc-sky { color: var(--gfg); font-size: .684rem; white-space: normal; overflow-wrap: anywhere; }
         .midu-forecast .midu-fc-day { color: var(--gmuted); font-size: .665rem; text-transform: capitalize; }
+
+        /* Acceso local de Syncthing: botón de vidrio HUNDIDO con un glifo "local" (casa) centrado y una
+           etiqueta pequeña. Sin icono de servicio; solo el glifo. Se despliega desde la tarjeta #sync-main. */
+        .midu-sl-link {
+          flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+          padding: 10px; border-radius: 12px; text-decoration: none; color: var(--gfg);
+          background: var(--ev-bg); border: 1px solid var(--glass-edge);
+          box-shadow: inset 2px 2px 5px var(--glass-shadow), inset -2px -2px 5px var(--glass-hi);
+          backdrop-filter: blur(6px);
+        }
+        .midu-sl-glyph { font-family: "ShureTechMono Nerd Font", "ProFont IIx Nerd Font", ui-monospace, monospace; font-size: 2rem; line-height: 1; }
+        .midu-sl-label { font-size: .85em; color: var(--gmuted); text-transform: uppercase; letter-spacing: .05em; }
       '';
 
       # Animación ambiental: Game of Life en células de color, detrás del contenido (variante de life.js).
@@ -1137,6 +1167,7 @@
             "midu-tmax": "block", "midu-tmin": "block", "midu-glyph": "block",
             "midu-ev": "flex", "midu-ev-date": "flex", "midu-ev-meta": "flex",
             "midu-agenda-reel": "flex", "midu-agenda-bar": "flex", "midu-agenda-chev": "flex",
+            "midu-sl-link": "flex",
             "midu-fc": "flex", "midu-fc-info": "flex", "midu-fc-temps": "flex"
           };
           function setHTML(el, html) {
@@ -1314,7 +1345,17 @@
             if (dtw.__html !== html) { dtw.__html = html; dtw.innerHTML = html; }
             dtw.querySelectorAll(".midu-wc-cico, .midu-wc-hg").forEach(centerIco);   // centra los glifos por su tinta (siempre, idempotente)
           }
-          function renderAll() { renderForecast(); renderAgenda(); renderWeatherClock(); }
+          // Acceso LOCAL de Syncthing (localhost:8384) como widget hundido que se despliega desde la tarjeta
+          // principal (#sync-main): sin icono, un glifo de "local" (casa) centrado, dentro de un botón de vidrio.
+          function renderSyncLocal() {
+            var el = box("#sync-main", "midu-synclocal"); if (!el) return;
+            setHTML(el,
+              '<a class="midu-sl-link" href="https://localhost:${toString cfg.syncthing_port}/" target="_blank" rel="noopener">'
+              + '<span class="midu-sl-glyph">\u{F02DC}</span>'
+              + '<span class="midu-sl-label">local</span></a>');
+            el.querySelectorAll(".midu-sl-glyph").forEach(centerIco);   // centra el glifo por su tinta
+          }
+          function renderAll() { renderForecast(); renderAgenda(); renderWeatherClock(); renderSyncLocal(); }
           function fetchJSON(url, key, render) {
             fetch(url, { cache: "no-store", credentials: "same-origin" })
               .then(function (r) { return r.ok ? r.json() : null; })

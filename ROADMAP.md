@@ -43,7 +43,7 @@
 - [ ] FrankMD: wiki, editor de markdown
 - [ ] OpenProject: estión de proyectos
 
-#### Participación (Red Federada)
+#### Participación
 - [ ] Mastodon: microblogging federado
 - [ ] Pixelfed: fotos federadas
 - [ ] PeerTube: video federado
