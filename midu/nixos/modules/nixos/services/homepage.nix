@@ -971,7 +971,7 @@
            no pasa por setHTML, así que su display no lo fija el mapa DISP) y gap real entre glifos. */
         .midu-links { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; margin-top: 4px; }
         .midu-link {
-          width: 34px; height: 34px; align-items: center; justify-content: center; border-radius: 50%;
+          width: 41px; height: 41px; align-items: center; justify-content: center; border-radius: 50%;
           color: var(--gfg); text-decoration: none;
           background: var(--btn-bg); border: 1px solid var(--glass-edge);
           box-shadow: 2px 2px 4px var(--glass-shadow), -2px -2px 4px var(--glass-hi);
@@ -979,36 +979,45 @@
         }
         .midu-link:hover { color: var(--g-peach); transform: translateY(-1px); }
         .midu-link:active { box-shadow: inset 2px 2px 4px var(--glass-shadow), inset -2px -2px 4px var(--glass-hi); transform: none; }
-        .midu-link-glyph { font-family: "ShureTechMono Nerd Font", "ProFont IIx Nerd Font", ui-monospace, monospace; font-size: 1.05rem; line-height: 1; }
+        .midu-link-glyph { font-family: "ShureTechMono Nerd Font", "ProFont IIx Nerd Font", ui-monospace, monospace; font-size: 1.26rem; line-height: 1; }
 
-        /* Distribución según el contenido (clases que pone el customJS: midu-has-data / midu-has-links):
-           A) con DATOS y ENLACES: grilla cabecera arriba, info a la IZQUIERDA (en filas) y enlaces a la
-              DERECHA (en columna). */
-        .services-list:not(:has(#cal-mes)) .service-card.midu-has-data.midu-has-links {
+        /* INFO (datos del widget): SIEMPRE en una sola línea y con efecto HUNDIDO. Vale para cualquier tarjeta
+           con datos (con o sin enlaces). width:100% => ocupa el ancho de la columna izquierda (al menos el de la
+           descripción/icono; más si la info lo necesita), nunca menos. */
+        .services-list:not(:has(#cal-mes)) .service-card.midu-has-data > :not(.service-title):not(.service-tags):not(.midu-links) {
+          display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important;
+          align-items: center !important; justify-content: flex-start !important; gap: 10px !important;
+          white-space: nowrap !important; width: 100% !important; max-width: 100% !important;
+          padding: 6px 10px !important; border-radius: 10px !important;
+          background: var(--ev-bg) !important; border: 1px solid var(--glass-edge) !important;
+          box-shadow: inset 2px 2px 5px var(--glass-shadow), inset -2px -2px 5px var(--glass-hi) !important;
+        }
+
+        /* Tarjetas CON enlaces: a la IZQUIERDA icono + nombre + descripción + info (en columna); a la DERECHA,
+           pegados al margen, los glifos en columna. Ambos bloques centrados verticalmente (align-content), así
+           la tarjeta queda equilibrada aunque un lado sea más alto que el otro. */
+        .services-list:not(:has(#cal-mes)) .service-card.midu-has-links {
           display: grid !important;
-          grid-template-columns: 1fr auto !important;
-          grid-template-areas: "header header" "data links" !important;
-          align-items: center !important;
-          gap: 10px 12px !important;
+          grid-template-columns: auto auto !important;
+          grid-template-areas: "title links" "data links" !important;
+          justify-content: space-between !important;
+          align-items: center !important; align-content: center !important; justify-items: start !important;
+          gap: 8px 12px !important;
         }
-        .services-list:not(:has(#cal-mes)) .service-card.midu-has-data.midu-has-links .service-title { grid-area: header !important; }
-        .services-list:not(:has(#cal-mes)) .service-card.midu-has-data.midu-has-links > :not(.service-title):not(.service-tags):not(.midu-links) {
-          grid-area: data !important;
-          display: flex !important; flex-direction: column !important; align-items: flex-start !important; text-align: left !important; gap: 6px !important;
+        .services-list:not(:has(#cal-mes)) .service-card.midu-has-links .service-title {
+          grid-area: title !important; flex-direction: column !important; align-items: flex-start !important; text-align: left !important;
         }
-        /* fuerza a columna un posible contenedor interno de las cajas de datos (una fila de 3 -> 3 filas). */
-        .services-list:not(:has(#cal-mes)) .service-card.midu-has-data.midu-has-links > :not(.service-title):not(.service-tags):not(.midu-links) > * {
-          flex-direction: column !important; align-items: flex-start !important; width: 100% !important;
+        .services-list:not(:has(#cal-mes)) .service-card.midu-has-links .service-name,
+        .services-list:not(:has(#cal-mes)) .service-card.midu-has-links .service-description { text-align: left !important; }
+        .services-list:not(:has(#cal-mes)) .service-card.midu-has-links > :not(.service-title):not(.service-tags):not(.midu-links) { grid-area: data !important; }
+        .services-list:not(:has(#cal-mes)) .service-card.midu-has-links .midu-links {
+          grid-area: links !important; flex-direction: column !important; flex-wrap: nowrap !important;
+          justify-content: center !important; align-self: stretch !important; justify-self: end !important; margin-top: 0 !important;
         }
-        .services-list:not(:has(#cal-mes)) .service-card.midu-has-data.midu-has-links .midu-links {
-          grid-area: links !important; flex-direction: column !important; flex-wrap: nowrap !important; margin-top: 0 !important;
-        }
-        /* B) con ENLACES pero sin datos: cabecera arriba y enlaces en FILA (de izquierda a derecha). */
-        .services-list:not(:has(#cal-mes)) .service-card.midu-has-links:not(.midu-has-data) .midu-links {
-          flex-direction: row !important; margin-top: 8px !important;
-        }
-        /* C) solo icono + descripción (sin datos ni enlaces): centrado horizontal y vertical. */
-        .services-list:not(:has(#cal-mes)) .service-card:not(.midu-has-data):not(.midu-has-links) {
+
+        /* Tarjetas SIN enlaces (solo icono + descripción, o con info pero sin enlaces): centrado horizontal y
+           vertical. */
+        .services-list:not(:has(#cal-mes)) .service-card:not(.midu-has-links) {
           justify-content: center !important;
         }
 
