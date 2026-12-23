@@ -858,12 +858,18 @@
            El LED mide 9px, así que su contenedor se ancla a 12 - 9/2 = 7.5px de cada borde. margin:0
            anula el mr-2 del contenedor. */
         .service-tags {
-          top: 7.5px !important; right: 7.5px !important; left: auto !important; margin: 0 !important;
+          top: 8px !important; right: 8px !important; left: auto !important; margin: 0 !important;
           gap: 4px !important; z-index: 20 !important;
+          background: transparent !important; padding: 0 !important; border: none !important; box-shadow: none !important;
         }
+        /* Dos tipos de LED: ambos quedan con un CONTENEDOR CIRCULAR alrededor del punto (el que ya tenía caja
+           pasa a círculo; al que no tenía se le añade). El punto de estado (9px) va centrado dentro. */
         .site-monitor-status, .ping-status, .docker-status {
-          background: transparent !important; padding: 0 !important;
-          border-radius: 0 !important; overflow: visible !important;
+          width: 22px !important; height: 22px !important; border-radius: 50% !important;
+          display: flex !important; align-items: center !important; justify-content: center !important;
+          background: var(--btn-bg) !important; border: 1px solid var(--glass-edge) !important;
+          box-shadow: 2px 2px 4px var(--glass-shadow), -2px -2px 4px var(--glass-hi) !important;
+          padding: 0 !important; overflow: visible !important;
         }
         .site-monitor-status > div, .ping-status > div, .docker-status > div {
           width: 9px !important; height: 9px !important; min-width: 9px !important;
@@ -942,13 +948,14 @@
         .services-list:not(:has(#cal-mes)) > * { height: 100% !important; }
         .services-list:not(:has(#cal-mes)) .service-card {
           display: flex !important; flex-direction: column !important; align-items: center !important;
-          gap: 8px !important; padding: 14px !important; height: 100% !important; position: relative !important;
+          /* padding-top mayor = zona de seguridad del LED (esquina superior derecha); separación por defecto
+             en los demás lados. */
+          gap: 8px !important; padding: 30px 16px 16px !important; height: 100% !important; position: relative !important;
           border-radius: 14px !important;
           font-family: "ProFont IIx Nerd Font", ui-monospace, monospace !important;
           background: var(--ev-bg) !important; border: 1px solid var(--glass-edge) !important;
           box-shadow: inset 2px 2px 5px var(--glass-shadow), inset -2px -2px 5px var(--glass-hi) !important;
           backdrop-filter: blur(6px) !important;
-          cursor: pointer;
         }
         /* Título en columna: icono grande arriba, nombre y descripción centrados. */
         .services-list:not(:has(#cal-mes)) .service-title {
@@ -957,6 +964,12 @@
         }
         .services-list:not(:has(#cal-mes)) .service-name,
         .services-list:not(:has(#cal-mes)) .service-description { text-align: center !important; }
+        /* La caja de la descripción (nombre + descripción) con efecto HUNDIDO, como las demás. */
+        .services-list:not(:has(#cal-mes)) .service-title-text {
+          background: var(--ev-bg) !important; border: 1px solid var(--glass-edge) !important;
+          box-shadow: inset 2px 2px 5px var(--glass-shadow), inset -2px -2px 5px var(--glass-hi) !important;
+          border-radius: 10px !important; padding: 8px 12px !important;
+        }
         .services-list:not(:has(#cal-mes)) .service-icon {
           width: 80px !important; min-width: 80px !important; height: 80px !important; padding: 8px !important;
         }
@@ -984,10 +997,12 @@
         .midu-link-glyph { font-family: "ShureTechMono Nerd Font", "ProFont IIx Nerd Font", ui-monospace, monospace; font-size: 1.26rem; line-height: 1; }
 
         /* INFO (datos del widget) = 3 tarjetas INDIVIDUALES apiladas, cada una con el dato + la descripción en
-           la MISMA LÍNEA y con efecto HUNDIDO. El contenedor es transparente (el vidrio va en cada tarjeta). */
+           la MISMA LÍNEA y con efecto HUNDIDO. El contenedor es una grilla de una columna max-content centrada:
+           todas las tarjetas de dato toman el ancho de la MÁS GRANDE entre ellas y el grupo queda CENTRADO con
+           el resto (icono + descripción). */
         .services-list:not(:has(#cal-mes)) .service-card.midu-has-data > :not(.service-title):not(.service-tags):not(.midu-links) {
-          display: flex !important; flex-direction: column !important; align-items: stretch !important;
-          gap: 6px !important; width: 100% !important;
+          display: grid !important; grid-auto-flow: row !important; grid-template-columns: max-content !important;
+          justify-content: center !important; gap: 6px !important; width: 100% !important;
           background: transparent !important; border: none !important; box-shadow: none !important; padding: 0 !important;
         }
         .services-list:not(:has(#cal-mes)) .service-card.midu-has-data [class*="rounded"] {
@@ -1494,8 +1509,12 @@
           };
           function renderLinks() {
             document.querySelectorAll(".service-card").forEach(function (card) {
+              if (card.closest("#cal-agenda, #clima-8d, #cal-mes")) return;   // la Agenda no lleva glifos
               var a = card.querySelector("a[href]"); if (!a) return;
-              var links = QL[(a.getAttribute("href") || "").replace(/\/+$/, "")]; if (!links) return;
+              // Si el servicio no tiene accesos rápidos propios, le ponemos un único glifo "ir al servicio"
+              // (enlace externo) hacia su URL, para que TODAS las tarjetas tengan su columna de glifos.
+              var links = QL[(a.getAttribute("href") || "").replace(/\/+$/, "")]
+                || [{ g: "", h: a.getAttribute("href"), t: "Ir al servicio" }];
               var row = card.querySelector(".midu-links");
               if (!row) { row = document.createElement("div"); row.className = "midu-links"; card.appendChild(row); }
               setHTML(row, links.map(function (l) {
@@ -1772,21 +1791,15 @@
           function refresh() { tagWidgets(); openByDefault(); renderAll(); buildSearch(); layoutHeader(); }
 
           document.addEventListener("click", function (e) {
-            var card = e.target.closest && e.target.closest(".service-card");
+            // Solo la Agenda conserva el plegar/desplegar al clic en el título (no en el icono ni dentro del
+            // widget). Las tarjetas de servicio YA NO enlazan como un todo: los únicos enlaces son el icono
+            // (nativo) y los glifos de accesos rápidos.
+            var card = e.target.closest && e.target.closest("#cal-agenda .service-card, #clima-8d .service-card, #cal-mes .service-card");
             if (!card) return;
-            // Agenda: conserva el plegar/desplegar al clic en el título (no en el icono ni dentro del widget).
-            if (card.closest("#cal-agenda, #clima-8d, #cal-mes")) {
-              var title = e.target.closest(".service-title");
-              if (!title || e.target.closest(".service-icon")) return;
-              if (!card.classList.contains("has-widget")) return;
-              e.preventDefault(); card.classList.toggle("expanded");
-              return;
-            }
-            // Tarjetas de servicio: toda la tarjeta enlaza al servicio, salvo que se pulse un enlace propio
-            // (icono, nombre o un acceso rápido), que conserva su comportamiento.
-            if (e.target.closest("a")) return;
-            var a = card.querySelector("a[href]");
-            if (a) { e.preventDefault(); window.location.href = a.href; }
+            var title = e.target.closest(".service-title");
+            if (!title || e.target.closest(".service-icon")) return;
+            if (!card.classList.contains("has-widget")) return;
+            e.preventDefault(); card.classList.toggle("expanded");
           }, true);
 
           refresh();
