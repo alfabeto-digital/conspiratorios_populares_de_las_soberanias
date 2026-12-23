@@ -366,16 +366,19 @@
         cardBlur    = "sm";
         color       = "stone";
         # Tres columnas en escritorio para todas las capas (en móvil gethomepage colapsa a una).
-        layout = {
-          "Comunicaciones"   = { style = "row"; columns = 3; };
-          "Enrutamiento"     = { style = "row"; columns = 3; };
-          "Observabilidad"   = { style = "row"; columns = 3; };
-          "Colaboración"     = { style = "row"; columns = 3; };
-          "Agenda"           = { style = "row"; columns = 2; header = false; };   # sin cabecera: sin título ni plegado (header=false quita ambos)
-          "Descubribilidad"  = { style = "row"; columns = 3; };
-          "Reproducibilidad" = { style = "row"; columns = 3; };
-          "Navegación"       = { style = "row"; columns = 3; };
-        };
+        # layout como LISTA, no attrset: Nix ordena las claves de un attrset alfabéticamente al serializar, y
+        # gethomepage toma de ahí el orden de las secciones (por eso salían alfabéticas). La lista preserva el
+        # orden. Agenda primero (sin cabecera), luego las capas de la memoria en el orden del roadmap.
+        layout = [
+          { "Agenda"           = { style = "row"; columns = 2; header = false; }; }   # sin cabecera: sin título ni plegado
+          { "Comunicaciones"   = { style = "row"; columns = 3; }; }
+          { "Enrutamiento"     = { style = "row"; columns = 3; }; }
+          { "Observabilidad"   = { style = "row"; columns = 3; }; }
+          { "Colaboración"     = { style = "row"; columns = 3; }; }
+          { "Descubribilidad"  = { style = "row"; columns = 3; }; }
+          { "Reproducibilidad" = { style = "row"; columns = 3; }; }
+          { "Navegación"       = { style = "row"; columns = 3; }; }
+        ];
       };
 
       # Widgets de cabecera. El orden del DOM es este; el customCSS los reparte en filas:
@@ -394,8 +397,45 @@
         { openmeteo = { label = "Clima"; latitude = cfg.latitude; longitude = cfg.longitude; timezone = cfg.timezone; units = "metric"; cache = 15; }; }
       ];
 
-      # Grupos = capas de la memoria (ver base_de_conocimientos/midu/servicios.md).
+      # Grupos = capas de la memoria (ver base_de_conocimientos/midu/servicios.md). Agenda va primero (bloque
+      # del tablero, sin cabecera); luego las capas en el orden del roadmap. El orden de las secciones lo fija
+      # `layout` (lista), porque gethomepage lo toma de ahí; el orden de esta lista se mantiene en sincronía.
       services = [
+        { "Agenda" = [
+            # Orden: Próximos eventos y Pronóstico primero (abiertos por defecto), luego el Calendario
+            # (cerrado por defecto). Próximos eventos y Pronóstico NO usan widget nativo: los dibuja nuestro
+            # customJS desde /datos/eventos.json y /datos/forecast.json (mismo-origen por Caddy), en columnas.
+            # La vista mensual (Calendario) sí usa el widget nativo calendar con las integraciones iCal
+            # (feed secreto, auto-descubierto, cada calendario con su color).
+            # Próximos eventos: tarjeta sin widget nativo; el customJS inyecta la agenda en 3 columnas
+            # (fecha | nombre del calendario + LED | evento) leyendo /datos/eventos.json.
+            { "Próximos eventos" = {
+                id          = "cal-agenda";
+                href        = "https://cloud.${d}/apps/calendar/listMonth/now";
+                icon        = "mdi-calendar-clock";
+              }; }
+            # Pronóstico: tarjeta sin widget nativo; el customJS inyecta el pronóstico en columnas
+            # (día | mín/máx | ícono | descripción) leyendo /datos/forecast.json.
+            { "Pronóstico del clima" = {
+                id          = "clima-8d";
+                href        = "https://open-meteo.com/";
+                icon        = "mdi-weather-partly-cloudy";
+              }; }
+            # Calendario (vista mensual): widget nativo calendar con las integraciones iCal.
+            { "Calendario" = {
+                id          = "cal-mes";
+                href        = "https://cloud.${d}/apps/calendar";
+                icon        = "mdi-calendar-month";
+                widget = {
+                  type           = "calendar";
+                  view           = "monthly";
+                  maxEvents      = 10;
+                  firstDayInWeek = "monday";
+                  timezone       = cfg.timezone;
+                  integrations   = calIntegrations;
+                };
+              }; }
+          ]; }
         { "Comunicaciones" = [
             { "Correo" = { href = "https://mail.${d}";   icon = "stalwart"; siteMonitor = mon cfg.stalwart_port; description = "correo (Stalwart)"; }; }
             { "Matrix" = { href = "https://matrix.${d}"; icon = "matrix";   siteMonitor = mon cfg.dendrite_port; description = "mensajería federada (Dendrite)"; }; }
@@ -474,41 +514,6 @@
                     { label = "Archivos";      format = "number"; field = { ocs = { data = { nextcloud = { storage = "num_files"; }; }; }; }; }
                     { label = "Usuarios";      format = "number"; field = { ocs = { data = { nextcloud = { storage = "num_users"; }; }; }; }; }
                   ];
-                };
-              }; }
-          ]; }
-        { "Agenda" = [
-            # Orden: Próximos eventos y Pronóstico primero (abiertos por defecto), luego el Calendario
-            # (cerrado por defecto). Próximos eventos y Pronóstico NO usan widget nativo: los dibuja nuestro
-            # customJS desde /datos/eventos.json y /datos/forecast.json (mismo-origen por Caddy), en columnas.
-            # La vista mensual (Calendario) sí usa el widget nativo calendar con las integraciones iCal
-            # (feed secreto, auto-descubierto, cada calendario con su color).
-            # Próximos eventos: tarjeta sin widget nativo; el customJS inyecta la agenda en 3 columnas
-            # (fecha | nombre del calendario + LED | evento) leyendo /datos/eventos.json.
-            { "Próximos eventos" = {
-                id          = "cal-agenda";
-                href        = "https://cloud.${d}/apps/calendar/listMonth/now";
-                icon        = "mdi-calendar-clock";
-              }; }
-            # Pronóstico: tarjeta sin widget nativo; el customJS inyecta el pronóstico en columnas
-            # (día | mín/máx | ícono | descripción) leyendo /datos/forecast.json.
-            { "Pronóstico del clima" = {
-                id          = "clima-8d";
-                href        = "https://open-meteo.com/";
-                icon        = "mdi-weather-partly-cloudy";
-              }; }
-            # Calendario (vista mensual): widget nativo calendar con las integraciones iCal.
-            { "Calendario" = {
-                id          = "cal-mes";
-                href        = "https://cloud.${d}/apps/calendar";
-                icon        = "mdi-calendar-month";
-                widget = {
-                  type           = "calendar";
-                  view           = "monthly";
-                  maxEvents      = 10;
-                  firstDayInWeek = "monday";
-                  timezone       = cfg.timezone;
-                  integrations   = calIntegrations;
                 };
               }; }
           ]; }
