@@ -370,8 +370,8 @@
           "Comunicaciones"   = { style = "row"; columns = 3; };
           "Enrutamiento"     = { style = "row"; columns = 3; };
           "Observabilidad"   = { style = "row"; columns = 3; };
-          "Agenda"           = { style = "row"; columns = 2; header = false; };   # sin cabecera: sin título ni plegado (header=false quita ambos)
           "Colaboración"     = { style = "row"; columns = 3; };
+          "Agenda"           = { style = "row"; columns = 2; header = false; };   # sin cabecera: sin título ni plegado (header=false quita ambos)
           "Descubribilidad"  = { style = "row"; columns = 3; };
           "Reproducibilidad" = { style = "row"; columns = 3; };
           "Navegación"       = { style = "row"; columns = 3; };
@@ -402,14 +402,9 @@
             { "ntfy"   = { href = "https://ntfy.${d}";   icon = "ntfy";     siteMonitor = mon cfg.ntfy_port;     description = "notificaciones push"; }; }
           ]; }
         { "Enrutamiento" = [
-            { "Authelia" = { href = "https://auth.${d}";    icon = "authelia";     siteMonitor = mon cfg.authelia_port; description = "inicio de sesión único + 2FA"; }; }
-            { "AdGuard"  = { href = "https://adguard.${d}"; icon = "adguard-home"; siteMonitor = mon cfg.adguard_port;  description = "DNS local + bloqueo";
-                widget = {
-                  type   = "adguard";
-                  url    = "http://localhost:${toString cfg.adguard_port}";
-                  fields = [ "queries" "blocked" "latency" ];
-                };
-              }; }
+            # Caddy no tiene UI propia; el icono enlaza a la doc y el LED usa su API de administración
+            # (localhost:2019/metrics, las métricas Prometheus de Caddy) como siteMonitor.
+            { "Caddy" = { href = "https://info.${d}"; icon = "caddy"; siteMonitor = "http://localhost:2019/metrics"; description = "proxy inverso + HTTPS automático"; }; }
             # WireGuard es UDP (sin UI web). El icono enlaza a la doc; el estado se ve en el widget
             # (prometheusmetric sobre el exporter de wg0) y el LED usa el exporter como siteMonitor.
             { "WireGuard" = {
@@ -429,8 +424,23 @@
                   ];
                 };
               }; }
+            { "AdGuard"  = { href = "https://adguard.${d}"; icon = "adguard-home"; siteMonitor = mon cfg.adguard_port;  description = "DNS local + bloqueo";
+                widget = {
+                  type   = "adguard";
+                  url    = "http://localhost:${toString cfg.adguard_port}";
+                  fields = [ "queries" "blocked" "latency" ];
+                };
+              }; }
+            { "Authelia" = { href = "https://auth.${d}";    icon = "authelia";     siteMonitor = mon cfg.authelia_port; description = "inicio de sesión único + 2FA"; }; }
           ]; }
         { "Observabilidad" = [
+            { "Prometheus"   = { href = "https://prometheus.${d}"; icon = "prometheus";   siteMonitor = mon cfg.prometheus_port;   description = "recolección de métricas";
+                widget = {
+                  type   = "prometheus";
+                  url    = "http://localhost:${toString cfg.prometheus_port}";
+                  fields = [ "targets_up" "targets_down" "targets_total" ];
+                };
+              }; }
             { "Grafana"      = { href = "https://grafana.${d}";    icon = "grafana";      siteMonitor = mon cfg.grafana_port;      description = "métricas y logs";
                 widget = {
                   type     = "grafana";
@@ -439,13 +449,6 @@
                   password = "{{HOMEPAGE_VAR_GRAFANA_PASSWORD}}";
                   version  = 2;   # Grafana > 10.4: usa la API de alertas nueva (la vieja daba 404)
                   fields   = [ "dashboards" "datasources" ];
-                };
-              }; }
-            { "Prometheus"   = { href = "https://prometheus.${d}"; icon = "prometheus";   siteMonitor = mon cfg.prometheus_port;   description = "recolección de métricas";
-                widget = {
-                  type   = "prometheus";
-                  url    = "http://localhost:${toString cfg.prometheus_port}";
-                  fields = [ "targets_up" "targets_down" "targets_total" ];
                 };
               }; }
             { "Alertmanager" = { href = "https://alerts.${d}";     icon = "alertmanager"; siteMonitor = mon cfg.alertmanager_port; description = "alertas a ntfy"; }; }
@@ -508,6 +511,7 @@
         { "Descubribilidad" = [
             { "Sitio principal"       = { href = "https://${d}";      icon = "mdi-web";               siteMonitor = "https://${d}";      description = "la cara pública de alfabeto.digital"; }; }
             { "Base de conocimientos" = { href = "https://info.${d}"; icon = "mdi-book-open-variant"; siteMonitor = "https://info.${d}"; description = "la documentación navegable (Hugo)"; }; }
+            { "Traductor"             = { href = "https://inicio.${d}/traducir/"; icon = "mdi-translate"; siteMonitor = "http://localhost:${toString cfg.libretranslate_port}/traducir/"; description = "traducción soberana (LibreTranslate)"; }; }
           ]; }
         { "Reproducibilidad" = [
             { "Forgejo" = { href = "https://git.${d}"; icon = "forgejo"; siteMonitor = mon cfg.forgejo_http_port; description = "repositorios git";
@@ -520,12 +524,14 @@
               }; }
           ]; }
         { "Navegación" = [
-            { "Vaultwarden"     = { href = "https://warden.${d}"; icon = "vaultwarden"; siteMonitor = mon cfg.vaultwarden_port; description = "gestor de contraseñas"; }; }
-            { "Traductor"       = { href = "https://inicio.${d}/traducir/"; icon = "mdi-translate"; siteMonitor = "http://localhost:${toString cfg.libretranslate_port}/traducir/"; description = "traducción soberana (LibreTranslate)"; }; }
+            # PostgreSQL no tiene UI web (ni habla HTTP). El icono enlaza a la doc y el LED usa su exporter
+            # de Prometheus (localhost:postgres_exporter_port/metrics) como siteMonitor.
+            { "PostgreSQL"      = { href = "https://info.${d}"; icon = "postgres"; siteMonitor = "http://localhost:${toString cfg.postgres_exporter_port}/metrics"; description = "base de datos compartida"; }; }
             # El widget `syncthing` no existe en homepage-dashboard 1.12.3 (el que trae nixpkgs 26.05);
             # se añadió después. Queda como tarjeta de enlace + LED hasta que se actualice el paquete.
             { "Syncthing"       = { href = "https://sync.${d}";   icon = "syncthing";   siteMonitor = mon cfg.syncthing_port;   description = "sincronización (por el túnel)"; }; }
             { "Syncthing local" = { href = "https://localhost:8384/"; icon = "syncthing"; description = "Syncthing en este dispositivo"; }; }
+            { "Vaultwarden"     = { href = "https://warden.${d}"; icon = "vaultwarden"; siteMonitor = mon cfg.vaultwarden_port; description = "gestor de contraseñas"; }; }
           ]; }
       ];
 

@@ -83,7 +83,6 @@
 - [ ] Navidrome: consulta de música
 - [ ] Audiobookshelf: consulta de audiolibros y podcasts
 - [ ] Calibre: consulta de libros
----
 - [x] Postgresql: bases de datos
 - [x] Syncthing: sincronización de archivos
 - [ ] Pairdrop: transferencia de archivos efímera
