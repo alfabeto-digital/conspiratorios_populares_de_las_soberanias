@@ -441,6 +441,9 @@
                   fields = [ "targets_up" "targets_down" "targets_total" ];
                 };
               }; }
+            # Loki no tiene UI propia (los logs se consultan en Grafana). El icono enlaza a la doc y el LED
+            # usa su endpoint /ready como siteMonitor.
+            { "Loki"         = { href = "https://info.${d}"; icon = "loki"; siteMonitor = "http://localhost:${toString cfg.loki_port}/ready"; description = "agregación de logs"; }; }
             { "Grafana"      = { href = "https://grafana.${d}";    icon = "grafana";      siteMonitor = mon cfg.grafana_port;      description = "métricas y logs";
                 widget = {
                   type     = "grafana";
@@ -452,6 +455,7 @@
                 };
               }; }
             { "Alertmanager" = { href = "https://alerts.${d}";     icon = "alertmanager"; siteMonitor = mon cfg.alertmanager_port; description = "alertas a ntfy"; }; }
+            { "Homepage"     = { href = "https://inicio.${d}";     icon = "homepage";     siteMonitor = mon cfg.homepage_port;     description = "portal de servicios"; }; }
             { "Cockpit"      = { href = "https://cockpit.${d}";    icon = "cockpit";      siteMonitor = mon cfg.cockpit_port;      description = "gestión del sistema"; }; }
           ]; }
         { "Colaboración" = [
