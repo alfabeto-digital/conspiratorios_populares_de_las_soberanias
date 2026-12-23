@@ -542,11 +542,10 @@
             # PostgreSQL no tiene UI web (ni habla HTTP). El icono enlaza a la doc y el LED usa su exporter
             # de Prometheus (localhost:postgres_exporter_port/metrics) como siteMonitor.
             { "PostgreSQL"      = { href = "https://info.${d}"; icon = "postgres"; siteMonitor = "http://localhost:${toString cfg.postgres_exporter_port}/metrics"; description = "base de datos compartida"; }; }
-            # El widget `syncthing` no existe en homepage-dashboard 1.12.3 (el que trae nixpkgs 26.05);
-            # se añadió después. Queda como tarjeta de enlace + LED hasta que se actualice el paquete. El acceso
-            # LOCAL (localhost:8384) ya no es una tarjeta aparte: el customJS lo inyecta como widget hundido que
-            # se despliega desde esta tarjeta (glifo "local" centrado, ver renderSyncLocal/#sync-main).
-            { "Syncthing"       = { id = "sync-main"; href = "https://sync.${d}";   icon = "syncthing";   siteMonitor = mon cfg.syncthing_port;   description = "sincronización (por el túnel)"; }; }
+            # El widget `syncthing` no existe en homepage-dashboard 1.12.3; queda como tarjeta de enlace + LED.
+            # El acceso LOCAL (localhost) y el REMOTO son accesos rápidos (glifos) que inyecta el customJS
+            # (ver el mapa QL por href en customJS).
+            { "Syncthing"       = { href = "https://sync.${d}";   icon = "syncthing";   siteMonitor = mon cfg.syncthing_port;   description = "sincronización (por el túnel)"; }; }
             { "Vaultwarden"     = { href = "https://warden.${d}"; icon = "vaultwarden"; siteMonitor = mon cfg.vaultwarden_port; description = "gestor de contraseñas"; }; }
           ]; }
       ];
@@ -902,17 +901,14 @@
           box-shadow: none !important;
           backdrop-filter: none !important;
         }
-        /* Cada tarjeta interna del widget (las cajas de datos) es su propio vidrio HUNDIDO; no hay contenedor
-           que las agrupe. */
-        /* El calendario queda EXCLUIDO (:not(#cal-mes *)): es un widget nativo con su propia visualización
-           (puntos de color por día, celdas, color de calendario), que no debe convertirse en tarjetas de
-           vidrio. Su contenedor sí lleva el vidrio hundido (regla de #cal-mes más abajo). */
-        .service-card.expanded > :not(.service-title):not(.service-tags) [class*="rounded"]:not(#cal-mes *) {
-          border-radius: 12px !important;
-          background: var(--ev-bg) !important;
-          backdrop-filter: blur(6px) !important;
-          border: 1px solid var(--glass-edge) !important;
-          box-shadow: inset 2px 2px 5px var(--glass-shadow), inset -2px -2px 5px var(--glass-hi) !important;
+        /* Las cajas de datos internas de los widgets quedan PLANAS (sin vidrio propio): el vidrio lo pone ahora
+           la tarjeta unificada del servicio (más abajo). Solo conservamos esquinas suaves. */
+        .service-card.expanded > :not(.service-title):not(.service-tags) [class*="rounded"] {
+          border-radius: 10px !important;
+          background: transparent !important;
+          border: none !important;
+          box-shadow: none !important;
+          backdrop-filter: none !important;
         }
         /* Todos los widgets de servicio usan la misma fuente de código que los demás (ProFont IIx), salvo
            los glifos (clima), que conservan la suya. */
@@ -930,6 +926,59 @@
           color: var(--g-peach); opacity: .6; transition: transform .2s ease;
         }
         .service-card.expanded.has-widget .service-title-text::after { transform: rotate(180deg); }
+
+        /* ======== Tarjetas unificadas de servicio (todas las secciones SALVO Agenda, excluida con
+           :not(:has(#cal-mes))) ========
+           Una tarjeta de vidrio hundido por servicio, en grilla 4/2/1, con el ícono grande arriba, nombre +
+           descripción centrados, los datos del widget en línea (siempre visibles) y, al pie, una fila de
+           accesos rápidos (glifos). La Agenda conserva su diseño propio. */
+        .services-list:not(:has(#cal-mes)) {
+          display: grid !important; grid-template-columns: repeat(4, 1fr) !important; gap: 10px !important;
+        }
+        @media (max-width: 1099px) { .services-list:not(:has(#cal-mes)) { grid-template-columns: repeat(2, 1fr) !important; } }
+        @media (max-width: 679px)  { .services-list:not(:has(#cal-mes)) { grid-template-columns: 1fr !important; } }
+        .services-list:not(:has(#cal-mes)) > * { height: 100% !important; }
+        .services-list:not(:has(#cal-mes)) .service-card {
+          display: flex !important; flex-direction: column !important; align-items: center !important;
+          gap: 8px !important; padding: 14px !important; height: 100% !important; position: relative !important;
+          border-radius: 14px !important;
+          font-family: "ProFont IIx Nerd Font", ui-monospace, monospace !important;
+          background: var(--ev-bg) !important; border: 1px solid var(--glass-edge) !important;
+          box-shadow: inset 2px 2px 5px var(--glass-shadow), inset -2px -2px 5px var(--glass-hi) !important;
+          backdrop-filter: blur(6px) !important;
+          cursor: pointer;
+        }
+        /* Título en columna: icono grande arriba, nombre y descripción centrados. */
+        .services-list:not(:has(#cal-mes)) .service-title {
+          flex-direction: column !important; align-items: center !important; text-align: center !important;
+          gap: 6px !important; width: 100% !important; padding: 0 !important;
+        }
+        .services-list:not(:has(#cal-mes)) .service-name,
+        .services-list:not(:has(#cal-mes)) .service-description { text-align: center !important; }
+        .services-list:not(:has(#cal-mes)) .service-icon {
+          width: 80px !important; min-width: 80px !important; height: 80px !important; padding: 8px !important;
+        }
+        /* Datos del widget SIEMPRE visibles dentro de la tarjeta (sin plegar), transparentes (la caja ya es la
+           tarjeta). Mayor especificidad que la regla general de plegado. */
+        .services-list:not(:has(#cal-mes)) .service-card > :not(.service-title):not(.service-tags) {
+          max-height: none !important; opacity: 1 !important; overflow: visible !important;
+          width: 100% !important; margin-top: 2px !important; padding: 0 !important;
+          background: transparent !important; border: none !important; box-shadow: none !important; backdrop-filter: none !important;
+        }
+        /* Sin chevron: estas tarjetas ya no se pliegan. */
+        .services-list:not(:has(#cal-mes)) .service-title-text::after { display: none !important; }
+        /* Fila de accesos rápidos (glifos) al pie: botones circulares que "emergen". */
+        .midu-links { flex-wrap: wrap; justify-content: center; gap: 8px; width: 100%; margin-top: 2px; }
+        .midu-link {
+          width: 34px; height: 34px; align-items: center; justify-content: center; border-radius: 50%;
+          color: var(--gfg); text-decoration: none;
+          background: var(--btn-bg); border: 1px solid var(--glass-edge);
+          box-shadow: 2px 2px 4px var(--glass-shadow), -2px -2px 4px var(--glass-hi);
+          transition: color .15s ease, box-shadow .12s ease, transform .15s ease;
+        }
+        .midu-link:hover { color: var(--g-peach); transform: translateY(-1px); }
+        .midu-link:active { box-shadow: inset 2px 2px 4px var(--glass-shadow), inset -2px -2px 4px var(--glass-hi); transform: none; }
+        .midu-link-glyph { font-family: "ShureTechMono Nerd Font", "ProFont IIx Nerd Font", ui-monospace, monospace; font-size: 1.05rem; line-height: 1; }
 
         /* Los tres (calendario, próximos eventos, pronóstico) son plegables (chevron + animación). Próximos
            eventos y pronóstico arrancan ABIERTOS; el calendario, cerrado (customJS añade .expanded una sola
@@ -1089,17 +1138,6 @@
         .midu-forecast .midu-fc-sky { color: var(--gfg); font-size: .684rem; white-space: normal; overflow-wrap: anywhere; }
         .midu-forecast .midu-fc-day { color: var(--gmuted); font-size: .665rem; text-transform: capitalize; }
 
-        /* Acceso local de Syncthing: botón de vidrio HUNDIDO con un glifo "local" (casa) centrado y una
-           etiqueta pequeña. Sin icono de servicio; solo el glifo. Se despliega desde la tarjeta #sync-main. */
-        .midu-sl-link {
-          flex-direction: column; align-items: center; justify-content: center; gap: 4px;
-          padding: 10px; border-radius: 12px; text-decoration: none; color: var(--gfg);
-          background: var(--ev-bg); border: 1px solid var(--glass-edge);
-          box-shadow: inset 2px 2px 5px var(--glass-shadow), inset -2px -2px 5px var(--glass-hi);
-          backdrop-filter: blur(6px);
-        }
-        .midu-sl-glyph { font-family: "ShureTechMono Nerd Font", "ProFont IIx Nerd Font", ui-monospace, monospace; font-size: 2rem; line-height: 1; }
-        .midu-sl-label { font-size: .85em; color: var(--gmuted); text-transform: uppercase; letter-spacing: .05em; }
       '';
 
       # Animación ambiental: Game of Life en células de color, detrás del contenido (variante de life.js).
@@ -1167,7 +1205,7 @@
             "midu-tmax": "block", "midu-tmin": "block", "midu-glyph": "block",
             "midu-ev": "flex", "midu-ev-date": "flex", "midu-ev-meta": "flex",
             "midu-agenda-reel": "flex", "midu-agenda-bar": "flex", "midu-agenda-chev": "flex",
-            "midu-sl-link": "flex",
+            "midu-links": "flex", "midu-link": "flex",
             "midu-fc": "flex", "midu-fc-info": "flex", "midu-fc-temps": "flex"
           };
           function setHTML(el, html) {
@@ -1345,17 +1383,74 @@
             if (dtw.__html !== html) { dtw.__html = html; dtw.innerHTML = html; }
             dtw.querySelectorAll(".midu-wc-cico, .midu-wc-hg").forEach(centerIco);   // centra los glifos por su tinta (siempre, idempotente)
           }
-          // Acceso LOCAL de Syncthing (localhost:8384) como widget hundido que se despliega desde la tarjeta
-          // principal (#sync-main): sin icono, un glifo de "local" (casa) centrado, dentro de un botón de vidrio.
-          function renderSyncLocal() {
-            var el = box("#sync-main", "midu-synclocal"); if (!el) return;
-            setHTML(el,
-              '<a class="midu-sl-link" href="https://localhost:${toString cfg.syncthing_port}/" target="_blank" rel="noopener">'
-              + '<span class="midu-sl-glyph">\u{F02DC}</span>'
-              + '<span class="midu-sl-label">local</span></a>');
-            el.querySelectorAll(".midu-sl-glyph").forEach(centerIco);   // centra el glifo por su tinta
+          // Accesos rápidos (glifos) por servicio: se inyectan en una fila al pie de cada tarjeta. El mapa va
+          // por el href principal de la tarjeta (único por servicio); los servicios que comparten href (los que
+          // apuntan a la doc) no llevan accesos. Glifos Font Awesome (presentes en la Nerd Font), centrados.
+          var QL = {
+            "https://adguard.${d}": [
+              { g: "", h: "https://adguard.${d}/#logs",     t: "Registro" },
+              { g: "", h: "https://adguard.${d}/#filters",  t: "Filtros" },
+              { g: "", h: "https://adguard.${d}/#clients",  t: "Clientes" },
+              { g: "", h: "https://adguard.${d}/#settings", t: "Ajustes" }
+            ],
+            "https://prometheus.${d}": [
+              { g: "", h: "https://prometheus.${d}/targets", t: "Objetivos" },
+              { g: "", h: "https://prometheus.${d}/alerts",  t: "Alertas" },
+              { g: "", h: "https://prometheus.${d}/graph",   t: "Gráficos" }
+            ],
+            "https://grafana.${d}": [
+              { g: "", h: "https://grafana.${d}/dashboards", t: "Tableros" },
+              { g: "", h: "https://grafana.${d}/explore",    t: "Explorar" },
+              { g: "", h: "https://grafana.${d}/alerting",   t: "Alertas" }
+            ],
+            "https://cockpit.${d}": [
+              { g: "", h: "https://cockpit.${d}/system",          t: "Sistema" },
+              { g: "", h: "https://cockpit.${d}/system/logs",     t: "Registros" },
+              { g: "", h: "https://cockpit.${d}/system/services", t: "Servicios" },
+              { g: "", h: "https://cockpit.${d}/network",         t: "Red" },
+              { g: "", h: "https://cockpit.${d}/system/terminal", t: "Terminal" }
+            ],
+            "https://cloud.${d}": [
+              { g: "", h: "https://cloud.${d}/apps/files/",                   t: "Archivos" },
+              { g: "", h: "https://cloud.${d}/apps/contacts/",               t: "Contactos" },
+              { g: "", h: "https://cloud.${d}/apps/integration_excalidraw/", t: "Excalidraw" },
+              { g: "", h: "https://cloud.${d}/apps/forms/",                  t: "Forms" },
+              { g: "", h: "https://cloud.${d}/settings/admin",               t: "Ajustes" }
+            ],
+            "https://git.${d}": [
+              { g: "", h: "https://git.${d}/explore/repos", t: "Repositorios" },
+              { g: "", h: "https://git.${d}/issues",        t: "Issues" },
+              { g: "", h: "https://git.${d}/pulls",         t: "Pull requests" },
+              { g: "", h: "https://git.${d}/explore",       t: "Explorar" },
+              { g: "", h: "https://git.${d}/user/settings", t: "Ajustes" }
+            ],
+            "https://warden.${d}": [
+              { g: "", h: "https://warden.${d}",                      t: "Bóveda" },
+              { g: "", h: "https://warden.${d}/#/send",              t: "Enviar" },
+              { g: "", h: "https://warden.${d}/#/settings/account",  t: "Ajustes" }
+            ],
+            "https://sync.${d}": [
+              { g: "", h: "https://localhost:${toString cfg.syncthing_port}/", t: "Local" },
+              { g: "", h: "https://sync.${d}",                                 t: "Remoto" }
+            ],
+            "https://alerts.${d}": [
+              { g: "", h: "https://alerts.${d}/#/silences", t: "Silencios" }
+            ]
+          };
+          function renderLinks() {
+            document.querySelectorAll(".service-card").forEach(function (card) {
+              var a = card.querySelector("a[href]"); if (!a) return;
+              var links = QL[(a.getAttribute("href") || "").replace(/\/+$/, "")]; if (!links) return;
+              var row = card.querySelector(".midu-links");
+              if (!row) { row = document.createElement("div"); row.className = "midu-links"; card.appendChild(row); }
+              setHTML(row, links.map(function (l) {
+                return '<a class="midu-link" href="' + l.h + '" target="_blank" rel="noopener" title="' + esc(l.t) + '" aria-label="' + esc(l.t) + '">'
+                  + '<span class="midu-link-glyph">' + l.g + '</span></a>';
+              }).join(""));
+              row.querySelectorAll(".midu-link-glyph").forEach(centerIco);
+            });
           }
-          function renderAll() { renderForecast(); renderAgenda(); renderWeatherClock(); renderSyncLocal(); }
+          function renderAll() { renderForecast(); renderAgenda(); renderWeatherClock(); renderLinks(); }
           function fetchJSON(url, key, render) {
             fetch(url, { cache: "no-store", credentials: "same-origin" })
               .then(function (r) { return r.ok ? r.json() : null; })
@@ -1608,13 +1703,21 @@
           function refresh() { tagWidgets(); openByDefault(); renderAll(); buildSearch(); layoutHeader(); }
 
           document.addEventListener("click", function (e) {
-            var title = e.target.closest && e.target.closest(".service-title");
-            if (!title) return;                               // clic fuera del título (dentro del widget) = sin togglear
-            if (e.target.closest(".service-icon")) return;    // icono = enlace al servicio
-            var card = title.closest(".service-card");
-            if (!card || !card.classList.contains("has-widget")) return;
-            e.preventDefault();
-            card.classList.toggle("expanded");
+            var card = e.target.closest && e.target.closest(".service-card");
+            if (!card) return;
+            // Agenda: conserva el plegar/desplegar al clic en el título (no en el icono ni dentro del widget).
+            if (card.closest("#cal-agenda, #clima-8d, #cal-mes")) {
+              var title = e.target.closest(".service-title");
+              if (!title || e.target.closest(".service-icon")) return;
+              if (!card.classList.contains("has-widget")) return;
+              e.preventDefault(); card.classList.toggle("expanded");
+              return;
+            }
+            // Tarjetas de servicio: toda la tarjeta enlaza al servicio, salvo que se pulse un enlace propio
+            // (icono, nombre o un acceso rápido), que conserva su comportamiento.
+            if (e.target.closest("a")) return;
+            var a = card.querySelector("a[href]");
+            if (a) { e.preventDefault(); window.location.href = a.href; }
           }, true);
 
           refresh();
