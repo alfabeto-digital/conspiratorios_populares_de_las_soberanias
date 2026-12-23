@@ -1004,19 +1004,25 @@
         /* Tarjetas CON enlaces: a la IZQUIERDA icono + nombre + descripción + info (en columna); a la DERECHA,
            pegados al margen, los glifos en columna. Ambos bloques centrados verticalmente (align-content), así
            la tarjeta queda equilibrada aunque un lado sea más alto que el otro. */
+        /* col1 = 1fr: el bloque izquierdo (icono + descripción + info) OCUPA todo el espacio disponible hasta
+           el gap y la columna de glifos; si el contenido es ancho, se envuelve en vez de empujar los glifos
+           fuera de la tarjeta. Filas: dos espaciadores 1fr arriba/abajo centran VERTICALMENTE el icono +
+           descripción + info; los glifos (columna derecha) abarcan toda la altura y se centran también. */
         .services-list:not(:has(#cal-mes)) .service-card.midu-has-links {
           display: grid !important;
-          grid-template-columns: auto auto !important;
-          grid-template-areas: "title links" "data links" !important;
-          justify-content: space-between !important;
-          align-items: center !important; align-content: center !important; justify-items: start !important;
-          gap: 8px 12px !important;
+          grid-template-columns: 1fr auto !important;
+          grid-template-rows: 1fr auto auto 1fr !important;
+          grid-template-areas: ". links" "title links" "data links" ". links" !important;
+          align-items: center !important; justify-items: stretch !important;
+          gap: 6px 12px !important;
         }
         .services-list:not(:has(#cal-mes)) .service-card.midu-has-links .service-title {
-          grid-area: title !important; flex-direction: column !important; align-items: flex-start !important; text-align: left !important;
+          grid-area: title !important; flex-direction: column !important; align-items: center !important; text-align: center !important;
         }
         .services-list:not(:has(#cal-mes)) .service-card.midu-has-links .service-name,
-        .services-list:not(:has(#cal-mes)) .service-card.midu-has-links .service-description { text-align: left !important; }
+        .services-list:not(:has(#cal-mes)) .service-card.midu-has-links .service-description {
+          text-align: center !important; white-space: normal !important; overflow-wrap: break-word !important;
+        }
         .services-list:not(:has(#cal-mes)) .service-card.midu-has-links > :not(.service-title):not(.service-tags):not(.midu-links) { grid-area: data !important; }
         .services-list:not(:has(#cal-mes)) .service-card.midu-has-links .midu-links {
           grid-area: links !important; flex-direction: column !important; flex-wrap: nowrap !important;
