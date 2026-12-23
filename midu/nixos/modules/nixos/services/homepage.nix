@@ -932,11 +932,13 @@
            Una tarjeta de vidrio hundido por servicio, en grilla 4/2/1, con el ícono grande arriba, nombre +
            descripción centrados, los datos del widget en línea (siempre visibles) y, al pie, una fila de
            accesos rápidos (glifos). La Agenda conserva su diseño propio. */
+        /* minmax(0, 1fr): columnas SIEMPRE iguales (sin que el contenido ancho de una tarjeta ensanche su
+           columna); así las 4 tarjetas miden lo mismo de ancho. */
         .services-list:not(:has(#cal-mes)) {
-          display: grid !important; grid-template-columns: repeat(4, 1fr) !important; gap: 10px !important;
+          display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 10px !important;
         }
-        @media (max-width: 1099px) { .services-list:not(:has(#cal-mes)) { grid-template-columns: repeat(2, 1fr) !important; } }
-        @media (max-width: 679px)  { .services-list:not(:has(#cal-mes)) { grid-template-columns: 1fr !important; } }
+        @media (max-width: 1099px) { .services-list:not(:has(#cal-mes)) { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
+        @media (max-width: 679px)  { .services-list:not(:has(#cal-mes)) { grid-template-columns: minmax(0, 1fr) !important; } }
         .services-list:not(:has(#cal-mes)) > * { height: 100% !important; }
         .services-list:not(:has(#cal-mes)) .service-card {
           display: flex !important; flex-direction: column !important; align-items: center !important;
@@ -981,17 +983,23 @@
         .midu-link:active { box-shadow: inset 2px 2px 4px var(--glass-shadow), inset -2px -2px 4px var(--glass-hi); transform: none; }
         .midu-link-glyph { font-family: "ShureTechMono Nerd Font", "ProFont IIx Nerd Font", ui-monospace, monospace; font-size: 1.26rem; line-height: 1; }
 
-        /* INFO (datos del widget): SIEMPRE en una sola línea y con efecto HUNDIDO. Vale para cualquier tarjeta
-           con datos (con o sin enlaces). width:100% => ocupa el ancho de la columna izquierda (al menos el de la
-           descripción/icono; más si la info lo necesita), nunca menos. */
+        /* INFO (datos del widget) = 3 tarjetas INDIVIDUALES apiladas, cada una con el dato + la descripción en
+           la MISMA LÍNEA y con efecto HUNDIDO. El contenedor es transparente (el vidrio va en cada tarjeta). */
         .services-list:not(:has(#cal-mes)) .service-card.midu-has-data > :not(.service-title):not(.service-tags):not(.midu-links) {
-          display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important;
-          align-items: center !important; justify-content: flex-start !important; gap: 10px !important;
-          white-space: nowrap !important; width: 100% !important; max-width: 100% !important;
-          padding: 6px 10px !important; border-radius: 10px !important;
+          display: flex !important; flex-direction: column !important; align-items: stretch !important;
+          gap: 6px !important; width: 100% !important;
+          background: transparent !important; border: none !important; box-shadow: none !important; padding: 0 !important;
+        }
+        .services-list:not(:has(#cal-mes)) .service-card.midu-has-data [class*="rounded"] {
+          display: flex !important; flex-direction: row !important; align-items: baseline !important; justify-content: flex-start !important;
+          gap: 6px !important; white-space: nowrap !important;
+          padding: 5px 10px !important; border-radius: 10px !important;
           background: var(--ev-bg) !important; border: 1px solid var(--glass-edge) !important;
           box-shadow: inset 2px 2px 5px var(--glass-shadow), inset -2px -2px 5px var(--glass-hi) !important;
         }
+        /* La etiqueta (último hijo de cada tarjeta de dato): Mayúscula inicial y el resto en minúscula. */
+        .services-list:not(:has(#cal-mes)) .service-card.midu-has-data [class*="rounded"] > :last-child { text-transform: lowercase !important; }
+        .services-list:not(:has(#cal-mes)) .service-card.midu-has-data [class*="rounded"] > :last-child::first-letter { text-transform: uppercase !important; }
 
         /* Tarjetas CON enlaces: a la IZQUIERDA icono + nombre + descripción + info (en columna); a la DERECHA,
            pegados al margen, los glifos en columna. Ambos bloques centrados verticalmente (align-content), así
