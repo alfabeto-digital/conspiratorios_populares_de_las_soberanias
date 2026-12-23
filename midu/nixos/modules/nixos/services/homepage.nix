@@ -967,8 +967,9 @@
         }
         /* Sin chevron: estas tarjetas ya no se pliegan. */
         .services-list:not(:has(#cal-mes)) .service-title-text::after { display: none !important; }
-        /* Fila de accesos rápidos (glifos) al pie: botones circulares que "emergen". */
-        .midu-links { flex-wrap: wrap; justify-content: center; gap: 8px; width: 100%; margin-top: 2px; }
+        /* Accesos rápidos (glifos): botones circulares que "emergen". display:flex explícito (se crea por JS,
+           no pasa por setHTML, así que su display no lo fija el mapa DISP) y gap real entre glifos. */
+        .midu-links { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; margin-top: 4px; }
         .midu-link {
           width: 34px; height: 34px; align-items: center; justify-content: center; border-radius: 50%;
           color: var(--gfg); text-decoration: none;
@@ -979,6 +980,37 @@
         .midu-link:hover { color: var(--g-peach); transform: translateY(-1px); }
         .midu-link:active { box-shadow: inset 2px 2px 4px var(--glass-shadow), inset -2px -2px 4px var(--glass-hi); transform: none; }
         .midu-link-glyph { font-family: "ShureTechMono Nerd Font", "ProFont IIx Nerd Font", ui-monospace, monospace; font-size: 1.05rem; line-height: 1; }
+
+        /* Distribución según el contenido (clases que pone el customJS: midu-has-data / midu-has-links):
+           A) con DATOS y ENLACES: grilla cabecera arriba, info a la IZQUIERDA (en filas) y enlaces a la
+              DERECHA (en columna). */
+        .services-list:not(:has(#cal-mes)) .service-card.midu-has-data.midu-has-links {
+          display: grid !important;
+          grid-template-columns: 1fr auto !important;
+          grid-template-areas: "header header" "data links" !important;
+          align-items: center !important;
+          gap: 10px 12px !important;
+        }
+        .services-list:not(:has(#cal-mes)) .service-card.midu-has-data.midu-has-links .service-title { grid-area: header !important; }
+        .services-list:not(:has(#cal-mes)) .service-card.midu-has-data.midu-has-links > :not(.service-title):not(.service-tags):not(.midu-links) {
+          grid-area: data !important;
+          display: flex !important; flex-direction: column !important; align-items: flex-start !important; text-align: left !important; gap: 6px !important;
+        }
+        /* fuerza a columna un posible contenedor interno de las cajas de datos (una fila de 3 -> 3 filas). */
+        .services-list:not(:has(#cal-mes)) .service-card.midu-has-data.midu-has-links > :not(.service-title):not(.service-tags):not(.midu-links) > * {
+          flex-direction: column !important; align-items: flex-start !important; width: 100% !important;
+        }
+        .services-list:not(:has(#cal-mes)) .service-card.midu-has-data.midu-has-links .midu-links {
+          grid-area: links !important; flex-direction: column !important; flex-wrap: nowrap !important; margin-top: 0 !important;
+        }
+        /* B) con ENLACES pero sin datos: cabecera arriba y enlaces en FILA (de izquierda a derecha). */
+        .services-list:not(:has(#cal-mes)) .service-card.midu-has-links:not(.midu-has-data) .midu-links {
+          flex-direction: row !important; margin-top: 8px !important;
+        }
+        /* C) solo icono + descripción (sin datos ni enlaces): centrado horizontal y vertical. */
+        .services-list:not(:has(#cal-mes)) .service-card:not(.midu-has-data):not(.midu-has-links) {
+          justify-content: center !important;
+        }
 
         /* Los tres (calendario, próximos eventos, pronóstico) son plegables (chevron + animación). Próximos
            eventos y pronóstico arrancan ABIERTOS; el calendario, cerrado (customJS añade .expanded una sola
@@ -1450,7 +1482,21 @@
               row.querySelectorAll(".midu-link-glyph").forEach(centerIco);
             });
           }
-          function renderAll() { renderForecast(); renderAgenda(); renderWeatherClock(); renderLinks(); }
+          // Marca cada tarjeta de servicio (no Agenda) según su contenido, para elegir la distribución en CSS:
+          //   midu-has-data  = tiene datos de widget (algún hijo que no es título, LED ni la fila de enlaces)
+          //   midu-has-links = tiene la fila de accesos rápidos
+          function tagCards() {
+            document.querySelectorAll(".service-card").forEach(function (card) {
+              if (card.closest("#cal-agenda, #clima-8d, #cal-mes")) return;
+              var hasLinks = !!card.querySelector(".midu-links");
+              var hasData = Array.prototype.some.call(card.children, function (x) {
+                return !x.classList.contains("service-title") && !x.classList.contains("service-tags") && !x.classList.contains("midu-links");
+              });
+              card.classList.toggle("midu-has-links", hasLinks);
+              card.classList.toggle("midu-has-data", hasData);
+            });
+          }
+          function renderAll() { renderForecast(); renderAgenda(); renderWeatherClock(); renderLinks(); tagCards(); }
           function fetchJSON(url, key, render) {
             fetch(url, { cache: "no-store", credentials: "same-origin" })
               .then(function (r) { return r.ok ? r.json() : null; })
