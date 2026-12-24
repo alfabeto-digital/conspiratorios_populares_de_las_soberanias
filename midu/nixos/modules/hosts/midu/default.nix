@@ -73,6 +73,7 @@ in {
 
           # Descubribilidad
           self.nixosModules.searxng
+          self.nixosModules.karakeep
 
           # Navegación
           self.nixosModules.paperless

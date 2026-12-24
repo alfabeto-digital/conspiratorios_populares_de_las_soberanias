@@ -523,6 +523,7 @@
             { "Sitio principal"       = { href = "https://${d}";      icon = "mdi-web";               siteMonitor = "https://${d}";      description = "la cara pública de alfabeto.digital"; }; }
             { "Base de conocimientos" = { href = "https://info.${d}"; icon = "mdi-book-open-variant"; siteMonitor = "https://info.${d}"; description = "la documentación navegable (Hugo)"; }; }
             { "SearXNG"               = { href = "https://search.${d}"; icon = "searxng"; siteMonitor = mon cfg.searxng_port; description = "metabúsqueda sin rastreo"; }; }
+            { "Karakeep"              = { href = "https://keep.${d}"; icon = "karakeep"; siteMonitor = mon cfg.karakeep_port; description = "marcadores y conocimiento"; }; }
             { "Traductor"             = { href = "https://home.${d}/traducir/"; icon = "mdi-translate"; siteMonitor = "http://localhost:${toString cfg.libretranslate_port}/traducir/"; description = "traducción soberana (LibreTranslate)"; }; }
           ]; }
         { "Reproducibilidad" = [

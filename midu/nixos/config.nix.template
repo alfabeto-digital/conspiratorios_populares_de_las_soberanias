@@ -180,4 +180,5 @@
   searxng_port = 8088;        # SearXNG (metabúsqueda; localhost, Caddy expone search.<domain> tras Authelia)
   paperless_port = 8089;      # Paperless-ngx (gestión documental OCR; localhost, Caddy expone paperless.<domain> tras Authelia)
   firefly_port = 8090;        # Firefly III (finanzas personales; nginx loopback, Caddy expone firefly.<domain> tras Authelia)
+  karakeep_port = 8091;       # Karakeep (marcadores/conocimiento; loopback, Caddy expone keep.<domain> tras Authelia)
 }
