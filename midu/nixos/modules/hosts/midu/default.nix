@@ -73,6 +73,9 @@ in {
 
           # Descubribilidad
           self.nixosModules.searxng
+
+          # Navegación
+          self.nixosModules.paperless
         ];
       };
     });

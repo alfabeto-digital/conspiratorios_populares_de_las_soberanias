@@ -25,6 +25,7 @@
         local stalwart stalwart-mail  peer
         local nextcloud nextcloud     peer
         local forgejo  forgejo        peer
+        local paperless paperless     peer
         local all      all            md5
         host  stalwart stalwart-mail  127.0.0.1/32 trust
         host  all      all            127.0.0.1/32 md5

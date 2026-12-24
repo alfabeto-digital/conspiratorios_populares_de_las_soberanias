@@ -145,6 +145,14 @@
           '';
         };
 
+        # Paperless-ngx (gestión documental) tras Authelia. Trae su propio login además del de Authelia.
+        "${h "paperless.${cfg.domain}"}" = {
+          extraConfig = ''
+            ${authForward}
+            reverse_proxy localhost:${toString cfg.paperless_port}
+          '';
+        };
+
         # Forgejo trae su propia autenticación (+ git HTTP basic): sin authForward de Authelia.
         "${h "git.${cfg.domain}"}" = {
           extraConfig = ''
