@@ -153,6 +153,14 @@
           '';
         };
 
+        # Firefly III (finanzas personales) tras Authelia. Trae su propio login además del de Authelia.
+        "${h "firefly.${cfg.domain}"}" = {
+          extraConfig = ''
+            ${authForward}
+            reverse_proxy localhost:${toString cfg.firefly_port}
+          '';
+        };
+
         # Forgejo trae su propia autenticación (+ git HTTP basic): sin authForward de Authelia.
         "${h "git.${cfg.domain}"}" = {
           extraConfig = ''

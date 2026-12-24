@@ -76,6 +76,7 @@ in {
 
           # Navegación
           self.nixosModules.paperless
+          self.nixosModules.firefly
         ];
       };
     });

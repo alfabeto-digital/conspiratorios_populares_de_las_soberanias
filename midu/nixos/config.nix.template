@@ -179,4 +179,5 @@
   libretranslate_port = 8087; # LibreTranslate (traducción soberana; solo 127.0.0.1, Caddy expone /traducir tras Authelia)
   searxng_port = 8088;        # SearXNG (metabúsqueda; localhost, Caddy expone search.<domain> tras Authelia)
   paperless_port = 8089;      # Paperless-ngx (gestión documental OCR; localhost, Caddy expone paperless.<domain> tras Authelia)
+  firefly_port = 8090;        # Firefly III (finanzas personales; nginx loopback, Caddy expone firefly.<domain> tras Authelia)
 }
