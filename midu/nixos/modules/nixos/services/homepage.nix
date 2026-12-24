@@ -1,5 +1,5 @@
 { inputs, ... }: {
-  # Homepage (gethomepage) en inicio.<domain>, tras Authelia. Conserva TODOS los widgets/integraciones.
+  # Homepage (gethomepage) en home.<domain>, tras Authelia. Conserva TODOS los widgets/integraciones.
   # Se le aplica el look del sitio main con customCSS (vidrio, paleta gruvbox, fuentes, fondo) y la
   # animación ambiental (Game of Life) con customJS, que inyecta un <canvas> detrás del contenido.
   # Las fuentes y la textura se sirven mismo-origen por Caddy (/fonts/*, /images/*; ver caddy inicio).
@@ -356,7 +356,7 @@
     services.homepage-dashboard = {
       enable          = true;
       listenPort      = cfg.homepage_port;
-      allowedHosts    = "inicio.${d}";
+      allowedHosts    = "home.${d}";
       environmentFiles = [ config.sops.templates."homepage.env".path ];
 
       settings = {
@@ -495,7 +495,7 @@
                 };
               }; }
             { "Alertmanager" = { href = "https://alerts.${d}";     icon = "alertmanager"; siteMonitor = mon cfg.alertmanager_port; description = "alertas a ntfy"; }; }
-            { "Homepage"     = { href = "https://inicio.${d}";     icon = "homepage";     siteMonitor = mon cfg.homepage_port;     description = "portal de servicios"; }; }
+            { "Homepage"     = { href = "https://home.${d}";       icon = "homepage";     siteMonitor = mon cfg.homepage_port;     description = "portal de servicios"; }; }
             { "Cockpit"      = { href = "https://cockpit.${d}";    icon = "cockpit";      siteMonitor = mon cfg.cockpit_port;      description = "gestión del sistema"; }; }
           ]; }
         { "Colaboración" = [
@@ -522,7 +522,8 @@
         { "Descubribilidad" = [
             { "Sitio principal"       = { href = "https://${d}";      icon = "mdi-web";               siteMonitor = "https://${d}";      description = "la cara pública de alfabeto.digital"; }; }
             { "Base de conocimientos" = { href = "https://info.${d}"; icon = "mdi-book-open-variant"; siteMonitor = "https://info.${d}"; description = "la documentación navegable (Hugo)"; }; }
-            { "Traductor"             = { href = "https://inicio.${d}/traducir/"; icon = "mdi-translate"; siteMonitor = "http://localhost:${toString cfg.libretranslate_port}/traducir/"; description = "traducción soberana (LibreTranslate)"; }; }
+            { "SearXNG"               = { href = "https://search.${d}"; icon = "searxng"; siteMonitor = mon cfg.searxng_port; description = "metabúsqueda sin rastreo"; }; }
+            { "Traductor"             = { href = "https://home.${d}/traducir/"; icon = "mdi-translate"; siteMonitor = "http://localhost:${toString cfg.libretranslate_port}/traducir/"; description = "traducción soberana (LibreTranslate)"; }; }
           ]; }
         { "Reproducibilidad" = [
             { "Forgejo" = { href = "https://git.${d}"; icon = "forgejo"; siteMonitor = mon cfg.forgejo_http_port; description = "repositorios git";

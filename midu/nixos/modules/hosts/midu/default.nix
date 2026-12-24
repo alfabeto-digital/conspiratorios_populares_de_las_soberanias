@@ -70,6 +70,9 @@ in {
           # Portal
           self.nixosModules.homepage
           self.nixosModules.libretranslate
+
+          # Descubribilidad
+          self.nixosModules.searxng
         ];
       };
     });

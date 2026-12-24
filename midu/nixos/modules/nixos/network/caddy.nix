@@ -137,6 +137,14 @@
           '';
         };
 
+        # SearXNG (metabúsqueda) tras Authelia.
+        "${h "search.${cfg.domain}"}" = {
+          extraConfig = ''
+            ${authForward}
+            reverse_proxy localhost:${toString cfg.searxng_port}
+          '';
+        };
+
         # Forgejo trae su propia autenticación (+ git HTTP basic): sin authForward de Authelia.
         "${h "git.${cfg.domain}"}" = {
           extraConfig = ''
@@ -153,9 +161,9 @@
           '';
         };
 
-        # Portal (Homepage) en inicio.<dominio>, tras Authelia. Las fuentes del tema y la textura se
+        # Portal (Homepage) en home.<dominio>, tras Authelia. Las fuentes del tema y la textura se
         # sirven mismo-origen (para el customCSS); el resto se proxya a Homepage.
-        "${h "inicio.${cfg.domain}"}" = {
+        "${h "home.${cfg.domain}"}" = {
           extraConfig = ''
             encode gzip
             handle_path /fonts/* {

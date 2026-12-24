@@ -3,7 +3,7 @@
   # empaqueta LibreTranslate contra el `argostranslate` upstream (le quita el fork propio
   # `argos-translate-lt`), y ese motor degenera con varios modelos (p. ej. es->en colapsa en basura
   # repetida con `@@`). La imagen oficial trae el fork y los modelos como upstream los espera, así que
-  # traduce bien. Corre solo en loopback; Caddy la expone mismo origen bajo inicio.<dominio>/traducir
+  # traduce bien. Corre solo en loopback; Caddy la expone mismo origen bajo home.<dominio>/traducir
   # (tras Authelia), con url-prefix para que UI y API cuelguen de /traducir. El texto nunca sale de la midu.
   flake.nixosModules.libretranslate = { config, lib, pkgs, cfg, servicesPath, dataPath, ... }:
     let

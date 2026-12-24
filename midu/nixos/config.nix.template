@@ -174,7 +174,8 @@
   forgejo_ssh_port  = 2223;   # SSH integrado de Forgejo (solo LAN/WireGuard)
 
   cockpit_port = 9099;   # Cockpit (gestión web; localhost, expuesto en cockpit.<domain>)
-  homepage_port = 8085;  # Homepage (portal; localhost, expuesto en inicio.<domain> tras Authelia)
+  homepage_port = 8085;  # Homepage (portal; localhost, expuesto en home.<domain> tras Authelia)
   ical_proxy_port = 8086; # servidor local del calendario cacheado para el widget (solo 127.0.0.1)
   libretranslate_port = 8087; # LibreTranslate (traducción soberana; solo 127.0.0.1, Caddy expone /traducir tras Authelia)
+  searxng_port = 8088;        # SearXNG (metabúsqueda; localhost, Caddy expone search.<domain> tras Authelia)
 }
