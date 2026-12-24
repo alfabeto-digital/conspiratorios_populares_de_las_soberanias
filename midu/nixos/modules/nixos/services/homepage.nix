@@ -862,10 +862,15 @@
           gap: 4px !important; z-index: 20 !important;
           background: transparent !important; padding: 0 !important; border: none !important; box-shadow: none !important;
         }
-        /* Dos tipos de LED: ambos quedan con un CONTENEDOR CIRCULAR alrededor del punto (el que ya tenía caja
-           pasa a círculo; al que no tenía se le añade). El punto de estado (9px) va centrado dentro. */
+        /* El estado (siteMonitor) es, en el DOM, el texto de latencia dentro de una caja
+           (.service-tag > .site-monitor-status > div). Todas las insignias son esta MISMA estructura, así que se
+           unifican con una sola regla: reseteamos la insignia exterior (.service-tag), convertimos la caja
+           (.site-monitor-status) en un CÍRCULO y su texto en un PUNTO (9px) centrado. */
+        .service-tag {
+          background: transparent !important; border: none !important; box-shadow: none !important; padding: 0 !important;
+        }
         .site-monitor-status, .ping-status, .docker-status {
-          width: 22px !important; height: 22px !important; border-radius: 50% !important;
+          width: 22px !important; height: 22px !important; min-width: 22px !important; border-radius: 50% !important;
           display: flex !important; align-items: center !important; justify-content: center !important;
           background: var(--btn-bg) !important; border: 1px solid var(--glass-edge) !important;
           box-shadow: 2px 2px 4px var(--glass-shadow), -2px -2px 4px var(--glass-hi) !important;
