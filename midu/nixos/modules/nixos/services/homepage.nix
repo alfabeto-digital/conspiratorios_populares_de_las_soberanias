@@ -948,9 +948,9 @@
         .services-list:not(:has(#cal-mes)) > * { height: 100% !important; }
         .services-list:not(:has(#cal-mes)) .service-card {
           display: flex !important; flex-direction: column !important; align-items: center !important;
-          /* padding-top mayor = zona de seguridad del LED (esquina superior derecha); separación por defecto
-             en los demás lados. */
-          gap: 8px !important; padding: 30px 16px 16px !important; height: 100% !important; position: relative !important;
+          /* padding-top mayor = zona de seguridad del LED (esquina superior derecha), con holgura para que los
+             glifos no lo rocen; separación por defecto en los demás lados. */
+          gap: 8px !important; padding: 40px 16px 16px !important; height: 100% !important; position: relative !important;
           border-radius: 14px !important;
           font-family: "ProFont IIx Nerd Font", ui-monospace, monospace !important;
           background: var(--ev-bg) !important; border: 1px solid var(--glass-edge) !important;
