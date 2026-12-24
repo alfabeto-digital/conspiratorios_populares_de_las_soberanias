@@ -1010,7 +1010,10 @@
           justify-content: center !important; gap: 6px !important; width: 100% !important;
           background: transparent !important; border: none !important; box-shadow: none !important; padding: 0 !important;
         }
-        .services-list:not(:has(#cal-mes)) .service-card.midu-has-data [class*="rounded"] {
+        /* Acotado al CONTENEDOR DE DATOS (> :not(title):not(tags):not(links)): así NO agarra el LED, cuya
+           insignia .site-monitor-status también contiene "rounded" (rounded-b-[3px]) y se pintaba como tarjeta
+           de dato en las tarjetas con info. */
+        .services-list:not(:has(#cal-mes)) .service-card.midu-has-data > :not(.service-title):not(.service-tags):not(.midu-links) [class*="rounded"] {
           display: flex !important; flex-direction: row !important; align-items: baseline !important; justify-content: flex-start !important;
           gap: 6px !important; white-space: nowrap !important;
           padding: 5px 10px !important; border-radius: 10px !important;
@@ -1018,8 +1021,8 @@
           box-shadow: inset 2px 2px 5px var(--glass-shadow), inset -2px -2px 5px var(--glass-hi) !important;
         }
         /* La etiqueta (último hijo de cada tarjeta de dato): Mayúscula inicial y el resto en minúscula. */
-        .services-list:not(:has(#cal-mes)) .service-card.midu-has-data [class*="rounded"] > :last-child { text-transform: lowercase !important; }
-        .services-list:not(:has(#cal-mes)) .service-card.midu-has-data [class*="rounded"] > :last-child::first-letter { text-transform: uppercase !important; }
+        .services-list:not(:has(#cal-mes)) .service-card.midu-has-data > :not(.service-title):not(.service-tags):not(.midu-links) [class*="rounded"] > :last-child { text-transform: lowercase !important; }
+        .services-list:not(:has(#cal-mes)) .service-card.midu-has-data > :not(.service-title):not(.service-tags):not(.midu-links) [class*="rounded"] > :last-child::first-letter { text-transform: uppercase !important; }
 
         /* Tarjetas CON enlaces: a la IZQUIERDA icono + nombre + descripción + info (en columna); a la DERECHA,
            pegados al margen, los glifos en columna. Ambos bloques centrados verticalmente (align-content), así
