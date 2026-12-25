@@ -518,6 +518,7 @@
               }; }
             # EuroOffice = la suite ofimática Collabora Online integrada en Nextcloud (collabora.<dominio>).
             { "EuroOffice" = { href = "https://collabora.${d}"; icon = "collabora"; siteMonitor = mon cfg.collabora_port; description = "suite ofimática (Collabora)"; }; }
+            { "OpenProject" = { href = "https://projects.${d}"; icon = "openproject"; siteMonitor = mon cfg.openproject_port; description = "gestión de proyectos"; }; }
           ]; }
         { "Descubribilidad" = [
             { "Sitio principal"       = { href = "https://${d}";      icon = "mdi-web";               siteMonitor = "https://${d}";      description = "la cara pública de alfabeto.digital"; }; }

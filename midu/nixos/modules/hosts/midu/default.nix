@@ -79,6 +79,9 @@ in {
           self.nixosModules.paperless
           self.nixosModules.firefly
           self.nixosModules.immich
+
+          # Colaboración
+          self.nixosModules.openproject
         ];
       };
     });

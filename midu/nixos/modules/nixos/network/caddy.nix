@@ -177,6 +177,14 @@
           '';
         };
 
+        # OpenProject (gestión de proyectos) trae su propia autenticación y cuentas propias para quienes
+        # colaboran: sin authForward de Authelia (igual que Forgejo e Immich).
+        "${h "projects.${cfg.domain}"}" = {
+          extraConfig = ''
+            reverse_proxy localhost:${toString cfg.openproject_port}
+          '';
+        };
+
         # Forgejo trae su propia autenticación (+ git HTTP basic): sin authForward de Authelia.
         "${h "git.${cfg.domain}"}" = {
           extraConfig = ''
