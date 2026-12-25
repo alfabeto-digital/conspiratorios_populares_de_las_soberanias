@@ -181,4 +181,5 @@
   paperless_port = 8089;      # Paperless-ngx (gestión documental OCR; localhost, Caddy expone paperless.<domain> tras Authelia)
   firefly_port = 8090;        # Firefly III (finanzas personales; nginx loopback, Caddy expone firefly.<domain> tras Authelia)
   karakeep_port = 8091;       # Karakeep (marcadores/conocimiento; loopback, Caddy expone keep.<domain> tras Authelia)
+  immich_port = 2283;         # Immich (fotos y videos; loopback, Caddy expone photos.<domain> con auth propia, sin Authelia)
 }

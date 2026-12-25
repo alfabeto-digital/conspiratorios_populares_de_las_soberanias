@@ -169,6 +169,14 @@
           '';
         };
 
+        # Immich trae su propia autenticación y la app móvil no puede pasar por el forward-auth de
+        # Authelia: lo exponemos sin authForward (igual que Forgejo).
+        "${h "photos.${cfg.domain}"}" = {
+          extraConfig = ''
+            reverse_proxy localhost:${toString cfg.immich_port}
+          '';
+        };
+
         # Forgejo trae su propia autenticación (+ git HTTP basic): sin authForward de Authelia.
         "${h "git.${cfg.domain}"}" = {
           extraConfig = ''

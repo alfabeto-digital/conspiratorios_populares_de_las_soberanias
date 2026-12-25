@@ -546,6 +546,7 @@
             { "PostgreSQL"      = { href = "https://info.${d}"; icon = "postgres"; siteMonitor = "http://localhost:${toString cfg.postgres_exporter_port}/metrics"; description = "base de datos compartida"; }; }
             { "Paperless-ngx"   = { href = "https://paperless.${d}"; icon = "paperless-ngx"; siteMonitor = mon cfg.paperless_port; description = "gestión documental (OCR)"; }; }
             { "Firefly III"     = { href = "https://firefly.${d}"; icon = "firefly-iii"; siteMonitor = mon cfg.firefly_port; description = "finanzas personales"; }; }
+            { "Immich"          = { href = "https://photos.${d}"; icon = "immich"; siteMonitor = mon cfg.immich_port; description = "fotos y videos"; }; }
             # El widget `syncthing` no existe en homepage-dashboard 1.12.3; queda como tarjeta de enlace + LED.
             # El acceso LOCAL (localhost) y el REMOTO son accesos rápidos (glifos) que inyecta el customJS
             # (ver el mapa QL por href en customJS).
