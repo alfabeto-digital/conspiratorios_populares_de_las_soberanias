@@ -2,8 +2,7 @@
   # OpenProject: gestión de proyectos colaborativa. Capa de procesamiento (subcapa colaboración). No hay
   # módulo de NixOS, así que corre como contenedor OFICIAL "all-in-one" (podman): la imagen trae dentro su
   # PostgreSQL, Memcached, la app web y los workers (supervisord). Solo loopback; Caddy lo expone en
-  # projects.<dominio> SIN Authelia (igual que Forgejo/Immich): trae su propia autenticación y es una
-  # herramienta de colaboración con cuentas propias (quienes colaboran no tienen cuenta en Authelia).
+  # projects.<dominio> tras Authelia, además de su propio login.
   # Las memorias (datos del proyecto y adjuntos) viven en el disco `data`, por servicio. El SECRET_KEY_BASE
   # (clave de cifrado de Rails) llega por environmentFile desde sops, nunca al Nix store; no debe rotarse.
   flake.nixosModules.openproject = { config, lib, pkgs, cfg, servicesPath, dataPath, ... }:
