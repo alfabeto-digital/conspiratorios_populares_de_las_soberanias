@@ -818,9 +818,21 @@
           width: 64px !important; height: 64px !important; border-radius: 12px !important;
           background: var(--btn-bg) !important; border: 1px solid var(--glass-edge) !important;
           box-shadow: 4px 4px 8px var(--glass-shadow), -4px -4px 8px var(--glass-hi) !important;
-          backdrop-filter: blur(6px) !important; line-height: 1 !important; font-size: 2rem !important;
-          font-family: "ShureTechMono Nerd Font", "ProFont IIx Nerd Font", ui-monospace, monospace !important;
+          backdrop-filter: blur(6px) !important;
         }
+        /* Glifo interno (lo centra centerIco por su tinta, dejando la caja quieta). Compartido por los
+           encabezados de sección y las tarjetas de la agenda. */
+        .midu-glyph-ink {
+          font-family: "ShureTechMono Nerd Font", "ProFont IIx Nerd Font", ui-monospace, monospace !important;
+          font-size: 2rem !important; line-height: 1 !important; color: var(--gfg) !important;
+        }
+        /* Agenda: ocultamos el ícono mdi nativo (degradado) y centramos nuestro glifo Nerd en su caja. */
+        #cal-agenda .service-icon, #cal-mes .service-icon, #clima-8d .service-icon {
+          display: grid !important; place-items: center !important;
+        }
+        #cal-agenda .service-icon > :not(.midu-glyph-ink),
+        #cal-mes .service-icon > :not(.midu-glyph-ink),
+        #clima-8d .service-icon > :not(.midu-glyph-ink) { display: none !important; }
         /* Mismo color que las tarjetas de la agenda (gfg), uniforme en todas las secciones (glifo + título). */
         .service-group-name, .midu-group-glyph { color: var(--gfg) !important; }
 
@@ -1625,17 +1637,36 @@
           function injectGroupGlyphs() {
             document.querySelectorAll("button.group > h2.service-group-name").forEach(function (h) {
               var btn = h.parentElement;
-              if (btn.querySelector(".midu-group-glyph")) return;
               var g = GROUP_GLYPH[(h.textContent || "").trim()];
               if (!g) return;
-              var sp = document.createElement("span");
-              sp.className = "midu-group-glyph";
-              sp.textContent = g;
-              btn.insertBefore(sp, h);
-              centerIco(sp);
+              // Caja (queda quieta) + glifo interno (lo centra centerIco): si transformáramos la caja, se
+              // movería toda (de ahí el corrimiento a la izquierda que se veía).
+              var box = btn.querySelector(".midu-group-glyph");
+              if (!box) {
+                box = document.createElement("span"); box.className = "midu-group-glyph";
+                var ink0 = document.createElement("span"); ink0.className = "midu-glyph-ink";
+                box.appendChild(ink0); btn.insertBefore(box, h);
+              }
+              var ink = box.querySelector(".midu-glyph-ink");
+              if (ink.textContent !== g) ink.textContent = g;
+              centerIco(ink);
             });
           }
-          function renderAll() { renderForecast(); renderAgenda(); renderWeatherClock(); renderLinks(); tagCards(); injectGroupGlyphs(); }
+          // Glifos de las tarjetas de la agenda como texto Nerd (mismo trato que las secciones): reemplazan
+          // el ícono mdi nativo con degradado por el glifo del hex pedido, centrado por su tinta.
+          var AGENDA_GLYPH = { "cal-agenda": "\u{F00F0}", "cal-mes": "\u{F0E17}", "clima-8d": "\u{F0595}" };
+          function setAgendaGlyphs() {
+            Object.keys(AGENDA_GLYPH).forEach(function (id) {
+              var card = document.getElementById(id); if (!card) return;
+              var icon = card.querySelector(".service-icon"); if (!icon) return;
+              var ink = icon.querySelector(".midu-glyph-ink");
+              if (!ink) { ink = document.createElement("span"); ink.className = "midu-glyph-ink"; icon.appendChild(ink); }
+              var g = AGENDA_GLYPH[id];
+              if (ink.textContent !== g) ink.textContent = g;
+              centerIco(ink);
+            });
+          }
+          function renderAll() { renderForecast(); renderAgenda(); renderWeatherClock(); renderLinks(); tagCards(); injectGroupGlyphs(); setAgendaGlyphs(); }
           function fetchJSON(url, key, render) {
             fetch(url, { cache: "no-store", credentials: "same-origin" })
               .then(function (r) { return r.ok ? r.json() : null; })
