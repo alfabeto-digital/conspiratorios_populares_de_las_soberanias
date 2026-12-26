@@ -1159,6 +1159,17 @@
           align-items: flex-start !important;
           margin-bottom: 8px !important;
         }
+        /* EL CULPABLE del solapamiento: el nombre del evento va en un <div class="absolute …"> DENTRO del
+           .truncate, fuera de flujo, así que no da altura (la fila quedaba a la altura del led + el check).
+           Lo devolvemos al flujo (static) para que empuje la altura de su contenedor y de la fila. El tamaño
+           de letra va aquí porque este div trae su propio text-xs; rem para igualar móvil y desktop. */
+        #cal-mes [class*="truncate"] > div {
+          position: static !important;
+          white-space: normal !important;
+          overflow-wrap: anywhere !important;
+          font-size: 1.4rem !important;
+          line-height: 1.3 !important;
+        }
         /* Separación entre la fila de navegación (‹ mes año ›) y la cuadrícula del mes (días + celdas). */
         #cal-mes .pl-1.pr-1.pb-1 { margin-top: 12px !important; }
 
