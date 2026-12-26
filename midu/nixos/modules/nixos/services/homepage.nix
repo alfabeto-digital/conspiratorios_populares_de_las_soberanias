@@ -374,11 +374,11 @@
         # orden. Agenda primero (sin cabecera), luego las capas de la memoria en el orden del roadmap.
         layout = [
           { "Agenda"           = { style = "row"; columns = 2; header = false; }; }   # sin cabecera: sin título ni plegado
-          { "Servicios"        = { style = "row"; columns = 3; }; }                   # capa madre que agrupa el resto
+          { "Servicios"        = { style = "row"; columns = 1; }; }                   # capa madre: apila sus secciones a lo ancho
           { "Comunicaciones"   = { style = "row"; columns = 3; }; }
           { "Enrutamiento"     = { style = "row"; columns = 3; }; }                   # subcapa de Comunicaciones
           { "Observabilidad"   = { style = "row"; columns = 3; }; }
-          { "Procesamiento"    = { style = "row"; columns = 3; }; }
+          { "Procesamiento"    = { style = "row"; columns = 1; }; }                   # apila su subcapa a lo ancho
           { "Colaboración"     = { style = "row"; columns = 3; }; }                   # subcapa de Procesamiento
           { "Descubribilidad"  = { style = "row"; columns = 3; }; }
           { "Reproducibilidad" = { style = "row"; columns = 3; }; }
