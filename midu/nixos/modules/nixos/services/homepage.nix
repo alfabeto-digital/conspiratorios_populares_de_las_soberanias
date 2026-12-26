@@ -1053,46 +1053,49 @@
         .services-list:not(:has(#cal-mes)) .service-card.expanded > :not(.service-title) {
           max-height: 480px !important; opacity: 1 !important; overflow: visible !important; margin-top: 6px !important;
         }
-        /* EXPANDIDA (al pulsar el nombre): la tarjeta ocupa TODO el ancho y recupera el formato amplio: un
-           contenedor grande hundido con ícono + nombre + descripción + widgets a la izquierda, y los glifos de
-           URL en columna a la derecha (como estaba antes). */
+        /* EXPANDIDA (al pulsar el nombre): el ELEMENTO de la grilla (li) pasa a ocupar todo el ancho, así
+           DESPLAZA a las demás tarjetas en vez de taparlas, y el contenedor se adapta a su contenido. La
+           tarjeta recupera el formato amplio: contenedor grande hundido, con ícono + nombre + descripción +
+           widgets CENTRADOS en la columna izquierda y los glifos de URL en columna a la derecha. */
+        .services-list:not(:has(#cal-mes)) > *:has(.service-card.expanded) { grid-column: 1 / -1 !important; }
         .services-list:not(:has(#cal-mes)) .service-card.expanded {
-          grid-column: 1 / -1 !important;
+          width: 100% !important; position: relative !important;
           display: grid !important;
           grid-template-columns: 1fr auto !important;
           grid-template-areas: "title links" "data links" !important;
-          align-items: center !important; gap: 8px 16px !important;
-          padding: 16px !important; border-radius: 14px !important;
+          align-items: center !important; gap: 8px 24px !important;
+          padding: 48px 16px 16px !important; border-radius: 14px !important;   /* padding-top = zona del LED */
           background: var(--ev-bg) !important; border: 1px solid var(--glass-edge) !important;
           box-shadow: inset 2px 2px 5px var(--glass-shadow), inset -2px -2px 5px var(--glass-hi) !important;
           backdrop-filter: blur(6px) !important;
         }
-        /* Ícono a la izquierda, nombre + descripción a su derecha. */
+        /* Columna izquierda: ícono arriba, nombre + descripción debajo, todo CENTRADO (como antes). */
         .services-list:not(:has(#cal-mes)) .service-card.expanded .service-title {
-          grid-area: title !important; flex-direction: row !important; align-items: center !important;
-          justify-content: flex-start !important; text-align: left !important; gap: 14px !important; width: 100% !important;
+          grid-area: title !important; flex-direction: column !important; align-items: center !important;
+          justify-content: center !important; text-align: center !important; gap: 8px !important; width: 100% !important;
         }
         .services-list:not(:has(#cal-mes)) .service-card.expanded .service-title-text {
-          flex: 1 1 auto !important; width: auto !important; flex-direction: column !important;
-          align-items: flex-start !important; justify-content: center !important;
+          width: auto !important; max-width: 100% !important; flex-direction: column !important;
+          align-items: center !important; justify-content: center !important;
         }
-        .services-list:not(:has(#cal-mes)) .service-card.expanded .service-name { text-align: left !important; }
-        /* La descripción aparece dentro del botón del nombre al desplegar. */
+        .services-list:not(:has(#cal-mes)) .service-card.expanded .service-name { text-align: center !important; }
+        /* La descripción aparece DEBAJO del ícono (dentro del botón del nombre), centrada. */
         .services-list:not(:has(#cal-mes)) .service-card.expanded .service-description {
-          display: block !important; color: var(--gmuted) !important; text-align: left !important;
+          display: block !important; color: var(--gmuted) !important; text-align: center !important;
         }
-        /* Widgets/datos debajo del título. */
+        /* Widgets/datos debajo del título, centrados. */
         .services-list:not(:has(#cal-mes)) .service-card.expanded > :not(.service-title):not(.service-tags):not(.midu-links) {
-          grid-area: data !important; width: 100% !important; align-items: flex-start !important;
+          grid-area: data !important; width: 100% !important; align-items: center !important;
         }
-        /* Glifos de URL: columna a la derecha, centrada verticalmente (como antes). */
+        /* Glifos de URL: columna a la derecha, centrada verticalmente. */
         .services-list:not(:has(#cal-mes)) .service-card.expanded .midu-links {
           grid-area: links !important; flex-direction: column !important; flex-wrap: nowrap !important;
-          justify-content: center !important; align-self: center !important; margin-top: 0 !important;
+          justify-content: center !important; align-self: center !important; margin: 0 !important;
         }
-        /* LED en la esquina superior derecha del contenedor grande. */
+        /* LED del exporter en la esquina superior derecha; el padding-top de 48px es su zona de seguridad y
+           lo separa de los glifos de URL. */
         .services-list:not(:has(#cal-mes)) .service-card.expanded .service-tags {
-          position: absolute !important; top: 10px !important; right: 10px !important;
+          position: absolute !important; top: 12px !important; right: 16px !important;
         }
         /* Sin chevron: el estado plegado/desplegado lo da el propio botón del nombre. */
         .services-list:not(:has(#cal-mes)) .service-title-text::after { display: none !important; }
