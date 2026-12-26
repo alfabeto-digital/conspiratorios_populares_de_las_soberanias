@@ -1575,7 +1575,7 @@
             box.innerHTML =
               '<input class="midu-q" type="text" placeholder="Buscar" aria-label="Buscar">'
               + '<div class="midu-sbtns">'
-              +   '<button type="button" data-t="ddg" aria-label="DuckDuckGo sin IA"><span class="midu-ico">\u{F01E5}</span></button>'
+              +   '<button type="button" data-t="ddg" aria-label="Buscar (SearXNG o DuckDuckGo)"><span class="midu-ico">\u{F0349}</span></button>'
               +   '<button type="button" data-t="duckai" aria-label="duck.ai"><span class="midu-ico">\u{F06A9}</span></button>'
               +   '<button type="button" data-t="tr" aria-label="Traducir"><span class="midu-ico"></span></button>'
               +   '<button type="button" data-t="cur" aria-label="Convertir moneda"><span class="midu-ico"></span></button>'
@@ -1585,13 +1585,15 @@
             var q = box.querySelector(".midu-q");
             var res = box.querySelector(".midu-sresult");
             function open2(u) { window.open(u, "_blank", "noopener"); }
-            // Modo activo del buscador: "search" (duck/DuckDuckGo), "tr" (traducir) o "cur" (convertir).
-            // El botón del modo activo se marca con midu-active (acento peach) y se mantiene hasta cambiar
-            // de modo. El placeholder refleja el modo. duck.ai es una acción instantánea: abre y no cambia
-            // el modo. El modo "search" lo representa el botón duck.
-            var mode = "search";
+            // Modo activo del buscador: "searx" (SearXNG, por defecto) y "search" (DuckDuckGo), ambos los
+            // representa el botón de búsqueda (alterna entre ellos y cambia su glifo lupa/pato); "tr"
+            // (traducir) o "cur" (convertir). El botón del modo activo se marca con midu-active (acento
+            // peach) y se mantiene hasta cambiar de modo. El placeholder refleja el modo. duck.ai es una
+            // acción instantánea: abre y no cambia el modo.
+            var mode = "searx";
             var LABEL = {
-              search: "Buscar",
+              searx: "Buscar",
+              search: "Buscar (DuckDuckGo)",
               tr: "Traducir (ej: hello en es)",
               cur: "Convertir (ej: 100 usd cop)",
               calc: "Calcular (ej: 2+2*3)",
@@ -1613,7 +1615,7 @@
                 var t = b.dataset.t;
                 // el botón convertir agrupa tres submodos: convertir, calcular y reloj.
                 var active = t === m
-                  || (t === "ddg" && m === "search")
+                  || (t === "ddg" && (m === "searx" || m === "search"))
                   || (t === "cur" && (m === "cur" || m === "calc" || m === "clock"));
                 b.classList.toggle("midu-active", active);
               });
@@ -1622,6 +1624,12 @@
               if (curIco) {
                 curIco.textContent = m === "calc" ? "\u{F0A9A}" : m === "clock" ? "\u{F43A}" : "\u{F0D6}";
                 centerIco(curIco);
+              }
+              // El botón de búsqueda alterna su glifo: lupa (SearXNG) / pato (DuckDuckGo).
+              var ddgIco = box.querySelector('.midu-sbtns button[data-t="ddg"] .midu-ico');
+              if (ddgIco) {
+                ddgIco.textContent = m === "search" ? "\u{F01E5}" : "\u{F0349}";
+                centerIco(ddgIco);
               }
               q.placeholder = LABEL[m]; q.setAttribute("aria-label", LABEL[m]);
               if (m === "cur") showRates();          // convertir: precios + catálogo de monedas
@@ -1696,6 +1704,7 @@
             function run() {
               var v = (q.value || "").trim();
               res.hidden = true;
+              if (mode === "searx") { open2("https://search.${d}/search?q=" + encodeURIComponent(v)); return; }
               if (mode === "search") { open2("https://noai.duckduckgo.com/?q=" + encodeURIComponent(v)); return; }
               if (mode === "clock") { renderClock(); return; }
               if (mode === "tr") {
@@ -1764,7 +1773,7 @@
               b.addEventListener("click", function () {
                 var t = b.dataset.t;
                 if (t === "duckai") { open2("https://duck.ai"); return; }   // acción instantánea, sin modo
-                if (t === "ddg") { if (mode === "search") run(); else { setMode("search"); q.focus(); } return; }
+                if (t === "ddg") { setMode(mode === "searx" ? "search" : "searx"); q.focus(); return; }  // alterna SearXNG <-> DuckDuckGo (Enter ejecuta)
                 if (t === "cur") { setMode(mode === "cur" ? "calc" : mode === "calc" ? "clock" : "cur"); q.focus(); return; } // convertir -> calcular -> reloj
                 setMode(t); q.focus();                                      // tr: cambia de modo
               });
@@ -1775,7 +1784,7 @@
             recenter();
             if (document.fonts && document.fonts.ready) document.fonts.ready.then(recenter);
             setTimeout(recenter, 600);
-            setMode("search");   // modo inicial; al final para que centerIco/cvx ya existan al ajustar el glifo
+            setMode("searx");   // modo inicial (SearXNG por defecto); al final para que centerIco/cvx ya existan al ajustar el glifo
           }
           // Reordena el encabezado a 3 filas: (1) #widgets-wrap = título + íconos del sistema,
           // (2) buscador, (3) #midu-dtw = fecha/hora + clima. gethomepage mete datetime y openmeteo dentro
