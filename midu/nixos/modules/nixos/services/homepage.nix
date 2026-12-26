@@ -800,29 +800,29 @@
         }
         button.group:has(> .service-group-name) > svg { align-self: center !important; }
         .service-group-name {
-          font-family: "DaddyTimeMono Nerd Font", ui-monospace, monospace !important;
-          letter-spacing: .02em; font-weight: 500 !important; font-size: 1.15rem !important;
+          /* Mismo tipo y tamaño que el título de las tarjetas de la agenda (ShureTechMono ~19px). */
+          font-family: "ShureTechMono Nerd Font", ui-monospace, monospace !important;
+          letter-spacing: .02em; font-weight: 500 !important; font-size: 1.2rem !important;
           flex: 1 1 auto !important; display: flex !important; align-items: center !important;
-          padding: 10px 14px !important; border-radius: 12px !important;
+          padding: 8px 14px !important; border-radius: 12px !important;
           background: var(--btn-bg) !important; border: 1px solid var(--glass-edge) !important;
           box-shadow: 4px 4px 8px var(--glass-shadow), -4px -4px 8px var(--glass-hi) !important;
           backdrop-filter: blur(6px) !important;
         }
+        /* Caja del glifo = misma que el ícono de las tarjetas de la agenda (64px). Al medir 64 (y no 48) el
+           título se corre a la misma x que el de la agenda, quedando alineados. align-self:center la mantiene
+           cuadrada aunque la barra de título estire la fila. */
         .midu-group-glyph {
-          flex: 0 0 auto !important; display: grid !important; place-items: center !important;
-          width: 48px !important; height: 48px !important; border-radius: 12px !important;
+          flex: 0 0 auto !important; align-self: center !important;
+          display: grid !important; place-items: center !important;
+          width: 64px !important; height: 64px !important; border-radius: 12px !important;
           background: var(--btn-bg) !important; border: 1px solid var(--glass-edge) !important;
           box-shadow: 4px 4px 8px var(--glass-shadow), -4px -4px 8px var(--glass-hi) !important;
-          backdrop-filter: blur(6px) !important; line-height: 1 !important; font-size: 1.5rem !important;
+          backdrop-filter: blur(6px) !important; line-height: 1 !important; font-size: 2rem !important;
           font-family: "ShureTechMono Nerd Font", "ProFont IIx Nerd Font", ui-monospace, monospace !important;
         }
-        /* Colores por nivel (título + glifo). */
-        .services-group:not(.subgroup) > button > .service-group-name,
-        .services-group:not(.subgroup) > button > .midu-group-glyph { color: #66981a !important; }       /* H2 Servicios: teal */
-        .subgroup:not(.subgroup .subgroup) > button > .service-group-name,
-        .subgroup:not(.subgroup .subgroup) > button > .midu-group-glyph { color: #d79921 !important; }    /* H3 capas: amarillo */
-        .subgroup .subgroup > button > .service-group-name,
-        .subgroup .subgroup > button > .midu-group-glyph { color: #458588 !important; }                   /* H4 subcapas: azul */
+        /* Mismo color que las tarjetas de la agenda (gfg), uniforme en todas las secciones (glifo + título). */
+        .service-group-name, .midu-group-glyph { color: var(--gfg) !important; }
 
         /* Sin cajón de sección ni cajón de tarjeta: los contenedores quedan transparentes. */
         .services-group, .services-list, .service-card {
@@ -831,10 +831,8 @@
           box-shadow: none !important;
           backdrop-filter: none !important;
         }
-        /* Separador bajo cada sección (se nota sobre todo cuando está colapsada). Va después de la
-           regla de arriba para ganarle al `border: none`. */
+        /* Sin separadores entre secciones (los quitamos a petición); conservamos solo la separación vertical. */
         .services-group {
-          border-bottom: 1px solid var(--glass-edge) !important;
           padding-bottom: 10px !important; margin-bottom: 10px !important;
         }
         /* La tarjeta va a los bordes de su celda (sin inset), para ocupar el mismo ancho que el título de
