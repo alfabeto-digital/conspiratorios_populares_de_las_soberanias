@@ -787,22 +787,42 @@
         .midu-search .midu-ck-sub { color: var(--gmuted); font-size: .8em; }
         @media (max-width: 900px) { .midu-search .midu-sresult { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
         @media (max-width: 560px) { .midu-search .midu-sresult { grid-template-columns: 1fr; } }
-        /* Títulos de las CAPAS (H3 del roadmap: Comunicaciones, Observabilidad, Descubribilidad, ...) =
-           título de sección: DaddyTimeMono + teal. */
+        /* Encabezados de sección como TARJETAS (caja de glifo + barra de título), al estilo de las tarjetas
+           de la agenda. El glifo por sección lo inyecta el customJS (span.midu-group-glyph) por nombre,
+           porque mezclan FA/MDI/PUA y el `icon` nativo de gethomepage solo acepta nombres. Niveles por
+           profundidad de anidación del roadmap:
+             H2 Servicios  = capa madre (sin .subgroup)         -> teal     #66981a
+             H3 capas      = .subgroup no anidada en otra        -> amarillo #d79921
+             H4 subcapas   = .subgroup dentro de otra .subgroup  -> azul     #458588
+           Fuente DaddyTimeMono; tamaño ~ al título de las tarjetas de la agenda; glifo en fuente Nerd. */
+        button.group:has(> .service-group-name) {
+          gap: 8px !important; align-items: stretch !important; margin-bottom: 6px !important;
+        }
+        button.group:has(> .service-group-name) > svg { align-self: center !important; }
         .service-group-name {
-          font-family:"DaddyTimeMono Nerd Font", ui-monospace, monospace !important;
-          color: #66981a !important; letter-spacing: .02em;
+          font-family: "DaddyTimeMono Nerd Font", ui-monospace, monospace !important;
+          letter-spacing: .02em; font-weight: 500 !important; font-size: 1.15rem !important;
+          flex: 1 1 auto !important; display: flex !important; align-items: center !important;
+          padding: 10px 14px !important; border-radius: 12px !important;
+          background: var(--btn-bg) !important; border: 1px solid var(--glass-edge) !important;
+          box-shadow: 4px 4px 8px var(--glass-shadow), -4px -4px 8px var(--glass-hi) !important;
+          backdrop-filter: blur(6px) !important;
         }
-        /* SUBCAPAS (H4 del roadmap: Enrutamiento bajo Comunicaciones, Colaboración bajo Procesamiento) =
-           subtítulo: un nivel por debajo de la capa. Las identificamos por un servicio propio (:has) y les
-           damos el efecto del siguiente nivel de encabezado (amarillo, como H3 del sitio), más pequeñas y con
-           sangría, para que se lean como subtítulo de su capa. */
-        .services-group:has(#svc-caddy) .service-group-name,
-        .services-group:has(#svc-nextcloud) .service-group-name {
-          color: #d79921 !important;
-          font-size: 0.8em !important;
-          margin-left: 1.4em !important;
+        .midu-group-glyph {
+          flex: 0 0 auto !important; display: grid !important; place-items: center !important;
+          width: 48px !important; height: 48px !important; border-radius: 12px !important;
+          background: var(--btn-bg) !important; border: 1px solid var(--glass-edge) !important;
+          box-shadow: 4px 4px 8px var(--glass-shadow), -4px -4px 8px var(--glass-hi) !important;
+          backdrop-filter: blur(6px) !important; line-height: 1 !important; font-size: 1.5rem !important;
+          font-family: "ShureTechMono Nerd Font", "ProFont IIx Nerd Font", ui-monospace, monospace !important;
         }
+        /* Colores por nivel (título + glifo). */
+        .services-group:not(.subgroup) > button > .service-group-name,
+        .services-group:not(.subgroup) > button > .midu-group-glyph { color: #66981a !important; }       /* H2 Servicios: teal */
+        .subgroup:not(.subgroup .subgroup) > button > .service-group-name,
+        .subgroup:not(.subgroup .subgroup) > button > .midu-group-glyph { color: #d79921 !important; }    /* H3 capas: amarillo */
+        .subgroup .subgroup > button > .service-group-name,
+        .subgroup .subgroup > button > .midu-group-glyph { color: #458588 !important; }                   /* H4 subcapas: azul */
 
         /* Sin cajón de sección ni cajón de tarjeta: los contenedores quedan transparentes. */
         .services-group, .services-list, .service-card {
@@ -1597,7 +1617,27 @@
               card.classList.toggle("midu-has-data", hasData);
             });
           }
-          function renderAll() { renderForecast(); renderAgenda(); renderWeatherClock(); renderLinks(); tagCards(); }
+          // Glifo de cada sección (por nombre) como caja aparte antes del título. Van por texto en la fuente
+          // Nerd (no por el `icon` nativo) porque mezclan FontAwesome, MDI y PUA (e22e). Idempotente.
+          var GROUP_GLYPH = {
+            "Servicios": "\u{F1D0}", "Comunicaciones": "\u{F0200}", "Enrutamiento": "\u{F11E2}",
+            "Observabilidad": "\u{F056E}", "Procesamiento": "\u{F044}", "Colaboración": "\u{F0C0}",
+            "Descubribilidad": "\u{E22E}", "Reproducibilidad": "\u{F13B7}", "Navegación": "\u{F0EC8}"
+          };
+          function injectGroupGlyphs() {
+            document.querySelectorAll("button.group > h2.service-group-name").forEach(function (h) {
+              var btn = h.parentElement;
+              if (btn.querySelector(".midu-group-glyph")) return;
+              var g = GROUP_GLYPH[(h.textContent || "").trim()];
+              if (!g) return;
+              var sp = document.createElement("span");
+              sp.className = "midu-group-glyph";
+              sp.textContent = g;
+              btn.insertBefore(sp, h);
+              centerIco(sp);
+            });
+          }
+          function renderAll() { renderForecast(); renderAgenda(); renderWeatherClock(); renderLinks(); tagCards(); injectGroupGlyphs(); }
           function fetchJSON(url, key, render) {
             fetch(url, { cache: "no-store", credentials: "same-origin" })
               .then(function (r) { return r.ok ? r.json() : null; })
