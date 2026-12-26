@@ -1146,6 +1146,10 @@
              0.95em del contenedor de la Agenda ni la compresión del calendario en pantallas chicas. */
           font-size: 1.4rem !important;
           line-height: 1.3 !important;
+          /* El texto trae h-5 (altura fija de 20px); con dos líneas desbordaba sin empujar la caja. Con
+             altura automática crece y arrastra a la fila (que también tenía h-5). */
+          height: auto !important;
+          min-height: 0 !important;
         }
         /* La fila de cada evento de la leyenda crece a varias líneas sin montarse con la siguiente:
            altura automática, alineada arriba, con separación entre eventos. */
@@ -1153,7 +1157,7 @@
           height: auto !important;
           min-height: 0 !important;
           align-items: flex-start !important;
-          margin-bottom: 6px !important;
+          margin-bottom: 8px !important;
         }
         /* Separación entre la fila de navegación (‹ mes año ›) y la cuadrícula del mes (días + celdas). */
         #cal-mes .pl-1.pr-1.pb-1 { margin-top: 12px !important; }
