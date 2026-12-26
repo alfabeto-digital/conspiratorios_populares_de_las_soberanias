@@ -1458,9 +1458,9 @@
           // clic del usuario puede cerrarlos sin que el refresco los vuelva a abrir. Solo las que tienen widget
           // (has-widget lo marca tagWidgets antes, en refresh); cada una se abre cuando su widget aparece.
           function openByDefault() {
-            // Solo la agenda (próximos eventos y pronóstico) arranca desplegada; el calendario y las tarjetas
+            // La agenda completa (próximos eventos, pronóstico y calendario) arranca desplegada; las tarjetas
             // de servicio arrancan plegadas (se abren al pulsar el botón del nombre).
-            document.querySelectorAll("#cal-agenda .service-card, #clima-8d .service-card").forEach(function (c) {
+            document.querySelectorAll("#cal-agenda .service-card, #clima-8d .service-card, #cal-mes .service-card").forEach(function (c) {
               if (!c.dataset.defaultOpen) { c.dataset.defaultOpen = "1"; c.classList.add("expanded"); }
             });
           }
