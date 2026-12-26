@@ -1153,7 +1153,9 @@
         #cal-mes *:has(> [class*="truncate"]) {
           height: auto !important;
           min-height: 0 !important;
-          align-items: flex-start !important;
+          /* Centrado vertical: el led y el check quedan a media altura del nombre (equilibrado también
+             cuando ocupa dos líneas). Ya no hace falta flex-start porque la fila crece con el texto. */
+          align-items: center !important;
           margin-bottom: 8px !important;
           /* La fila trae text-xs; la devolvemos a la fuente base del widget para que el 0.9em del nombre
              (abajo) sea 10% menor que el RESTO del calendario (números de día, etc.), no que ese text-xs. */
