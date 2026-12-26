@@ -1142,7 +1142,7 @@
           overflow: visible !important;
           text-overflow: clip !important;
           overflow-wrap: anywhere !important;
-          font-size: 1.2em !important;
+          font-size: 1.45em !important;
         }
 
         /* Widgets propios (agenda y pronóstico) que dibuja nuestro customJS a partir de /datos/*.json.
