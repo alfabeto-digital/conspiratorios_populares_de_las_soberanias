@@ -1142,8 +1142,21 @@
           overflow: visible !important;
           text-overflow: clip !important;
           overflow-wrap: anywhere !important;
-          font-size: 1.45em !important;
+          /* rem (no em) para que el tamaño sea el MISMO en móvil y en desktop, sin que lo encoja el
+             0.95em del contenedor de la Agenda ni la compresión del calendario en pantallas chicas. */
+          font-size: 1.4rem !important;
+          line-height: 1.3 !important;
         }
+        /* La fila de cada evento de la leyenda crece a varias líneas sin montarse con la siguiente:
+           altura automática, alineada arriba, con separación entre eventos. */
+        #cal-mes *:has(> [class*="truncate"]) {
+          height: auto !important;
+          min-height: 0 !important;
+          align-items: flex-start !important;
+          margin-bottom: 6px !important;
+        }
+        /* Separación entre la fila de navegación (‹ mes año ›) y la cuadrícula del mes (días + celdas). */
+        #cal-mes .pl-1.pr-1.pb-1 { margin-top: 12px !important; }
 
         /* Widgets propios (agenda y pronóstico) que dibuja nuestro customJS a partir de /datos/*.json.
            Heredan de la regla de plegado la caja, la fuente de código y la animación de abrir/cerrar.
