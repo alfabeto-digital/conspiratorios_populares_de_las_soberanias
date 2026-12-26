@@ -374,10 +374,12 @@
         # orden. Agenda primero (sin cabecera), luego las capas de la memoria en el orden del roadmap.
         layout = [
           { "Agenda"           = { style = "row"; columns = 2; header = false; }; }   # sin cabecera: sin título ni plegado
+          { "Servicios"        = { style = "row"; columns = 3; }; }                   # capa madre que agrupa el resto
           { "Comunicaciones"   = { style = "row"; columns = 3; }; }
-          { "Enrutamiento"     = { style = "row"; columns = 3; }; }
+          { "Enrutamiento"     = { style = "row"; columns = 3; }; }                   # subcapa de Comunicaciones
           { "Observabilidad"   = { style = "row"; columns = 3; }; }
-          { "Colaboración"     = { style = "row"; columns = 3; }; }
+          { "Procesamiento"    = { style = "row"; columns = 3; }; }
+          { "Colaboración"     = { style = "row"; columns = 3; }; }                   # subcapa de Procesamiento
           { "Descubribilidad"  = { style = "row"; columns = 3; }; }
           { "Reproducibilidad" = { style = "row"; columns = 3; }; }
           { "Navegación"       = { style = "row"; columns = 3; }; }
@@ -417,13 +419,6 @@
                 href        = "https://cloud.${d}/apps/calendar/listMonth/now";
                 icon        = "mdi-calendar-clock";
               }; }
-            # Pronóstico: tarjeta sin widget nativo; el customJS inyecta el pronóstico en columnas
-            # (día | mín/máx | ícono | descripción) leyendo /datos/forecast.json.
-            { "Pronóstico del clima" = {
-                id          = "clima-8d";
-                href        = "https://open-meteo.com/";
-                icon        = "mdi-weather-partly-cloudy";
-              }; }
             # Calendario (vista mensual): widget nativo calendar con las integraciones iCal.
             { "Calendario" = {
                 id          = "cal-mes";
@@ -438,13 +433,20 @@
                   integrations   = calIntegrations;
                 };
               }; }
+            # Pronóstico: tarjeta sin widget nativo; el customJS inyecta el pronóstico en columnas
+            # (día | mín/máx | ícono | descripción) leyendo /datos/forecast.json.
+            { "Pronóstico del clima" = {
+                id          = "clima-8d";
+                href        = "https://open-meteo.com/";
+                icon        = "mdi-weather-partly-cloudy";
+              }; }
           ]; }
-        { "Comunicaciones" = [
+        { "Servicios" = [
+          { "Comunicaciones" = [
             { "Correo" = { href = "https://mail.${d}";   icon = "stalwart"; siteMonitor = mon cfg.stalwart_port; description = "correo (Stalwart)"; }; }
             { "Matrix" = { href = "https://matrix.${d}"; icon = "matrix";   siteMonitor = mon cfg.dendrite_port; description = "mensajería federada (Dendrite)"; }; }
             { "ntfy"   = { href = "https://ntfy.${d}";   icon = "ntfy";     siteMonitor = mon cfg.ntfy_port;     description = "notificaciones push"; }; }
-          ]; }
-        { "Enrutamiento" = [
+            { "Enrutamiento" = [
             # Caddy no tiene UI propia; el icono enlaza a la doc y el LED usa su API de administración
             # (localhost:2019/metrics, las métricas Prometheus de Caddy) como siteMonitor.
             { "Caddy" = { id = "svc-caddy"; href = "https://info.${d}"; icon = "caddy"; siteMonitor = "http://localhost:2019/metrics"; description = "proxy inverso + HTTPS automático"; }; }
@@ -475,8 +477,9 @@
                 };
               }; }
             { "Authelia" = { href = "https://auth.${d}";    icon = "authelia";     siteMonitor = mon cfg.authelia_port; description = "inicio de sesión único + 2FA"; }; }
+            ]; }
           ]; }
-        { "Observabilidad" = [
+          { "Observabilidad" = [
             { "Prometheus"   = { href = "https://prometheus.${d}"; icon = "prometheus";   siteMonitor = mon cfg.prometheus_port;   description = "recolección de métricas";
                 widget = {
                   type   = "prometheus";
@@ -501,7 +504,8 @@
             { "Homepage"     = { href = "https://home.${d}";       icon = "homepage";     siteMonitor = mon cfg.homepage_port;     description = "portal de servicios"; }; }
             { "Cockpit"      = { href = "https://cockpit.${d}";    icon = "cockpit";      siteMonitor = mon cfg.cockpit_port;      description = "gestión del sistema"; }; }
           ]; }
-        { "Colaboración" = [
+          { "Procesamiento" = [
+            { "Colaboración" = [
             { "Nextcloud" = { id = "svc-nextcloud"; href = "https://cloud.${d}"; icon = "nextcloud"; siteMonitor = "http://localhost:${toString cfg.nextcloud_port}/status.php"; description = "archivos, documentos, calendario";
                 # El widget nativo de Nextcloud en homepage 1.12.3 no soporta el NC-Token y el basic-auth
                 # admin da 401; usamos customapi contra el endpoint serverinfo con el NC-Token por
@@ -522,8 +526,9 @@
             # EuroOffice = la suite ofimática Collabora Online integrada en Nextcloud (collabora.<dominio>).
             { "EuroOffice" = { href = "https://collabora.${d}"; icon = "collabora"; siteMonitor = mon cfg.collabora_port; description = "suite ofimática (Collabora)"; }; }
             { "OpenProject" = { href = "https://projects.${d}"; icon = "openproject"; siteMonitor = mon cfg.openproject_port; description = "gestión de proyectos"; }; }
+            ]; }
           ]; }
-        { "Descubribilidad" = [
+          { "Descubribilidad" = [
             { "Sitio principal"       = { href = "https://${d}";      icon = "mdi-web";               siteMonitor = "https://${d}";      description = "la cara pública de alfabeto.digital"; }; }
             { "Base de conocimientos" = { href = "https://info.${d}"; icon = "mdi-book-open-variant"; siteMonitor = "https://info.${d}"; description = "la documentación navegable (Hugo)"; }; }
             { "SearXNG"               = { href = "https://search.${d}"; icon = "searxng"; siteMonitor = mon cfg.searxng_port; description = "metabúsqueda sin rastreo"; }; }
@@ -557,6 +562,7 @@
             { "Syncthing"       = { href = "https://sync.${d}";   icon = "syncthing";   siteMonitor = mon cfg.syncthing_port;   description = "sincronización (por el túnel)"; }; }
             { "Vaultwarden"     = { href = "https://warden.${d}"; icon = "vaultwarden"; siteMonitor = mon cfg.vaultwarden_port; description = "gestor de contraseñas"; }; }
           ]; }
+        ]; }
       ];
 
       # Look del sitio main: paleta gruvbox, vidrio y fuentes. Fuentes y textura, mismo-origen (Caddy).
@@ -1100,7 +1106,7 @@
             display: block !important; columns: 2 !important; column-gap: 8px !important;
           }
           .services-list:has(#cal-mes) > * { break-inside: avoid; margin-bottom: 8px; }
-          #clima-8d { break-before: column !important; }
+          #cal-mes { break-before: column !important; }
         }
         /* La agenda NO lleva el recuadro del widget desplegable (fondo de gethomepage + relieve hundido +
            padding): cada evento es su propia tarjeta de vidrio, sin contenedor que las agrupe. */
@@ -1614,7 +1620,7 @@
             box.innerHTML =
               '<input class="midu-q" type="text" placeholder="Buscar" aria-label="Buscar">'
               + '<div class="midu-sbtns">'
-              +   '<button type="button" data-t="ddg" aria-label="Buscar (SearXNG o DuckDuckGo)"><span class="midu-ico">\u{F0349}</span></button>'
+              +   '<button type="button" data-t="ddg" aria-label="Buscar (SearXNG o DuckDuckGo)"><span class="midu-ico">\u{F059F}</span></button>'
               +   '<button type="button" data-t="duckai" aria-label="duck.ai"><span class="midu-ico">\u{F06A9}</span></button>'
               +   '<button type="button" data-t="tr" aria-label="Traducir"><span class="midu-ico"></span></button>'
               +   '<button type="button" data-t="cur" aria-label="Convertir moneda"><span class="midu-ico"></span></button>'
@@ -1667,7 +1673,7 @@
               // El botón de búsqueda alterna su glifo: lupa (SearXNG) / pato (DuckDuckGo).
               var ddgIco = box.querySelector('.midu-sbtns button[data-t="ddg"] .midu-ico');
               if (ddgIco) {
-                ddgIco.textContent = m === "search" ? "\u{F01E5}" : "\u{F0349}";
+                ddgIco.textContent = m === "search" ? "\u{F01E5}" : "\u{F059F}";
                 centerIco(ddgIco);
               }
               q.placeholder = LABEL[m]; q.setAttribute("aria-label", LABEL[m]);
