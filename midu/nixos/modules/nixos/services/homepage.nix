@@ -922,8 +922,12 @@
           backdrop-filter: none !important;
         }
         /* Las cajas de datos internas de los widgets quedan PLANAS (sin vidrio propio): el vidrio lo pone ahora
-           la tarjeta unificada del servicio (más abajo). Solo conservamos esquinas suaves. */
-        .service-card.expanded > :not(.service-title):not(.service-tags) [class*="rounded"] {
+           la tarjeta unificada del servicio (más abajo). Solo conservamos esquinas suaves. EXCLUIMOS la lista
+           de la Agenda (:not(:has(#cal-mes))): el calendario pinta sus puntos de actividad con clases de color
+           nativas (bg-amber-500, bg-teal-500, …) sobre elementos rounded-sm, y este aplanado los dejaba
+           transparentes. La agenda y el pronóstico de esa lista no usan cajas rounded de Tailwind, así que no
+           pierden nada. */
+        .services-list:not(:has(#cal-mes)) .service-card.expanded > :not(.service-title):not(.service-tags) [class*="rounded"] {
           border-radius: 10px !important;
           background: transparent !important;
           border: none !important;
