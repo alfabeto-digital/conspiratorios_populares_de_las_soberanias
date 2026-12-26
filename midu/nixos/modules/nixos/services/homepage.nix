@@ -798,9 +798,14 @@
              H4 subcapas   = .subgroup dentro de otra .subgroup  -> azul     #458588
            Fuente DaddyTimeMono; tamaño ~ al título de las tarjetas de la agenda; glifo en fuente Nerd. */
         button.group:has(> .service-group-name) {
-          gap: 8px !important; align-items: stretch !important; margin-bottom: 6px !important;
+          gap: 8px !important; align-items: stretch !important; margin-bottom: 6px !important; position: relative !important;
         }
-        button.group:has(> .service-group-name) > svg { align-self: center !important; }
+        /* El chevron (indicador de plegado, visible al pasar el ratón) va ABSOLUTO para NO ocupar espacio: así
+           la barra del título (.service-group-name, flex:1) llega hasta el borde del botón (1378), alineada con
+           las barras de la Agenda, en vez de quedarse corta por el ancho del chevron. */
+        button.group:has(> .service-group-name) > svg {
+          position: absolute !important; right: 10px !important; top: 50% !important; transform: translateY(-50%) !important;
+        }
         .service-group-name {
           /* Mismo tipo y tamaño que el título de las tarjetas de la agenda (ShureTechMono ~19px). */
           font-family: "ShureTechMono Nerd Font", ui-monospace, monospace !important;
