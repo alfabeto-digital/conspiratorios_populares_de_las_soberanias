@@ -286,11 +286,14 @@
       os.replace(tmp, out_file)
       os.chmod(out_file, 0o644)
     '';
-    # Colores de la VISTA MENSUAL (nombres de gethomepage; el widget calendar solo acepta nombres, no
-    # hex). Mismo orden de tonos que PALETTE del script de descarga, así el calendario de alfabeto.digital
-    # (slot 0) sale en naranja ≈ peach y cada otro calendario conserva su tono entre la vista mensual y la
-    # agenda. La agenda usa el hex exacto de PALETTE (peach real) como LED.
-    calColors = [ "orange" "teal" "blue" "yellow" "green" "purple" ];
+    # Colores de la VISTA MENSUAL (nombres de la paleta de gethomepage; el widget calendar solo acepta
+    # esos nombres, no hex). OJO: la paleta NO incluye "orange" (slate, gray, zinc, neutral, stone, amber,
+    # yellow, lime, green, emerald, teal, cyan, sky, blue, indigo, violet, purple, fuchsia, pink, rose,
+    # red, white); un nombre fuera de la paleta deja los puntos sin color. Para el slot 0 (alfabeto.digital)
+    # usamos "amber", el tono más cercano al peach que sí existe. Mismo orden de tonos que PALETTE del
+    # script de descarga; la agenda usa el hex exacto (peach) como LED, así que el slot 0 sale amber en la
+    # vista mensual y peach en la agenda (lo más cercano posible).
+    calColors = [ "amber" "teal" "blue" "yellow" "green" "purple" ];
     # Una integración ical por slot (calendar-<i>.ics) con su color. El servicio de descarga llena los
     # slots con los calendarios descubiertos (auto); los slots vacíos no muestran nada.
     calIntegrations = lib.genList (i: {
@@ -1592,7 +1595,7 @@
             // acción instantánea: abre y no cambia el modo.
             var mode = "searx";
             var LABEL = {
-              searx: "Buscar",
+              searx: "Buscar (SearXNG)",
               search: "Buscar (DuckDuckGo)",
               tr: "Traducir (ej: hello en es)",
               cur: "Convertir (ej: 100 usd cop)",
