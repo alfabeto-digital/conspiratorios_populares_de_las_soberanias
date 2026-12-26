@@ -529,8 +529,10 @@
             ]; }
           ]; }
           { "Descubribilidad" = [
-            { "Sitio principal"       = { href = "https://${d}";      icon = "mdi-web";               siteMonitor = "https://${d}";      description = "la cara pública de alfabeto.digital"; }; }
-            { "Base de conocimientos" = { href = "https://info.${d}"; icon = "mdi-book-open-variant"; siteMonitor = "https://info.${d}"; description = "la documentación navegable (Hugo)"; }; }
+            # Hugo sirve el sitio principal (dominio raíz) y la base de conocimientos (info.<dominio>). El
+            # icono enlaza al sitio principal; los dos glifos de URL (en el mapa QL, por href) llevan uno al
+            # sitio principal y otro a la base de conocimientos.
+            { "Hugo" = { href = "https://${d}"; icon = "hugo"; siteMonitor = "https://info.${d}"; description = "sitio principal + base de conocimientos"; }; }
             { "SearXNG"               = { href = "https://search.${d}"; icon = "searxng"; siteMonitor = mon cfg.searxng_port; description = "metabúsqueda sin rastreo"; }; }
             { "Karakeep"              = { href = "https://keep.${d}"; icon = "karakeep"; siteMonitor = mon cfg.karakeep_port; description = "marcadores y conocimiento"; }; }
             { "Traductor"             = { href = "https://home.${d}/traducir/"; icon = "mdi-translate"; siteMonitor = "http://localhost:${toString cfg.libretranslate_port}/traducir/"; description = "traducción soberana (LibreTranslate)"; }; }
@@ -999,8 +1001,7 @@
           align-items: start !important;
         }
         @media (max-width: 1399px) { .services-list:not(:has(#cal-mes)) { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; } }
-        @media (max-width: 899px)  { .services-list:not(:has(#cal-mes)) { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
-        @media (max-width: 519px)  { .services-list:not(:has(#cal-mes)) { grid-template-columns: minmax(0, 1fr) !important; } }
+        @media (max-width: 899px)  { .services-list:not(:has(#cal-mes)) { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; } }
         .services-list:not(:has(#cal-mes)) > * { height: auto !important; align-self: start !important; }
         /* Tarjeta compacta: columna, sin caja propia (el ícono y el nombre traen la suya). */
         .services-list:not(:has(#cal-mes)) .service-card {
@@ -1051,6 +1052,47 @@
         }
         .services-list:not(:has(#cal-mes)) .service-card.expanded > :not(.service-title) {
           max-height: 480px !important; opacity: 1 !important; overflow: visible !important; margin-top: 6px !important;
+        }
+        /* EXPANDIDA (al pulsar el nombre): la tarjeta ocupa TODO el ancho y recupera el formato amplio: un
+           contenedor grande hundido con ícono + nombre + descripción + widgets a la izquierda, y los glifos de
+           URL en columna a la derecha (como estaba antes). */
+        .services-list:not(:has(#cal-mes)) .service-card.expanded {
+          grid-column: 1 / -1 !important;
+          display: grid !important;
+          grid-template-columns: 1fr auto !important;
+          grid-template-areas: "title links" "data links" !important;
+          align-items: center !important; gap: 8px 16px !important;
+          padding: 16px !important; border-radius: 14px !important;
+          background: var(--ev-bg) !important; border: 1px solid var(--glass-edge) !important;
+          box-shadow: inset 2px 2px 5px var(--glass-shadow), inset -2px -2px 5px var(--glass-hi) !important;
+          backdrop-filter: blur(6px) !important;
+        }
+        /* Ícono a la izquierda, nombre + descripción a su derecha. */
+        .services-list:not(:has(#cal-mes)) .service-card.expanded .service-title {
+          grid-area: title !important; flex-direction: row !important; align-items: center !important;
+          justify-content: flex-start !important; text-align: left !important; gap: 14px !important; width: 100% !important;
+        }
+        .services-list:not(:has(#cal-mes)) .service-card.expanded .service-title-text {
+          flex: 1 1 auto !important; width: auto !important; flex-direction: column !important;
+          align-items: flex-start !important; justify-content: center !important;
+        }
+        .services-list:not(:has(#cal-mes)) .service-card.expanded .service-name { text-align: left !important; }
+        /* La descripción aparece dentro del botón del nombre al desplegar. */
+        .services-list:not(:has(#cal-mes)) .service-card.expanded .service-description {
+          display: block !important; color: var(--gmuted) !important; text-align: left !important;
+        }
+        /* Widgets/datos debajo del título. */
+        .services-list:not(:has(#cal-mes)) .service-card.expanded > :not(.service-title):not(.service-tags):not(.midu-links) {
+          grid-area: data !important; width: 100% !important; align-items: flex-start !important;
+        }
+        /* Glifos de URL: columna a la derecha, centrada verticalmente (como antes). */
+        .services-list:not(:has(#cal-mes)) .service-card.expanded .midu-links {
+          grid-area: links !important; flex-direction: column !important; flex-wrap: nowrap !important;
+          justify-content: center !important; align-self: center !important; margin-top: 0 !important;
+        }
+        /* LED en la esquina superior derecha del contenedor grande. */
+        .services-list:not(:has(#cal-mes)) .service-card.expanded .service-tags {
+          position: absolute !important; top: 10px !important; right: 10px !important;
         }
         /* Sin chevron: el estado plegado/desplegado lo da el propio botón del nombre. */
         .services-list:not(:has(#cal-mes)) .service-title-text::after { display: none !important; }
@@ -1549,6 +1591,10 @@
           // por el href principal de la tarjeta (único por servicio); los servicios que comparten href (los que
           // apuntan a la doc) no llevan accesos. Glifos Font Awesome (presentes en la Nerd Font), centrados.
           var QL = {
+            "https://${d}": [
+              { g: "", h: "https://${d}",      t: "Sitio principal" },
+              { g: "", h: "https://info.${d}", t: "Base de conocimientos" }
+            ],
             "https://adguard.${d}": [
               { g: "", h: "https://adguard.${d}/#logs",     t: "Registro" },
               { g: "", h: "https://adguard.${d}/#filters",  t: "Filtros" },
