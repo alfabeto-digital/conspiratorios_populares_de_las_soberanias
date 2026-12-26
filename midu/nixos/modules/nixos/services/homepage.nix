@@ -995,21 +995,19 @@
         /* minmax(0, 1fr): columnas SIEMPRE iguales (sin que el contenido ancho de una tarjeta ensanche su
            columna); así las 4 tarjetas miden lo mismo de ancho. */
         .services-list:not(:has(#cal-mes)) {
-          display: grid !important; grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: 10px !important;
+          display: grid !important; grid-template-columns: repeat(8, minmax(0, 1fr)) !important; gap: 10px !important;
+          align-items: start !important;
         }
-        @media (max-width: 1099px) { .services-list:not(:has(#cal-mes)) { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
-        @media (max-width: 679px)  { .services-list:not(:has(#cal-mes)) { grid-template-columns: minmax(0, 1fr) !important; } }
-        .services-list:not(:has(#cal-mes)) > * { height: 100% !important; }
+        @media (max-width: 1399px) { .services-list:not(:has(#cal-mes)) { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; } }
+        @media (max-width: 899px)  { .services-list:not(:has(#cal-mes)) { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } }
+        @media (max-width: 519px)  { .services-list:not(:has(#cal-mes)) { grid-template-columns: minmax(0, 1fr) !important; } }
+        .services-list:not(:has(#cal-mes)) > * { height: auto !important; align-self: start !important; }
+        /* Tarjeta compacta: columna, sin caja propia (el ícono y el nombre traen la suya). */
         .services-list:not(:has(#cal-mes)) .service-card {
           display: flex !important; flex-direction: column !important; align-items: center !important;
-          /* padding-top mayor = zona de seguridad del LED (esquina superior derecha), con holgura para que los
-             glifos no lo rocen; separación por defecto en los demás lados. */
-          gap: 8px !important; padding: 40px 16px 16px !important; height: 100% !important; position: relative !important;
-          border-radius: 14px !important;
+          gap: 8px !important; padding: 6px 4px !important; height: auto !important; position: relative !important;
           font-family: "ProFont IIx Nerd Font", ui-monospace, monospace !important;
-          background: var(--ev-bg) !important; border: 1px solid var(--glass-edge) !important;
-          box-shadow: inset 2px 2px 5px var(--glass-shadow), inset -2px -2px 5px var(--glass-hi) !important;
-          backdrop-filter: blur(6px) !important;
+          background: transparent !important; border: none !important; box-shadow: none !important; backdrop-filter: none !important;
         }
         /* Título en columna: icono grande arriba, nombre y descripción centrados. */
         .services-list:not(:has(#cal-mes)) .service-title {
@@ -1018,23 +1016,43 @@
         }
         .services-list:not(:has(#cal-mes)) .service-name,
         .services-list:not(:has(#cal-mes)) .service-description { text-align: center !important; }
-        /* La caja de la descripción (nombre + descripción) con efecto HUNDIDO, como las demás. */
+        /* Nombre = botón con efecto POP (vidrio emergente); al pulsarlo despliega/pliega la tarjeta. */
         .services-list:not(:has(#cal-mes)) .service-title-text {
-          background: var(--ev-bg) !important; border: 1px solid var(--glass-edge) !important;
+          width: 100% !important; display: flex !important; justify-content: center !important; align-items: center !important;
+          cursor: pointer !important; border-radius: 10px !important; padding: 8px 12px !important;
+          background: var(--btn-bg) !important; border: 1px solid var(--glass-edge) !important;
+          box-shadow: 4px 4px 8px var(--glass-shadow), -4px -4px 8px var(--glass-hi) !important;
+          transition: transform .12s ease, box-shadow .12s ease, color .15s ease !important;
+        }
+        @media (hover: hover) {
+          .services-list:not(:has(#cal-mes)) .service-title-text:hover {
+            transform: translateY(-2px) !important; color: var(--g-peach) !important;
+            box-shadow: 6px 6px 10px var(--glass-shadow), -6px -6px 10px var(--glass-hi) !important;
+          }
+        }
+        .services-list:not(:has(#cal-mes)) .service-title-text:active {
+          transform: translateY(0) !important;
           box-shadow: inset 2px 2px 5px var(--glass-shadow), inset -2px -2px 5px var(--glass-hi) !important;
-          border-radius: 10px !important; padding: 8px 12px !important;
         }
+        /* Descripción SIEMPRE oculta. */
+        .services-list:not(:has(#cal-mes)) .service-description { display: none !important; }
         .services-list:not(:has(#cal-mes)) .service-icon {
-          width: 80px !important; min-width: 80px !important; height: 80px !important; padding: 8px !important;
+          width: 64px !important; min-width: 64px !important; height: 64px !important; padding: 8px !important;
         }
-        /* Datos del widget SIEMPRE visibles dentro de la tarjeta (sin plegar), transparentes (la caja ya es la
-           tarjeta). Mayor especificidad que la regla general de plegado. */
-        .services-list:not(:has(#cal-mes)) .service-card > :not(.service-title):not(.service-tags) {
-          max-height: none !important; opacity: 1 !important; overflow: visible !important;
-          width: 100% !important; margin-top: 2px !important; padding: 0 !important;
+        /* Por DEFECTO ocultos (LED, glifos de enlaces, datos y widgets); se despliegan apilados en columna al
+           pulsar el nombre (.expanded). El LED pasa a flujo (static, gethomepage lo pone absolute en la esquina)
+           para apilarse con el resto en lugar de flotar sobre el ícono. */
+        .services-list:not(:has(#cal-mes)) .service-card > :not(.service-title) {
+          max-height: 0 !important; opacity: 0 !important; overflow: hidden !important;
+          position: static !important; width: 100% !important; margin: 0 !important; padding: 0 !important;
           background: transparent !important; border: none !important; box-shadow: none !important; backdrop-filter: none !important;
+          display: flex !important; flex-direction: column !important; align-items: center !important; gap: 6px !important;
+          transition: max-height .25s ease, opacity .2s ease !important;
         }
-        /* Sin chevron: estas tarjetas ya no se pliegan. */
+        .services-list:not(:has(#cal-mes)) .service-card.expanded > :not(.service-title) {
+          max-height: 480px !important; opacity: 1 !important; overflow: visible !important; margin-top: 6px !important;
+        }
+        /* Sin chevron: el estado plegado/desplegado lo da el propio botón del nombre. */
         .services-list:not(:has(#cal-mes)) .service-title-text::after { display: none !important; }
         /* Accesos rápidos (glifos): botones circulares que "emergen". display:flex explícito (se crea por JS,
            no pasa por setHTML, así que su display no lo fija el mapa DISP) y gap real entre glifos. */
@@ -1080,26 +1098,9 @@
            el gap y la columna de glifos; si el contenido es ancho, se envuelve en vez de empujar los glifos
            fuera de la tarjeta. Filas: dos espaciadores 1fr arriba/abajo centran VERTICALMENTE el icono +
            descripción + info; los glifos (columna derecha) abarcan toda la altura y se centran también. */
-        .services-list:not(:has(#cal-mes)) .service-card.midu-has-links {
-          display: grid !important;
-          grid-template-columns: 1fr auto !important;
-          grid-template-rows: 1fr auto auto 1fr !important;
-          grid-template-areas: ". links" "title links" "data links" ". links" !important;
-          align-items: center !important; justify-items: stretch !important;
-          gap: 6px 12px !important;
-        }
-        .services-list:not(:has(#cal-mes)) .service-card.midu-has-links .service-title {
-          grid-area: title !important; flex-direction: column !important; align-items: center !important; text-align: center !important;
-        }
-        .services-list:not(:has(#cal-mes)) .service-card.midu-has-links .service-name,
-        .services-list:not(:has(#cal-mes)) .service-card.midu-has-links .service-description {
-          text-align: center !important; white-space: normal !important; overflow-wrap: break-word !important;
-        }
-        .services-list:not(:has(#cal-mes)) .service-card.midu-has-links > :not(.service-title):not(.service-tags):not(.midu-links) { grid-area: data !important; }
-        .services-list:not(:has(#cal-mes)) .service-card.midu-has-links .midu-links {
-          grid-area: links !important; flex-direction: column !important; flex-wrap: nowrap !important;
-          justify-content: center !important; align-self: stretch !important; justify-self: end !important; margin-top: 0 !important;
-        }
+        /* (Diseño compacto) Ya no usamos la grilla lateral para las tarjetas con enlaces: en el nuevo modelo
+           el ícono y el nombre van arriba, y al desplegar el LED, los datos y los glifos de enlace se apilan en
+           columna bajo el nombre (reglas de arriba). */
 
         /* Tarjetas SIN enlaces (solo icono + descripción, o con info pero sin enlaces): centrado horizontal y
            vertical. */
@@ -1412,7 +1413,9 @@
           // clic del usuario puede cerrarlos sin que el refresco los vuelva a abrir. Solo las que tienen widget
           // (has-widget lo marca tagWidgets antes, en refresh); cada una se abre cuando su widget aparece.
           function openByDefault() {
-            document.querySelectorAll(".service-card.has-widget").forEach(function (c) {
+            // Solo la agenda (próximos eventos y pronóstico) arranca desplegada; el calendario y las tarjetas
+            // de servicio arrancan plegadas (se abren al pulsar el botón del nombre).
+            document.querySelectorAll("#cal-agenda .service-card, #clima-8d .service-card").forEach(function (c) {
               if (!c.dataset.defaultOpen) { c.dataset.defaultOpen = "1"; c.classList.add("expanded"); }
             });
           }
@@ -1928,15 +1931,21 @@
           function refresh() { tagWidgets(); openByDefault(); renderAll(); buildSearch(); layoutHeader(); }
 
           document.addEventListener("click", function (e) {
-            // Solo la Agenda conserva el plegar/desplegar al clic en el título (no en el icono ni dentro del
-            // widget). Las tarjetas de servicio YA NO enlazan como un todo: los únicos enlaces son el icono
-            // (nativo) y los glifos de accesos rápidos.
-            var card = e.target.closest && e.target.closest("#cal-agenda .service-card, #clima-8d .service-card, #cal-mes .service-card");
-            if (!card) return;
-            var title = e.target.closest(".service-title");
-            if (!title || e.target.closest(".service-icon")) return;
-            if (!card.classList.contains("has-widget")) return;
-            e.preventDefault(); card.classList.toggle("expanded");
+            if (!e.target.closest) return;
+            if (e.target.closest(".service-icon")) return;   // el ícono siempre enlaza a la URL del servicio
+            // Agenda: plegar/desplegar al clic en el título (solo si tiene widget).
+            var ag = e.target.closest("#cal-agenda .service-card, #clima-8d .service-card, #cal-mes .service-card");
+            if (ag) {
+              if (!e.target.closest(".service-title")) return;
+              if (!ag.classList.contains("has-widget")) return;
+              e.preventDefault(); ag.classList.toggle("expanded"); return;
+            }
+            // Servicios: el BOTÓN DEL NOMBRE (title-text, que es un <a> a la URL) ahora despliega/pliega la
+            // tarjeta en vez de navegar; el ícono conserva su enlace a la URL.
+            var svc = e.target.closest(".service-card");
+            if (svc && e.target.closest(".service-title-text")) {
+              e.preventDefault(); svc.classList.toggle("expanded");
+            }
           }, true);
 
           refresh();
