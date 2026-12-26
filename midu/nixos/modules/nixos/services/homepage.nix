@@ -1142,9 +1142,6 @@
           overflow: visible !important;
           text-overflow: clip !important;
           overflow-wrap: anywhere !important;
-          /* rem (no em) para que el tamaño sea el MISMO en móvil y en desktop, sin que lo encoja el
-             0.95em del contenedor de la Agenda ni la compresión del calendario en pantallas chicas. */
-          font-size: 1.4rem !important;
           line-height: 1.3 !important;
           /* El texto trae h-5 (altura fija de 20px); con dos líneas desbordaba sin empujar la caja. Con
              altura automática crece y arrastra a la fila (que también tenía h-5). */
@@ -1158,6 +1155,9 @@
           min-height: 0 !important;
           align-items: flex-start !important;
           margin-bottom: 8px !important;
+          /* La fila trae text-xs; la devolvemos a la fuente base del widget para que el 0.9em del nombre
+             (abajo) sea 10% menor que el RESTO del calendario (números de día, etc.), no que ese text-xs. */
+          font-size: inherit !important;
         }
         /* EL CULPABLE del solapamiento: el nombre del evento va en un <div class="absolute …"> DENTRO del
            .truncate, fuera de flujo, así que no da altura (la fila quedaba a la altura del led + el check).
@@ -1167,7 +1167,9 @@
           position: static !important;
           white-space: normal !important;
           overflow-wrap: anywhere !important;
-          font-size: 1.4rem !important;
+          /* 10% menor que el resto de la fuente del widget: em relativo a la base (la fila ya no impone su
+             text-xs). Al ser relativo, se mantiene proporcional en móvil y desktop. */
+          font-size: 0.9em !important;
           line-height: 1.3 !important;
         }
         /* Separación entre la fila de navegación (‹ mes año ›) y la cuadrícula del mes (días + celdas). */
