@@ -2287,7 +2287,7 @@
                     var sub = [p.admin1, p.country].filter(Boolean).join(", ");
                     return '<button type="button" class="midu-wx-place" data-lat="' + p.latitude + '" data-lon="' + p.longitude + '" data-name="' + esc(p.name) + '">'
                       + '<span class="midu-wx-name">' + esc(p.name) + '</span>'
-                      + (sub ? '<span class="midu-wx-sub">' + esc(sub) + '</span>' : '')
+                      + (sub ? '<span class="midu-wx-sub">' + esc(sub) + '</span>' : "")
                       + '</button>';
                   }).join("");
                   res.hidden = false;
