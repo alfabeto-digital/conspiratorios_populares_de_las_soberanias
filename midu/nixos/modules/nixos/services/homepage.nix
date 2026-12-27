@@ -2247,10 +2247,16 @@
             function gridItems() { return [].slice.call(res.querySelectorAll(".midu-svc-head, .midu-app-link")); }
             // Enlaces navegables DENTRO de un widget (sin la descripción).
             function widgetLinksIn(scope) { return [].slice.call(scope.querySelectorAll(".midu-svc-body a[href]:not(.service-title-text)")); }
-            // Siguiente celda de la tabla tras un servicio (para salir hacia adelante del widget).
+            // Celda de la tabla adyacente a un servicio (para salir del widget hacia la tabla).
             function nextGridAfter(svc) {
               var n = svc.nextElementSibling;
               while (n && !(n.matches && n.matches(".midu-svc, .midu-app-link"))) n = n.nextElementSibling;
+              if (!n) return null;
+              return n.matches(".midu-svc") ? n.querySelector(".midu-svc-head") : n;
+            }
+            function prevGridBefore(svc) {
+              var n = svc.previousElementSibling;
+              while (n && !(n.matches && n.matches(".midu-svc, .midu-app-link"))) n = n.previousElementSibling;
               if (!n) return null;
               return n.matches(".midu-svc") ? n.querySelector(".midu-svc-head") : n;
             }
@@ -2294,16 +2300,22 @@
                 if (!cur) { var l0 = resultItems(); if (l0.length) l0[0].focus(); return; }
                 var body = cur.closest(".midu-svc-body");
                 if (body) {
-                  // DENTRO de un widget: navegación LINEAL entre sus enlaces (sin la descripción). Hacia adelante
-                  // al siguiente y, tras el último, SALE a la siguiente celda de la tabla; hacia atrás al anterior
-                  // y, desde el primero, vuelve a la cabecera del servicio.
+                  // DENTRO de un widget: navegación LINEAL entre sus enlaces (sin la descripción): el ícono es el
+                  // primero (izquierda) y el último glifo de URL el último (derecha). En los bordes:
+                  //   · eje LATERAL (←/→) conecta con la TABLA: ← desde el ícono -> celda anterior; → desde el
+                  //     último glifo -> celda siguiente.
+                  //   · eje VERTICAL (↑/↓): ↑ desde el ícono -> cabecera del servicio; ↓ desde el último -> celda
+                  //     siguiente.
+                  var horiz = (e.key === "ArrowLeft" || e.key === "ArrowRight");
+                  var svc = body.closest(".midu-svc");
                   var links = widgetLinksIn(body);
                   var i = links.indexOf(cur);
                   if (fwd) {
                     if (i < links.length - 1) links[i + 1].focus();
-                    else { var ng = nextGridAfter(body.closest(".midu-svc")); if (ng) ng.focus(); }
+                    else { var ng = nextGridAfter(svc); if (ng) ng.focus(); }
                   } else if (i > 0) { links[i - 1].focus(); }
-                  else { var head = body.parentElement.querySelector(".midu-svc-head"); if (head) head.focus(); }
+                  else if (horiz) { var pg = prevGridBefore(svc); if (pg) pg.focus(); }   // ← desde el ícono -> tabla
+                  else { var head = svc.querySelector(".midu-svc-head"); if (head) head.focus(); }   // ↑ desde el ícono -> cabecera
                   return;
                 }
                 // CELDA de la tabla. Hacia adelante desde una cabecera de servicio ABIERTO: entra a su widget
