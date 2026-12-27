@@ -1984,14 +1984,14 @@
             // acción instantánea: abre y no cambia el modo.
             var mode = "searx";
             var LABEL = {
-              apps: "Buscar servicios (ctrl + k)",
+              apps: "Buscar servicios",
               kb: "Buscar en la base de conocimientos",
               searx: "Buscar (SearXNG)",
               search: "Buscar (DuckDuckGo)",
               tr: "Traducir (ej: hello en es)",
               cur: "Convertir (ej: 100 usd cop)",
               calc: "Calcular (ej: 2+2*3)",
-              clock: "Reloj mundial"
+              clock: "Reloj mundial (escribe un lugar y Enter)"
             };
             // Catálogos (moneda/idioma + su diminutivo) que se muestran al abrir convertir/traducir.
             var CUR = ["USD dólar", "EUR euro", "COP peso colombiano", "MXN peso mexicano", "BRL real brasileño", "GBP libra", "ARS peso argentino", "CLP peso chileno", "PEN sol peruano", "CAD dólar canadiense", "JPY yen", "CNY yuan", "ILS séquel israelí"];
@@ -2159,7 +2159,7 @@
               return out;
             }
             function showKB(v) {
-              if (!(v || "").trim()) { showMsg("Escribe para buscar en la base de conocimientos"); return; }
+              if (!(v || "").trim()) { res.hidden = true; return; }   // sin texto, no mostramos nada
               if (!kbIndex) showMsg("Buscando…");
               loadKB(function () {
                 if (!kbIndex) { showMsg("No se pudo cargar la base de conocimientos"); return; }
@@ -2197,7 +2197,7 @@
                 ddgIco.textContent = m === "apps" ? "\u{F233}" : m === "kb" ? "\u{F02D}" : m === "search" ? "\u{F01E5}" : "\u{F059F}";
                 centerIco(ddgIco);
               }
-              q.placeholder = LABEL[m]; q.setAttribute("aria-label", LABEL[m]);
+              q.placeholder = "ctrl + k: " + LABEL[m]; q.setAttribute("aria-label", LABEL[m]);
               if (m === "cur") showRates();          // convertir: precios + catálogo de monedas
               else if (m === "tr") showLangs();        // traducir: catálogo de idiomas
               else if (m === "clock") showClock();     // reloj: horas de los lugares
@@ -2234,7 +2234,31 @@
               ["Ciudad de México", "America/Mexico_City"], ["Nueva York", "America/New_York"],
               ["Londres", "Europe/London"], ["Madrid", "Europe/Madrid"], ["UTC", "UTC"]
             ];
+            var extraZones = [];   // relojes añadidos por la persona (por nombre de lugar), durante la sesión.
             var clockTimer = null;
+            // Resuelve un nombre de lugar a una zona horaria: casa contra la lista de zonas del navegador por el
+            // segmento de ciudad (p. ej. "tokio"/"tokyo" -> "Asia/Tokyo") o acepta un id de zona escrito tal cual
+            // ("Asia/Tokyo"). Devuelve el id de zona o null.
+            function findTZ(name) {
+              var qn = (name || "").trim().toLowerCase().replace(/\s+/g, "_"); if (!qn) return null;
+              var list = [];
+              try { list = Intl.supportedValuesOf ? Intl.supportedValuesOf("timeZone") : []; } catch (e) { list = []; }
+              var exact = null, partial = null;
+              for (var i = 0; i < list.length; i++) {
+                var tz = list[i], city = tz.split("/").pop().toLowerCase();
+                if (city === qn) { exact = tz; break; }
+                if (!partial && (city.indexOf(qn) !== -1 || tz.toLowerCase().indexOf(qn) !== -1)) partial = tz;
+              }
+              if (!exact && !partial) { try { new Intl.DateTimeFormat("en", { timeZone: (name || "").trim() }); return (name || "").trim(); } catch (e2) { } }
+              return exact || partial;
+            }
+            // Añade un reloj nuevo con el nombre del lugar escrito (si se resuelve la zona). Evita duplicados.
+            function addClock(v) {
+              var tz = findTZ(v); if (!tz) return false;
+              if (!ZONES.concat(extraZones).some(function (z) { return z[1] === tz; })) extraZones.push([(v || "").trim(), tz]);
+              q.value = ""; autoGrow(); renderClock();
+              return true;
+            }
             // Offset de una zona respecto a UTC (minutos) y formato de diferencia con signo (+5, -1, +5:30).
             function tzOffsetMinutes(tz, date) {
               var p = new Intl.DateTimeFormat("en-US", { timeZone: tz, hour12: false, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" })
@@ -2248,7 +2272,7 @@
             }
             function renderClock() {
               var now = new Date(), bog = tzOffsetMinutes("America/Bogota", now);
-              var cards = ZONES.map(function (z) {
+              var cards = ZONES.concat(extraZones).map(function (z) {
                 var dia, hora, diff;
                 try {
                   dia  = new Intl.DateTimeFormat("es", { timeZone: z[1], weekday: "long" }).format(now);
@@ -2284,7 +2308,7 @@
               }
               if (mode === "searx") { open2("https://search.${d}/search?q=" + encodeURIComponent(v)); return; }
               if (mode === "search") { open2("https://noai.duckduckgo.com/?q=" + encodeURIComponent(v)); return; }
-              if (mode === "clock") { renderClock(); return; }
+              if (mode === "clock") { if (v) addClock(v); else renderClock(); return; }   // escribe un lugar + Enter => reloj nuevo
               if (mode === "tr") {
                 // Formato "texto origen destino". Dos códigos => origen y destino; uno => destino (origen
                 // auto); sin códigos => auto a español. Traducción mismo origen (LibreTranslate local en
