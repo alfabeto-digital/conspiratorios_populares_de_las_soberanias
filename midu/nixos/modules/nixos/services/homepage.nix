@@ -2243,7 +2243,7 @@
             function stepMode(dir) { var i = SUBMODES.indexOf(mode); if (i < 0) i = 0; setMode(SUBMODES[(i + dir + SUBMODES.length) % SUBMODES.length]); q.focus(); }
             // Elementos navegables con flechas, en orden del DOM: las cabeceras de servicio, los enlaces de la
             // Agenda y, cuando un widget está abierto (acordeón), los enlaces DENTRO de ese widget importado.
-            function resultItems() { return [].slice.call(res.querySelectorAll(".midu-svc-head, .midu-app-link, .midu-svc-body a[href]")); }
+            function resultItems() { return [].slice.call(res.querySelectorAll(".midu-svc-head, .midu-app-link, .midu-svc-body a[href]:not(.service-title-text)")); }
             box.addEventListener("keydown", function (e) {
               var inRes = !!(e.target.closest && e.target.closest(".midu-sresult"));
               if (e.key === "Escape") { e.preventDefault(); dismissSearch(); q.blur(); return; }
@@ -2261,7 +2261,7 @@
               if (inRes && (e.key === "ArrowDown" || e.key === "ArrowRight" || e.key === "ArrowUp" || e.key === "ArrowLeft")) {
                 e.preventDefault();
                 var list = resultItems(); if (!list.length) return;
-                var idx = list.indexOf(e.target.closest(".midu-svc-head, .midu-app-link, .midu-svc-body a[href]")); if (idx < 0) idx = 0;
+                var idx = list.indexOf(e.target.closest(".midu-svc-head, .midu-app-link, .midu-svc-body a[href]:not(.service-title-text)")); if (idx < 0) idx = 0;
                 var d = (e.key === "ArrowDown" || e.key === "ArrowRight") ? 1 : -1;
                 list[(idx + d + list.length) % list.length].focus();
                 return;
