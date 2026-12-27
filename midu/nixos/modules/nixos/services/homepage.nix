@@ -2197,7 +2197,9 @@
                 ddgIco.textContent = m === "apps" ? "\u{F233}" : m === "kb" ? "\u{F02D}" : m === "search" ? "\u{F01E5}" : "\u{F059F}";
                 centerIco(ddgIco);
               }
-              q.placeholder = "ctrl + k: " + LABEL[m]; q.setAttribute("aria-label", LABEL[m]);
+              // El prefijo "ctrl + k:" solo en escritorio (en móvil no hay atajo de teclado).
+              var kbPrefix = (window.matchMedia && window.matchMedia("(max-width: 899px)").matches) ? "" : "ctrl + k: ";
+              q.placeholder = kbPrefix + LABEL[m]; q.setAttribute("aria-label", LABEL[m]);
               if (m === "cur") showRates();          // convertir: precios + catálogo de monedas
               else if (m === "tr") showLangs();        // traducir: catálogo de idiomas
               else if (m === "clock") showClock();     // reloj: horas de los lugares
@@ -2236,21 +2238,39 @@
             ];
             var extraZones = [];   // relojes añadidos por la persona (por nombre de lugar), durante la sesión.
             var clockTimer = null;
-            // Resuelve un nombre de lugar a una zona horaria: casa contra la lista de zonas del navegador por el
-            // segmento de ciudad (p. ej. "tokio"/"tokyo" -> "Asia/Tokyo") o acepta un id de zona escrito tal cual
-            // ("Asia/Tokyo"). Devuelve el id de zona o null.
+            // Normaliza para comparar: quita acentos, pasa a minúsculas y cambia "_" por espacio.
+            function norm(s) { return (s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[_]+/g, " ").trim(); }
+            // Nombres comunes (español/exónimos) -> zona horaria, porque los ids de zona usan nombres en inglés.
+            var TZ_ALIAS = {
+              "londres": "Europe/London", "tokio": "Asia/Tokyo", "nueva york": "America/New_York",
+              "ciudad de mexico": "America/Mexico_City", "mexico": "America/Mexico_City", "bogota": "America/Bogota",
+              "madrid": "Europe/Madrid", "paris": "Europe/Paris", "roma": "Europe/Rome", "moscu": "Europe/Moscow",
+              "pekin": "Asia/Shanghai", "beijing": "Asia/Shanghai", "el cairo": "Africa/Cairo", "lima": "America/Lima",
+              "buenos aires": "America/Argentina/Buenos_Aires", "sao paulo": "America/Sao_Paulo", "santiago": "America/Santiago",
+              "berlin": "Europe/Berlin", "lisboa": "Europe/Lisbon", "atenas": "Europe/Athens", "estambul": "Europe/Istanbul",
+              "dubai": "Asia/Dubai", "yakarta": "Asia/Jakarta", "seul": "Asia/Seoul", "sidney": "Australia/Sydney", "gaza": "Asia/Gaza"
+            };
+            // Resuelve un nombre de lugar a una zona horaria: alias comunes, luego la lista de zonas del navegador
+            // (por ciudad: exacto, contiene o por palabra), y por último un id de zona escrito tal cual.
             function findTZ(name) {
-              var qn = (name || "").trim().toLowerCase().replace(/\s+/g, "_"); if (!qn) return null;
+              var nq = norm(name); if (!nq) return null;
+              if (TZ_ALIAS[nq]) return TZ_ALIAS[nq];
               var list = [];
               try { list = Intl.supportedValuesOf ? Intl.supportedValuesOf("timeZone") : []; } catch (e) { list = []; }
-              var exact = null, partial = null;
+              var contains = null;
               for (var i = 0; i < list.length; i++) {
-                var tz = list[i], city = tz.split("/").pop().toLowerCase();
-                if (city === qn) { exact = tz; break; }
-                if (!partial && (city.indexOf(qn) !== -1 || tz.toLowerCase().indexOf(qn) !== -1)) partial = tz;
+                var city = norm(list[i].split("/").pop());
+                if (city === nq) return list[i];
+                if (!contains && (city.indexOf(nq) !== -1 || nq.indexOf(city) !== -1)) contains = list[i];
               }
-              if (!exact && !partial) { try { new Intl.DateTimeFormat("en", { timeZone: (name || "").trim() }); return (name || "").trim(); } catch (e2) { } }
-              return exact || partial;
+              if (contains) return contains;
+              var qwords = nq.split(/\s+/).filter(function (w) { return w.length >= 3; });
+              for (var j = 0; j < list.length && qwords.length; j++) {
+                var cw = norm(list[j].split("/").pop()).split(/\s+/);
+                for (var k = 0; k < qwords.length; k++) { if (cw.indexOf(qwords[k]) !== -1) return list[j]; }
+              }
+              try { new Intl.DateTimeFormat("en", { timeZone: (name || "").trim() }); return (name || "").trim(); } catch (e2) { }
+              return null;
             }
             // Añade un reloj nuevo con el nombre del lugar escrito (si se resuelve la zona). Evita duplicados.
             function addClock(v) {
@@ -2308,7 +2328,7 @@
               }
               if (mode === "searx") { open2("https://search.${d}/search?q=" + encodeURIComponent(v)); return; }
               if (mode === "search") { open2("https://noai.duckduckgo.com/?q=" + encodeURIComponent(v)); return; }
-              if (mode === "clock") { if (v) addClock(v); else renderClock(); return; }   // escribe un lugar + Enter => reloj nuevo
+              if (mode === "clock") { if (!v || !addClock(v)) renderClock(); return; }   // escribe un lugar + Enter => reloj nuevo; si no se encuentra, se mantiene la cuadrícula
               if (mode === "tr") {
                 // Formato "texto origen destino". Dos códigos => origen y destino; uno => destino (origen
                 // auto); sin códigos => auto a español. Traducción mismo origen (LibreTranslate local en
