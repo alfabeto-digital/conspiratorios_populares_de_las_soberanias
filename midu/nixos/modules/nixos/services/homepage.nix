@@ -889,12 +889,27 @@
         .midu-search .midu-wx-place:focus-visible { outline: none; box-shadow: inset 2px 2px 5px var(--glass-shadow), inset -2px -2px 5px var(--glass-hi), 0 0 0 2px var(--g-peach); }
         .midu-search .midu-wx-name { font-weight: bold; }
         .midu-search .midu-wx-sub { color: var(--gmuted); font-size: .82em; }
-        .midu-search .midu-wx-now { display: flex; align-items: center; gap: 14px; }
-        .midu-search .midu-wx-glyph { font-size: 3.2rem !important; line-height: 1; color: var(--gfg); }
-        .midu-search .midu-wx-temp { font-size: 2.2rem; font-weight: 700; color: var(--gfg); }
-        .midu-search .midu-wx-meta { display: flex; flex-direction: column; min-width: 0; }
+        /* Widget del clima del lugar elegido: clima actual + lluvia/humedad/viento + próximas horas (estilo del
+           bloque reloj + clima de la cabecera). */
+        .midu-search .midu-wx-widget { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+        .midu-search .midu-wx-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 28px; }
+        .midu-search .midu-wx-cur { display: flex; align-items: center; gap: 12px; }
+        .midu-search .midu-wx-glyph { font-size: 3.8rem !important; line-height: 1; color: var(--gfg); }
+        .midu-search .midu-wx-cur-meta { display: flex; flex-direction: column; min-width: 0; }
+        .midu-search .midu-wx-temp { font-size: 2.4rem; font-weight: 700; line-height: 1.05; color: var(--gfg); }
         .midu-search .midu-wx-place2 { font-weight: bold; }
         .midu-search .midu-wx-desc { color: var(--gmuted); font-size: .9em; }
+        .midu-search .midu-wx-stats { display: flex; flex-wrap: wrap; gap: 18px; }
+        .midu-search .midu-wx-stat { display: flex; flex-direction: column; align-items: center; gap: 1px; }
+        .midu-search .midu-wx-stat-ico { font-size: 1.5rem !important; line-height: 1; color: var(--gfg); }
+        .midu-search .midu-wx-stat-val { font-weight: 700; color: var(--gfg); }
+        .midu-search .midu-wx-stat-lbl { color: var(--gmuted); font-size: .78em; }
+        .midu-search .midu-wx-hours { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; }
+        .midu-search .midu-wx-h { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 56px; }
+        .midu-search .midu-wx-ht { color: var(--gmuted); font-size: .9rem; }
+        .midu-search .midu-wx-hg { font-size: 1.7rem !important; line-height: 1; color: var(--gfg); }
+        .midu-search .midu-wx-htemp { font-weight: 700; color: var(--gfg); }
+        .midu-search .midu-wx-hrain { color: var(--g-peach); font-size: .8rem; }
         @media (max-width: 900px) { .midu-search .midu-sresult { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
         @media (max-width: 560px) { .midu-search .midu-sresult { grid-template-columns: 1fr; } }
         /* Encabezados de sección como TARJETAS (caja de glifo + barra de título), al estilo de las tarjetas
@@ -2299,19 +2314,50 @@
             }
             function showWeatherFor(lat, lon, name) {
               showMsg("Cargando clima…");
-              fetch("https://api.open-meteo.com/v1/forecast?latitude=" + lat + "&longitude=" + lon + "&current_weather=true&timezone=auto")
+              var url = "https://api.open-meteo.com/v1/forecast?latitude=" + lat + "&longitude=" + lon
+                + "&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m"
+                + "&hourly=temperature_2m,weather_code,precipitation_probability"
+                + "&timezone=auto&forecast_days=2";
+              fetch(url)
                 .then(function (r) { return r.ok ? r.json() : null; })
                 .then(function (d) {
-                  var cw = d && d.current_weather; if (!cw) { showMsg("No se pudo cargar el clima"); return; }
-                  var wd = wmoDesc(cw.weathercode);
-                  res.innerHTML = '<div class="midu-sr-full midu-wx-now">'
-                    + '<span class="midu-wx-glyph midu-glyph-ink">' + wd[1] + '</span>'
-                    + '<span class="midu-wx-temp">' + Math.round(cw.temperature) + '°</span>'
-                    + '<span class="midu-wx-meta"><span class="midu-wx-place2">' + esc(name || "") + '</span>'
-                    + '<span class="midu-wx-desc">' + esc(wd[0]) + ' · viento ' + Math.round(cw.windspeed) + ' km/h</span></span>'
-                    + '</div>';
+                  if (!d || !d.current) { showMsg("No se pudo cargar el clima"); return; }
+                  var cur = d.current, h = d.hourly || {}, times = h.time || [];
+                  var wd = wmoDesc(cur.weather_code);
+                  // índice de la hora actual en el arreglo horario (hora local del lugar).
+                  var ct = (cur.time || "").slice(0, 13), idx = 0;
+                  for (var i = 0; i < times.length; i++) { if (times[i].slice(0, 13) === ct) { idx = i; break; } }
+                  var rainNow = (h.precipitation_probability && h.precipitation_probability[idx] != null) ? h.precipitation_probability[idx] : 0;
+                  // próximas 6 horas (desde la siguiente a la actual).
+                  var hoursHTML = "";
+                  for (var j = idx + 1; j <= idx + 6 && j < times.length; j++) {
+                    var hw = wmoDesc(h.weather_code ? h.weather_code[j] : 0);
+                    var hp = (h.precipitation_probability && h.precipitation_probability[j] != null) ? h.precipitation_probability[j] : null;
+                    hoursHTML += "<div class='midu-wx-h'><span class='midu-wx-ht'>" + esc(times[j].slice(11, 16)) + "</span>"
+                      + "<span class='midu-wx-hg midu-glyph-ink'>" + hw[1] + "</span>"
+                      + "<span class='midu-wx-htemp'>" + (h.temperature_2m ? Math.round(h.temperature_2m[j]) : "—") + "°</span>"
+                      + (hp != null ? "<span class='midu-wx-hrain'>" + hp + "%</span>" : "") + "</div>";
+                  }
+                  function stat(glyph, val, label) {
+                    return "<div class='midu-wx-stat'><span class='midu-wx-stat-ico midu-glyph-ink'>" + glyph + "</span>"
+                      + "<span class='midu-wx-stat-val'>" + val + "</span><span class='midu-wx-stat-lbl'>" + label + "</span></div>";
+                  }
+                  res.innerHTML = "<div class='midu-sr-full midu-wx-widget'>"
+                    + "<div class='midu-wx-top'>"
+                    +   "<div class='midu-wx-cur'><span class='midu-wx-glyph midu-glyph-ink'>" + wd[1] + "</span>"
+                    +     "<div class='midu-wx-cur-meta'><span class='midu-wx-temp'>" + Math.round(cur.temperature_2m) + "°</span>"
+                    +       "<span class='midu-wx-place2'>" + esc(name || "") + "</span>"
+                    +       "<span class='midu-wx-desc'>" + esc(wd[0]) + "</span></div></div>"
+                    +   "<div class='midu-wx-stats'>"
+                    +     stat("\u{F0597}", rainNow + "%", "lluvia")
+                    +     stat("\u{F058E}", Math.round(cur.relative_humidity_2m) + "%", "humedad")
+                    +     stat("\u{F059D}", Math.round(cur.wind_speed_10m) + " km/h", "viento")
+                    +   "</div>"
+                    + "</div>"
+                    + (hoursHTML ? "<div class='midu-wx-hours'>" + hoursHTML + "</div>" : "")
+                    + "</div>";
                   res.hidden = false;
-                  var g = res.querySelector(".midu-wx-glyph"); if (g) centerIco(g);
+                  res.querySelectorAll(".midu-wx-widget .midu-glyph-ink").forEach(centerIco);
                 })
                 .catch(function () { showMsg("Error al cargar el clima"); });
             }
