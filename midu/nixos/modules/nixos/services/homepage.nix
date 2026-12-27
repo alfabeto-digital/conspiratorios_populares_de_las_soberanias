@@ -719,12 +719,6 @@
           /* Doble espacio arriba y abajo del bloque reloj + clima (widget principal): arriba, al gap de 18px
              del contenedor le sumamos 18px (= 36); abajo, como es el último hijo no hay gap, ponemos 36px. */
           #midu-dtw { margin-top: 18px !important; margin-bottom: 36px !important; }
-          /* En móvil reducimos la fila de horas (si no, con el tamaño mayor de escritorio desbordaría). */
-          #midu-dtw .midu-wc-hours { gap: 14px !important; }
-          #midu-dtw .midu-wc-h { min-width: 54px !important; }
-          #midu-dtw .midu-wc-ht { font-size: .95rem !important; }
-          #midu-dtw .midu-wc-hg { font-size: 1.65rem !important; }
-          #midu-dtw .midu-wc-htemp { font-size: 1.05rem !important; }
         }
 
         /* En desktop, el doble de separación entre el bloque reloj + clima y las tarjetas de abajo (próximos
