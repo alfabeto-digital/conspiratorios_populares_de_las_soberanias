@@ -898,6 +898,10 @@
           grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
         }
 
+        /* La capa con subcategoría tampoco se pliega (su panel lo forzamos a display:contents por JS; plegarla
+           lo desmontaría). La hacemos no interactiva, como las subcapas. */
+        .subgroup:not(.subgroup .subgroup):has(.subgroup) > button.group { pointer-events: none !important; }
+
         /* ===== Subcapas (Enrutamiento, Colaboración): efecto HUNDIDO y NO minimizables (sin chevron). ===== */
         .subgroup .subgroup > button.group { pointer-events: none !important; }
         .subgroup .subgroup > button.group > .midu-group-glyph,
@@ -1811,7 +1815,24 @@
               centerIco(ink);
             });
           }
-          function renderAll() { renderForecast(); renderAgenda(); renderWeatherClock(); renderLinks(); tagCards(); injectGroupGlyphs(); setAgendaGlyphs(); }
+          // gethomepage pliega cada grupo con un panel (div#headlessui-disclosure-panel) que trae la clase
+          // Tailwind "block!" = display:block !important. Esa utilidad vive en una cascade layer y, para
+          // declaraciones !important, las capas le ganan al CSS sin capa (el nuestro); por eso NO podemos
+          // aplanar el panel desde customCSS (se queda en block y rompe la cadena del grid). Lo forzamos por
+          // estilo inline, que sí gana a las capas: en las capas con subcategoría (Comunicaciones, Procesamiento)
+          // ponemos sus dos paneles (el de la capa y el de la subcapa) en display:contents, para que la lista de
+          // la capa, la cabecera de la subcapa y la lista de la subcapa queden como items directos del grid de la
+          // capa (donde el customCSS ya les asignó columna/fila).
+          function flattenSubcapaPanels() {
+            document.querySelectorAll(".services-group.subgroup").forEach(function (g) {
+              if (g.parentElement && g.parentElement.closest(".services-group.subgroup")) return; // es subcapa: saltar
+              if (!g.querySelector(".services-group.subgroup")) return;                             // sin subcapa: saltar
+              g.querySelectorAll('[id^="headlessui-disclosure-panel"]').forEach(function (p) {
+                if (p.style.display !== "contents") p.style.setProperty("display", "contents", "important");
+              });
+            });
+          }
+          function renderAll() { renderForecast(); renderAgenda(); renderWeatherClock(); renderLinks(); tagCards(); injectGroupGlyphs(); setAgendaGlyphs(); flattenSubcapaPanels(); }
           function fetchJSON(url, key, render) {
             fetch(url, { cache: "no-store", credentials: "same-origin" })
               .then(function (r) { return r.ok ? r.json() : null; })
