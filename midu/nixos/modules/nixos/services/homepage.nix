@@ -823,6 +823,8 @@
           outline: none; color: var(--g-peach);
           box-shadow: inset 2px 2px 5px var(--glass-shadow), inset -2px -2px 5px var(--glass-hi), 0 0 0 2px var(--g-peach);
         }
+        /* Foco en los enlaces DENTRO de un widget importado (navegación con flechas): halo peach. */
+        .midu-search .midu-svc-body a:focus-visible { outline: none; border-radius: 8px; box-shadow: 0 0 0 2px var(--g-peach); }
         .midu-search .midu-app-ic { flex: 0 0 auto; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; }
         .midu-search .midu-app-ic img, .midu-search .midu-app-ic svg { width: 100%; height: 100%; object-fit: contain; }
         .midu-search .midu-app-ic .midu-glyph-ink { font-size: 18px !important; line-height: 1 !important; transform: none !important; }
@@ -2234,7 +2236,9 @@
             //  - ESC: cierra. Enter en el input: ejecuta.
             var SUBMODES = ["apps", "searx", "search", "tr", "cur", "calc", "clock"];
             function stepMode(dir) { var i = SUBMODES.indexOf(mode); if (i < 0) i = 0; setMode(SUBMODES[(i + dir + SUBMODES.length) % SUBMODES.length]); q.focus(); }
-            function resultItems() { return [].slice.call(res.querySelectorAll(".midu-svc-head, .midu-app-link")); }
+            // Elementos navegables con flechas, en orden del DOM: las cabeceras de servicio, los enlaces de la
+            // Agenda y, cuando un widget está abierto (acordeón), los enlaces DENTRO de ese widget importado.
+            function resultItems() { return [].slice.call(res.querySelectorAll(".midu-svc-head, .midu-app-link, .midu-svc-body a[href]")); }
             box.addEventListener("keydown", function (e) {
               var inRes = !!(e.target.closest && e.target.closest(".midu-sresult"));
               if (e.key === "Escape") { e.preventDefault(); dismissSearch(); q.blur(); return; }
@@ -2252,7 +2256,7 @@
               if (inRes && (e.key === "ArrowDown" || e.key === "ArrowRight" || e.key === "ArrowUp" || e.key === "ArrowLeft")) {
                 e.preventDefault();
                 var list = resultItems(); if (!list.length) return;
-                var idx = list.indexOf(e.target.closest(".midu-svc-head, .midu-app-link")); if (idx < 0) idx = 0;
+                var idx = list.indexOf(e.target.closest(".midu-svc-head, .midu-app-link, .midu-svc-body a[href]")); if (idx < 0) idx = 0;
                 var d = (e.key === "ArrowDown" || e.key === "ArrowRight") ? 1 : -1;
                 list[(idx + d + list.length) % list.length].focus();
                 return;
