@@ -792,15 +792,40 @@
            escritorio que baja a 2 y luego a 1 en móvil. Los mensajes de una línea ocupan todo el ancho. */
         .midu-search .midu-sresult {
           flex: 1 1 100%; color: var(--gmuted); font-size: 1.08rem; padding: 2px 4px;
-          display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px 16px;
+          display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 16px;
+          max-height: 60vh; overflow-y: auto;
         }
         .midu-search .midu-sresult[hidden] { display: none; }
         .midu-search .midu-sr-item { min-width: 0; }
         .midu-search .midu-sr-full { grid-column: 1 / -1; }
-        /* Resultados del modo servicios (opción B): clones de la tarjeta REAL, expandidos (ícono + nombre + datos
-           del widget + glifos de URL), reutilizando el estilo de .service-card.expanded. El contenedor de
-           resultados pasa a bloque (para que el ul de clones ocupe todo el ancho) y con scroll si son muchos. */
-        .midu-search .midu-sresult:has(.midu-sresult-list) { display: block !important; max-height: 60vh; overflow-y: auto; }
+        /* Lista de servicios: cada ítem = ícono + nombre (tarjeta de vidrio hundido). Los de la Agenda son enlaces
+           (midu-app-link); los demás, acordeones (midu-svc) que importan su widget al pulsar. */
+        .midu-search .midu-app {
+          display: flex; align-items: center; gap: 8px; text-decoration: none; cursor: pointer;
+          color: var(--gfg); min-width: 0; align-self: start;
+        }
+        .midu-search .midu-svc-head {
+          display: flex; align-items: center; gap: 8px; width: 100%; cursor: pointer;
+          color: var(--gfg); text-align: left;
+          padding: 6px 10px; border-radius: 10px;
+          background: var(--ev-bg); border: 1px solid var(--glass-edge);
+          box-shadow: inset 2px 2px 5px var(--glass-shadow), inset -2px -2px 5px var(--glass-hi);
+        }
+        .midu-search .midu-app-link {
+          padding: 6px 10px; border-radius: 10px;
+          background: var(--ev-bg); border: 1px solid var(--glass-edge);
+          box-shadow: inset 2px 2px 5px var(--glass-shadow), inset -2px -2px 5px var(--glass-hi);
+        }
+        .midu-search .midu-app:hover, .midu-search .midu-svc-head:hover { color: var(--g-peach); }
+        .midu-search .midu-app-ic { flex: 0 0 auto; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; }
+        .midu-search .midu-app-ic img, .midu-search .midu-app-ic svg { width: 100%; height: 100%; object-fit: contain; }
+        .midu-search .midu-app-ic .midu-glyph-ink { font-size: 18px !important; line-height: 1 !important; transform: none !important; }
+        .midu-search .midu-app-nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        /* Acordeón: el ítem abierto ocupa toda la fila y muestra el widget importado debajo de su cabecera. */
+        .midu-search .midu-svc { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+        .midu-search .midu-svc.midu-open { grid-column: 1 / -1; }
+        .midu-search .midu-svc-body { width: 100%; }
+        .midu-search .midu-svc-body:empty { display: none; }
         .midu-search .midu-sresult-list { width: 100%; }
         /* Separador de sección: línea superior a todo el ancho + título peach. */
         .midu-search .midu-sr-head { grid-column: 1 / -1; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--glass-edge); color: var(--g-peach); font-weight: bold; }
@@ -1942,9 +1967,15 @@
                 var name = (c.textContent || "").trim();
                 var a = card.querySelector("a.service-icon[href], a[href]");
                 var href = a ? a.getAttribute("href") : null;
-                // Reusamos el ícono de la tarjeta: si le pusimos un glifo Nerd propio (p. ej. EuroOffice), ese
-                // glifo; si no, el ícono nativo (img de dashboard-icons o svg/máscara de mdi) tal cual.
-                return (name && href) ? { name: name, card: card } : null;
+                // Ícono para la lista: si la tarjeta tiene glifo Nerd propio (Agenda, EuroOffice), ese glifo; si
+                // no, el ícono nativo (img de dashboard-icons o svg/máscara de mdi) tal cual.
+                var ic = card.querySelector(".service-icon");
+                var inkEl = ic ? ic.querySelector(".midu-glyph-ink") : null;
+                var icon = inkEl ? '<span class="midu-glyph-ink">' + (inkEl.textContent || "") + "</span>"
+                                 : (ic ? ic.innerHTML : "");
+                // Agenda: no se importa su widget (Calendario, Próximos eventos, Pronóstico); se deja como enlace.
+                var isAgenda = !!card.closest("#cal-agenda, #cal-mes, #clima-8d");
+                return (name && href) ? { name: name, card: card, href: href, icon: icon, agenda: isAgenda } : null;
               }).filter(Boolean);
             }
             function matchApps(v) {
@@ -1952,40 +1983,61 @@
               if (!qn) return [];
               return appList().filter(function (a) { return a.name.toLowerCase().indexOf(qn) !== -1; });
             }
-            // Resultados del modo servicios: TRAEMOS la tarjeta real (opción B). Clonamos cada tarjeta que
-            // coincide, la mostramos EXPANDIDA (ícono + nombre + datos del widget + glifos de URL) reutilizando el
-            // estilo de tarjeta expandida que ya existe (por eso envolvemos los clones en un ul.services-list), y
-            // ponemos todos sus enlaces a abrir en pestaña nueva. Los DATOS del widget son una instantánea del
-            // momento del clon; se refrescan cada 30 s mientras el buscador está enfocado (ver appsTimer).
+            // Importa una COPIA del widget de una tarjeta: la clona EXPANDIDA (ícono + nombre + datos del widget +
+            // glifos de URL), reutilizando el estilo de .service-card.expanded (por eso la envuelve en un
+            // ul.services-list), con todos sus enlaces abriendo en pestaña nueva. Los ids se quitan (evita ids
+            // duplicados y que el contenedor herede reglas #id). Los datos son una instantánea del momento del clic.
+            function buildClone(card) {
+              var ul = document.createElement("ul"); ul.className = "services-list midu-sresult-list";
+              var li = document.createElement("li"); li.className = "service";
+              var clone = card.cloneNode(true);
+              clone.classList.add("expanded");
+              clone.removeAttribute("id");
+              clone.querySelectorAll("[id]").forEach(function (e) { e.removeAttribute("id"); });
+              // En íconos con glifo propio (EuroOffice), mostrar SOLO el glifo (lo hacía la regla #id original).
+              clone.querySelectorAll(".service-icon").forEach(function (ic) {
+                if (ic.querySelector(".midu-glyph-ink")) {
+                  [].slice.call(ic.children).forEach(function (ch) { if (!ch.classList.contains("midu-glyph-ink")) ch.style.display = "none"; });
+                }
+              });
+              clone.querySelectorAll("a[href]").forEach(function (x) { x.setAttribute("target", "_blank"); x.setAttribute("rel", "noopener"); });
+              li.appendChild(clone); ul.appendChild(li);
+              return ul;
+            }
+            // Resultados del modo servicios: la LISTA INICIAL es compacta (ícono + nombre) con TODOS los servicios.
+            // Los de la Agenda son enlaces directos (su widget no se importa; mantienen su enlace original). Los
+            // demás son acordeones: al pulsarlos importan una copia de su widget (con enlaces) debajo.
             function showApps(v) {
               var qn = (v || "").trim();
               var list = qn ? matchApps(v) : appList();   // sin texto: catálogo completo de servicios
               if (!list.length) { showMsg("Sin servicios que coincidan"); return; }
-              var ul = document.createElement("ul");
-              ul.className = "services-list midu-sresult-list";
+              res.innerHTML = "";
               list.forEach(function (a) {
-                var li = document.createElement("li"); li.className = "service";
-                var clone = a.card.cloneNode(true);
-                clone.classList.add("expanded");                         // mostrarla expandida (con su widget)
-                // Quitamos los ids del clon: evita ids duplicados y que el ul herede reglas #id (p. ej. que
-                // :has(#cal-mes) rompa el contenedor de resultados al clonar la tarjeta del Calendario).
-                clone.removeAttribute("id");
-                clone.querySelectorAll("[id]").forEach(function (e) { e.removeAttribute("id"); });
-                // En íconos con glifo propio (Agenda, EuroOffice), mostrar SOLO el glifo (lo hacía la regla #id
-                // original, que ya no aplica sin id): ocultamos el ícono nativo que queda al lado.
-                clone.querySelectorAll(".service-icon").forEach(function (ic) {
-                  if (ic.querySelector(".midu-glyph-ink")) {
-                    [].slice.call(ic.children).forEach(function (ch) { if (!ch.classList.contains("midu-glyph-ink")) ch.style.display = "none"; });
-                  }
+                var ico = '<span class="midu-app-ic">' + a.icon + "</span>";
+                var nm = '<span class="midu-app-nm">' + esc(a.name) + "</span>";
+                if (a.agenda) {   // Agenda: enlace directo, sin importar widget
+                  var link = document.createElement("a");
+                  link.className = "midu-app midu-app-link"; link.href = a.href;
+                  link.setAttribute("target", "_blank"); link.setAttribute("rel", "noopener");
+                  link.innerHTML = ico + nm;
+                  res.appendChild(link);
+                  return;
+                }
+                // Servicio: cabecera clicable + cuerpo donde se importa el widget al pulsar (acordeón).
+                var item = document.createElement("div"); item.className = "midu-app midu-svc";
+                var head = document.createElement("button"); head.type = "button"; head.className = "midu-svc-head";
+                head.innerHTML = ico + nm;
+                var body = document.createElement("div"); body.className = "midu-svc-body";
+                head.addEventListener("click", function () {
+                  if (item.classList.contains("midu-open")) { item.classList.remove("midu-open"); body.innerHTML = ""; return; }
+                  body.innerHTML = ""; body.appendChild(buildClone(a.card)); item.classList.add("midu-open");
+                  body.querySelectorAll(".midu-glyph-ink, .midu-link-glyph, .midu-ico").forEach(centerIco);
                 });
-                clone.querySelectorAll("a[href]").forEach(function (x) { // todos los enlaces abren en pestaña nueva
-                  x.setAttribute("target", "_blank"); x.setAttribute("rel", "noopener");
-                });
-                li.appendChild(clone); ul.appendChild(li);
+                item.appendChild(head); item.appendChild(body);
+                res.appendChild(item);
               });
-              res.innerHTML = ""; res.appendChild(ul); res.hidden = false;
-              // Re-centramos los glifos de los clones (el truco de la tinta) por si el transform heredado no cuadra.
-              res.querySelectorAll(".midu-glyph-ink, .midu-link-glyph, .midu-ico").forEach(centerIco);
+              res.hidden = false;
+              res.querySelectorAll(".midu-app-ic .midu-glyph-ink, .midu-app-ic .midu-ico").forEach(centerIco);
             }
             function setMode(m) {
               mode = m;
@@ -2185,21 +2237,15 @@
             // nítidos solo el buscador y sus respuestas inline (que viven dentro de .midu-search). Marcamos una
             // clase en el body y el CSS aplica el filtro de desenfoque a los contenedores; al perder el foco se
             // retira. (No usamos un velo superpuesto para no pelear con el apilamiento del buscador anidado.)
-            // Los DATOS de los widgets clonados son una instantánea; mientras el buscador está enfocado en modo
-            // servicios, re-clonamos cada 30 s para refrescarlos.
-            var appsTimer = null;
-            function startAppsRefresh() { stopAppsRefresh(); appsTimer = setInterval(function () { if (mode === "apps" && box.contains(document.activeElement)) showApps(q.value); }, 30000); }
-            function stopAppsRefresh() { if (appsTimer) { clearInterval(appsTimer); appsTimer = null; } }
             box.addEventListener("focusin", function () {
               document.body.classList.add("midu-search-active");
-              if (mode === "apps") { showApps(q.value); startAppsRefresh(); }   // catálogo + refresco de instantáneas
+              if (mode === "apps") showApps(q.value);   // al enfocar en modo servicios, mostramos el catálogo
             });
             box.addEventListener("focusout", function () {
               // pequeño retardo: si el foco pasa a otro elemento del propio buscador, no cerramos.
               setTimeout(function () {
                 if (!box.contains(document.activeElement)) {
                   document.body.classList.remove("midu-search-active");
-                  stopAppsRefresh();
                   if (mode === "apps") res.hidden = true;   // al salir, ocultamos el catálogo de servicios
                 }
               }, 0);
