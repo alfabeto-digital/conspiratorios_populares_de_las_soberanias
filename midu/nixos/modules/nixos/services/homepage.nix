@@ -878,6 +878,23 @@
         .midu-search .midu-ck-meta { display: flex; flex-direction: column; min-width: 0; }
         .midu-search .midu-ck-place { font-weight: bold; }
         .midu-search .midu-ck-sub { color: var(--gmuted); font-size: .8em; }
+        /* Clima: lista de lugares (botones de vidrio) y, al elegir uno, la tarjeta del clima actual. */
+        .midu-search .midu-wx-place {
+          display: flex; flex-direction: column; align-items: flex-start; gap: 2px; cursor: pointer; text-align: left;
+          color: var(--gfg); padding: 6px 10px; border-radius: 10px;
+          background: var(--ev-bg); border: 1px solid var(--glass-edge);
+          box-shadow: inset 2px 2px 5px var(--glass-shadow), inset -2px -2px 5px var(--glass-hi);
+        }
+        .midu-search .midu-wx-place:hover { color: var(--g-peach); }
+        .midu-search .midu-wx-place:focus-visible { outline: none; box-shadow: inset 2px 2px 5px var(--glass-shadow), inset -2px -2px 5px var(--glass-hi), 0 0 0 2px var(--g-peach); }
+        .midu-search .midu-wx-name { font-weight: bold; }
+        .midu-search .midu-wx-sub { color: var(--gmuted); font-size: .82em; }
+        .midu-search .midu-wx-now { display: flex; align-items: center; gap: 14px; }
+        .midu-search .midu-wx-glyph { font-size: 3.2rem !important; line-height: 1; color: var(--gfg); }
+        .midu-search .midu-wx-temp { font-size: 2.2rem; font-weight: 700; color: var(--gfg); }
+        .midu-search .midu-wx-meta { display: flex; flex-direction: column; min-width: 0; }
+        .midu-search .midu-wx-place2 { font-weight: bold; }
+        .midu-search .midu-wx-desc { color: var(--gmuted); font-size: .9em; }
         @media (max-width: 900px) { .midu-search .midu-sresult { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
         @media (max-width: 560px) { .midu-search .midu-sresult { grid-template-columns: 1fr; } }
         /* Encabezados de sección como TARJETAS (caja de glifo + barra de título), al estilo de las tarjetas
@@ -1989,6 +2006,7 @@
               searx: "Buscar (SearXNG)",
               search: "Buscar (DuckDuckGo)",
               tr: "Traducir (ej: hello en es)",
+              weather: "Clima de un lugar (escribe y Enter)",
               cur: "Convertir (ej: 100 usd cop)",
               calc: "Calcular (ej: 2+2*3)",
               clock: "Reloj mundial (escribe un lugar y Enter)"
@@ -2185,6 +2203,7 @@
                 // el botón convertir agrupa tres submodos: convertir, calcular y reloj.
                 var active = t === m
                   || (t === "ddg" && (m === "searx" || m === "search" || m === "apps" || m === "kb"))
+                  || (t === "tr" && (m === "tr" || m === "weather"))
                   || (t === "cur" && (m === "cur" || m === "calc" || m === "clock"));
                 b.classList.toggle("midu-active", active);
               });
@@ -2193,6 +2212,12 @@
               if (curIco) {
                 curIco.textContent = m === "calc" ? "\u{F0A9A}" : m === "clock" ? "\u{F43A}" : "\u{F0D6}";
                 centerIco(curIco);
+              }
+              // El botón traducir alterna su glifo: traducir (F05CA) / clima (F0595, parcialmente nublado).
+              var trIco = box.querySelector('.midu-sbtns button[data-t="tr"] .midu-ico');
+              if (trIco) {
+                trIco.textContent = m === "weather" ? "\u{F0595}" : "\u{F05CA}";
+                centerIco(trIco);
               }
               // El botón de búsqueda alterna su glifo: lupa (SearXNG) / pato (DuckDuckGo) / rejilla (servicios) /
               // libro (base de conocimientos). F233 = servicios, F02D = base de conocimientos.
@@ -2209,6 +2234,7 @@
               else if (m === "clock") showClock();     // reloj: horas de los lugares
               else if (m === "apps") { if (document.activeElement === q) showApps(q.value); else res.hidden = true; } // servicios: catálogo al enfocar
               else if (m === "kb") { if (document.activeElement === q) showKB(q.value); else res.hidden = true; }   // base de conocimientos
+              else if (m === "weather") res.hidden = true;   // clima: la lista aparece al buscar (Enter)
               else res.hidden = true;
             }
             // Separador de sección (línea + título a todo el ancho) y helper de celdas.
@@ -2233,6 +2259,61 @@
                 res.innerHTML = itemsHTML(items) + headSep("Monedas disponibles") + itemsHTML(CUR);
                 res.hidden = false;
               });
+            }
+            // Clima de un lugar (Open-Meteo, API pública con CORS). Al buscar (Enter) carga la LISTA de lugares
+            // que coinciden (geocoding); al pulsar uno, muestra su clima actual. Código WMO -> descripción + glifo.
+            function wmoDesc(c) {
+              if (c === 0) return ["Despejado", "\u{F0599}"];
+              if (c <= 3) return ["Parcialmente nublado", "\u{F0595}"];
+              if (c === 45 || c === 48) return ["Niebla", "\u{F0591}"];
+              if (c >= 51 && c <= 57) return ["Llovizna", "\u{F0597}"];
+              if (c >= 61 && c <= 67) return ["Lluvia", "\u{F0597}"];
+              if (c >= 71 && c <= 77) return ["Nieve", "\u{F0598}"];
+              if (c >= 80 && c <= 82) return ["Chubascos", "\u{F0596}"];
+              if (c >= 85 && c <= 86) return ["Chubascos de nieve", "\u{F0598}"];
+              if (c >= 95) return ["Tormenta", "\u{F0593}"];
+              return ["—", "\u{F0590}"];
+            }
+            function showWeatherSearch(v) {
+              var qn = (v || "").trim(); if (!qn) { res.hidden = true; return; }
+              showMsg("Buscando lugares…");
+              fetch("https://geocoding-api.open-meteo.com/v1/search?name=" + encodeURIComponent(qn) + "&count=8&language=es&format=json")
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .then(function (d) {
+                  if (mode !== "weather") return;
+                  var list = (d && d.results) || [];
+                  if (!list.length) { showMsg("Sin lugares para « " + esc(qn) + " »"); return; }
+                  res.innerHTML = list.map(function (p) {
+                    var sub = [p.admin1, p.country].filter(Boolean).join(", ");
+                    return '<button type="button" class="midu-wx-place" data-lat="' + p.latitude + '" data-lon="' + p.longitude + '" data-name="' + esc(p.name) + '">'
+                      + '<span class="midu-wx-name">' + esc(p.name) + '</span>'
+                      + (sub ? '<span class="midu-wx-sub">' + esc(sub) + '</span>' : '')
+                      + '</button>';
+                  }).join("");
+                  res.hidden = false;
+                  res.querySelectorAll(".midu-wx-place").forEach(function (b) {
+                    b.addEventListener("click", function () { showWeatherFor(b.dataset.lat, b.dataset.lon, b.dataset.name); });
+                  });
+                })
+                .catch(function () { if (mode === "weather") showMsg("Error al buscar lugares"); });
+            }
+            function showWeatherFor(lat, lon, name) {
+              showMsg("Cargando clima…");
+              fetch("https://api.open-meteo.com/v1/forecast?latitude=" + lat + "&longitude=" + lon + "&current_weather=true&timezone=auto")
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .then(function (d) {
+                  var cw = d && d.current_weather; if (!cw) { showMsg("No se pudo cargar el clima"); return; }
+                  var wd = wmoDesc(cw.weathercode);
+                  res.innerHTML = '<div class="midu-sr-full midu-wx-now">'
+                    + '<span class="midu-wx-glyph midu-glyph-ink">' + wd[1] + '</span>'
+                    + '<span class="midu-wx-temp">' + Math.round(cw.temperature) + '°</span>'
+                    + '<span class="midu-wx-meta"><span class="midu-wx-place2">' + esc(name || "") + '</span>'
+                    + '<span class="midu-wx-desc">' + esc(wd[0]) + ' · viento ' + Math.round(cw.windspeed) + ' km/h</span></span>'
+                    + '</div>';
+                  res.hidden = false;
+                  var g = res.querySelector(".midu-wx-glyph"); if (g) centerIco(g);
+                })
+                .catch(function () { showMsg("Error al cargar el clima"); });
             }
             // Reloj mundial: hora actual en varios lugares (como la imagen de referencia). Se refresca solo.
             var ZONES = [
@@ -2333,6 +2414,7 @@
               if (mode === "searx") { open2("https://search.${d}/search?q=" + encodeURIComponent(v)); return; }
               if (mode === "search") { open2("https://noai.duckduckgo.com/?q=" + encodeURIComponent(v)); return; }
               if (mode === "clock") { if (!v || !addClock(v)) renderClock(); return; }   // escribe un lugar + Enter => reloj nuevo; si no se encuentra, se mantiene la cuadrícula
+              if (mode === "weather") { showWeatherSearch(v); return; }   // escribe un lugar + Enter => lista de lugares
               if (mode === "tr") {
                 // Formato "texto origen destino". Dos códigos => origen y destino; uno => destino (origen
                 // auto); sin códigos => auto a español. Traducción mismo origen (LibreTranslate local en
@@ -2401,7 +2483,8 @@
                 if (t === "duckai") { open2("https://duck.ai"); return; }   // acción instantánea, sin modo
                 if (t === "ddg") { setMode(mode === "searx" ? "search" : mode === "search" ? "apps" : mode === "apps" ? "kb" : "searx"); q.focus(); return; }  // SearXNG -> DuckDuckGo -> servicios -> base de conocimientos (Enter ejecuta)
                 if (t === "cur") { setMode(mode === "cur" ? "calc" : mode === "calc" ? "clock" : "cur"); q.focus(); return; } // convertir -> calcular -> reloj
-                setMode(t); q.focus();                                      // tr: cambia de modo
+                if (t === "tr") { setMode(mode === "tr" ? "weather" : "tr"); q.focus(); return; }   // traducir <-> clima
+                setMode(t); q.focus();                                      // (otros) cambia de modo
               });
             });
             // Navegación por teclado del buscador (el handler va en `box`, así atiende tanto el input como los
@@ -2411,7 +2494,7 @@
             //    TAB ENTRA a los resultados (enfoca el primero); otro TAB sale al siguiente submodo.
             //  - Flechas: dentro de los resultados, se mueven entre los elementos.
             //  - ESC: cierra. Enter en el input: ejecuta.
-            var SUBMODES = ["searx", "search", "apps", "kb", "tr", "cur", "calc", "clock"];
+            var SUBMODES = ["searx", "search", "apps", "kb", "tr", "weather", "cur", "calc", "clock"];
             function stepMode(dir) { var i = SUBMODES.indexOf(mode); if (i < 0) i = 0; setMode(SUBMODES[(i + dir + SUBMODES.length) % SUBMODES.length]); q.focus(); }
             // Primer elemento al que entrar con Tab (la primera celda de la tabla).
             function resultItems() { return [].slice.call(res.querySelectorAll(".midu-svc-head, .midu-app-link")); }
