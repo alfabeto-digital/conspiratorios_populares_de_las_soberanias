@@ -699,13 +699,13 @@
         #midu-dtw .midu-wc-time { font-size: 3rem; font-weight: 700; line-height: 1; color: var(--gfg); }
         #midu-dtw .midu-wc-day { font-weight: 700; }
         #midu-dtw .midu-wc-date { color: var(--gmuted); font-size: 1.03rem; }
-        /* Fila de horas agrandada: es la fila más ANCHA del bloque, para que la parte de arriba quede centrada
-           sobre ella (y el glifo del clima no se corte). */
-        #midu-dtw .midu-wc-hours { display: flex; flex-wrap: wrap; justify-content: center; gap: 26px; }
-        #midu-dtw .midu-wc-h { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 82px; }
-        #midu-dtw .midu-wc-ht { color: var(--gmuted); font-size: 1.15rem; }
-        #midu-dtw .midu-wc-hg { font-family:"ShureTechMono Nerd Font","ProFont IIx Nerd Font",ui-monospace,monospace; font-size: 2.1rem; line-height: 1; }
-        #midu-dtw .midu-wc-htemp { font-weight: 700; font-size: 1.25rem; }
+        /* Fila de horas agrandada (incremento sobre los valores originales al 85%): es la fila más ANCHA del
+           bloque, para que la parte de arriba quede centrada sobre ella (y el glifo del clima no se corte). */
+        #midu-dtw .midu-wc-hours { display: flex; flex-wrap: wrap; justify-content: center; gap: 25px; }
+        #midu-dtw .midu-wc-h { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 78px; }
+        #midu-dtw .midu-wc-ht { color: var(--gmuted); font-size: 1.12rem; }
+        #midu-dtw .midu-wc-hg { font-family:"ShureTechMono Nerd Font","ProFont IIx Nerd Font",ui-monospace,monospace; font-size: 2.02rem; line-height: 1; }
+        #midu-dtw .midu-wc-htemp { font-weight: 700; font-size: 1.23rem; }
         @media (max-width: 640px) {
           /* móvil: título centrado en su fila; los íconos del sistema fluyen debajo (temp y RAID juntos).
              El row-gap de #widgets-wrap (18px) iguala el espacio título↔íconos con el espacio íconos↔buscador
