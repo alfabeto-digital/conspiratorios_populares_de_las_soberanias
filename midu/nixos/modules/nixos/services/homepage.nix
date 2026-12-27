@@ -796,8 +796,12 @@
            escritorio que baja a 2 y luego a 1 en móvil. Los mensajes de una línea ocupan todo el ancho. */
         .midu-search .midu-sresult {
           flex: 1 1 100%; color: var(--gmuted); font-size: 1.08rem;
-          /* Separador de una línea entre la fila del buscador + botones y los resultados. */
-          margin-top: 10px; padding: 12px 4px 2px; border-top: 1px solid var(--glass-edge);
+          /* Separador entre la fila del buscador + botones y los resultados: una línea CENTRADA al 70% del ancho
+             (30% más corta), dibujada como fondo (no como borde, que ocuparía todo el ancho). El padding-top es el
+             espacio entre esa línea y los resultados (doble que antes). */
+          margin-top: 10px; padding: 24px 4px 2px;
+          background-image: linear-gradient(to right, transparent 15%, var(--glass-edge) 15%, var(--glass-edge) 85%, transparent 85%);
+          background-repeat: no-repeat; background-size: 100% 1px; background-position: top center;
           display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 16px;
           max-height: 60vh; overflow-y: auto;
         }
@@ -866,7 +870,7 @@
         /* En escritorio, el widget importado (ancho de su contenido) se centra en la fila del acordeón. */
         @media (min-width: 900px) { .midu-search .midu-sresult-list { justify-content: center !important; } }
         /* Separador de sección: línea superior a todo el ancho + título peach. */
-        .midu-search .midu-sr-head { grid-column: 1 / -1; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--glass-edge); color: var(--g-peach); font-weight: bold; }
+        .midu-search .midu-sr-head { grid-column: 1 / -1; margin-top: 8px; color: var(--g-peach); font-weight: bold; }
         /* Reloj mundial: una tarjeta por lugar (hora grande + lugar y, debajo, diferencia · día). */
         .midu-search .midu-clocks { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
         .midu-search .midu-ck { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 10px; background: var(--ev-bg); border: 1px solid var(--glass-edge); box-shadow: inset 2px 2px 5px var(--glass-shadow), inset -2px -2px 5px var(--glass-hi); backdrop-filter: blur(6px); font-family: "ProFont IIx Nerd Font", ui-monospace, monospace; font-size: 0.9em; }
