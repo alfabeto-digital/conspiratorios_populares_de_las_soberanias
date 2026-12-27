@@ -2069,16 +2069,28 @@
                 .then(function (r) { return r.ok ? r.json() : null; })
                 .then(function (d) {
                   kbLoading = false;
-                  kbIndex = Array.isArray(d) ? d : ((d && (d.pages || d.data)) || []);
+                  // Hextra publica el índice como OBJETO indexado por URL: { "/ruta/": { title, content/data, … } }.
+                  // Lo normalizamos a lista, guardando la URL (la clave) en __url. También aceptamos array por si
+                  // cambiara el formato.
+                  var arr;
+                  if (Array.isArray(d)) arr = d;
+                  else if (d && typeof d === "object") arr = Object.keys(d).map(function (k) {
+                    var e = d[k]; if (e == null) e = {}; if (typeof e === "string") e = { title: e };
+                    e.__url = k; return e;
+                  });
+                  else arr = [];
+                  kbIndex = arr;
                   kbWaiters.forEach(function (w) { w(kbIndex); }); kbWaiters = [];
                 })
                 .catch(function () { kbLoading = false; var ws = kbWaiters; kbWaiters = []; ws.forEach(function (w) { w(); }); });
             }
             function kbFields(x) {
+              var title = x.title || x.name || x.heading || "";
+              var content = x.content || x.data || x.body || x.text || x.excerpt || x.summary || x.description || "";
               return {
-                title: x.title || x.name || x.heading || "",
-                url:   x.url || x.href || x.permalink || x.link || x.uri || "",
-                text:  ((x.title || "") + " " + (x.content || x.excerpt || x.summary || x.description || "")).toLowerCase()
+                title: title,
+                url:   x.__url || x.url || x.href || x.permalink || x.link || x.uri || "",
+                text:  (title + " " + content).toLowerCase()
               };
             }
             function kbUrl(u) { if (!u) return "https://info.${d}/"; if (/^https?:/.test(u)) return u; return "https://info.${d}" + (u.charAt(0) === "/" ? u : "/" + u); }
