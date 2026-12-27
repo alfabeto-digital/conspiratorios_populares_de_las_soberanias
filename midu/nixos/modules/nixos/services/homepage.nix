@@ -2226,7 +2226,7 @@
             function cycleSub(dir) { var subs = GROUPS[groupOf(mode)]; var si = (subs.indexOf(mode) + dir + subs.length) % subs.length; setMode(subs[si]); q.focus(); }
             q.addEventListener("keydown", function (e) {
               if (e.key === "Enter") { run(); return; }
-              if (e.key === "Escape") { q.blur(); return; }                                   // salir del buscador
+              if (e.key === "Escape") { dismissSearch(); q.blur(); return; }                   // salir del buscador
               if (e.key === "Tab") { e.preventDefault(); cycleGroup(e.shiftKey ? -1 : 1); return; }   // cambiar de modo
               if (e.key === "ArrowDown") { e.preventDefault(); cycleSub(1); return; }           // submodo siguiente
               if (e.key === "ArrowUp") { e.preventDefault(); cycleSub(-1); return; }            // submodo anterior
@@ -2237,19 +2237,18 @@
             // nítidos solo el buscador y sus respuestas inline (que viven dentro de .midu-search). Marcamos una
             // clase en el body y el CSS aplica el filtro de desenfoque a los contenedores; al perder el foco se
             // retira. (No usamos un velo superpuesto para no pelear con el apilamiento del buscador anidado.)
+            function dismissSearch() { document.body.classList.remove("midu-search-active"); if (mode === "apps") res.hidden = true; }
             box.addEventListener("focusin", function () {
               document.body.classList.add("midu-search-active");
-              if (mode === "apps") showApps(q.value);   // al enfocar en modo servicios, mostramos el catálogo
+              // Solo (re)construimos el catálogo cuando aún no está visible: así, al mover el foco DENTRO del
+              // buscador (p. ej. al pulsar la cabecera de un servicio), no se rearma la lista y el acordeón abre.
+              if (mode === "apps" && res.hidden) showApps(q.value);
             });
-            box.addEventListener("focusout", function () {
-              // pequeño retardo: si el foco pasa a otro elemento del propio buscador, no cerramos.
-              setTimeout(function () {
-                if (!box.contains(document.activeElement)) {
-                  document.body.classList.remove("midu-search-active");
-                  if (mode === "apps") res.hidden = true;   // al salir, ocultamos el catálogo de servicios
-                }
-              }, 0);
-            });
+            // Cerrar al hacer clic FUERA del buscador (robusto: no depende del foco, que en algunos navegadores no
+            // pasa al botón al hacer clic). Dentro del buscador (cabeceras, enlaces de los clones) no cierra.
+            document.addEventListener("mousedown", function (e) {
+              if (e.target.closest && !e.target.closest(".midu-search")) dismissSearch();
+            }, true);
             // centerIco vive ahora en el ámbito exterior (lo comparten los glifos del clima). Aquí solo recentramos.
             function recenter() { box.querySelectorAll(".midu-ico").forEach(centerIco); }
             recenter();
