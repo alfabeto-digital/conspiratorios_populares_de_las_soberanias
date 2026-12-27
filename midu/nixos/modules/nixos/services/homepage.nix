@@ -2312,9 +2312,9 @@
                   var i = links.indexOf(cur);
                   if (fwd) {
                     if (i < links.length - 1) links[i + 1].focus();
-                    else { var ng = nextGridAfter(svc); if (ng) ng.focus(); }
+                    else { var g1 = gridItems(); var ng = nextGridAfter(svc) || g1[0]; if (ng) ng.focus(); }   // último -> celda siguiente (wrap a la primera)
                   } else if (i > 0) { links[i - 1].focus(); }
-                  else if (horiz) { var pg = prevGridBefore(svc); if (pg) pg.focus(); }   // ← desde el ícono -> tabla
+                  else if (horiz) { var g2 = gridItems(); var pg = prevGridBefore(svc) || g2[g2.length - 1]; if (pg) pg.focus(); }   // ← desde el ícono -> celda anterior (wrap a la última)
                   else { var head = svc.querySelector(".midu-svc-head"); if (head) head.focus(); }   // ↑ desde el ícono -> cabecera
                   return;
                 }
@@ -2325,6 +2325,13 @@
                   var fl = widgetLinksIn(cur.closest(".midu-svc")); if (fl.length) { fl[0].focus(); return; }
                 }
                 var tgt = navMove(cur, e.key);
+                if (!tgt) {
+                  // Sin candidato 2D (borde de la tabla): DESBORDAMOS en el orden del DOM con wrap. Adelante/abajo
+                  // = +1 (fin de fila -> inicio de la siguiente; último -> primero); atrás/arriba = -1 (inicio de
+                  // fila -> fin de la anterior; primero -> último).
+                  var g = gridItems(); var ci = g.indexOf(cur);
+                  if (ci >= 0 && g.length) tgt = g[(ci + (fwd ? 1 : -1) + g.length) % g.length];
+                }
                 if (!tgt) return;
                 if (!fwd && isOpenSvcHead(tgt)) {
                   var wl = widgetLinksIn(tgt.closest(".midu-svc")); if (wl.length) { wl[wl.length - 1].focus(); return; }
