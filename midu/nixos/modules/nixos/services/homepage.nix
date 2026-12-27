@@ -1936,7 +1936,7 @@
             box.innerHTML =
               '<input class="midu-q" type="text" placeholder="Buscar" aria-label="Buscar">'
               + '<div class="midu-sbtns">'
-              +   '<button type="button" data-t="ddg" aria-label="Buscar (apps de Homepage, SearXNG o DuckDuckGo)"><span class="midu-ico">\u{F233}</span></button>'
+              +   '<button type="button" data-t="ddg" aria-label="Buscar (SearXNG, DuckDuckGo o servicios)"><span class="midu-ico">\u{F059F}</span></button>'
               +   '<button type="button" data-t="duckai" aria-label="duck.ai"><span class="midu-ico">\u{F06A9}</span></button>'
               +   '<button type="button" data-t="tr" aria-label="Traducir"><span class="midu-ico"></span></button>'
               +   '<button type="button" data-t="cur" aria-label="Convertir moneda"><span class="midu-ico"></span></button>'
@@ -1951,9 +1951,10 @@
             // (traducir) o "cur" (convertir). El botón del modo activo se marca con midu-active (acento
             // peach) y se mantiene hasta cambiar de modo. El placeholder refleja el modo. duck.ai es una
             // acción instantánea: abre y no cambia el modo.
-            var mode = "apps";
+            var mode = "searx";
             var LABEL = {
               apps: "Buscar servicios (ctrl + k)",
+              kb: "Buscar en la base de conocimientos",
               searx: "Buscar (SearXNG)",
               search: "Buscar (DuckDuckGo)",
               tr: "Traducir (ej: hello en es)",
@@ -2054,6 +2055,57 @@
               res.hidden = false;
               res.querySelectorAll(".midu-app-ic .midu-glyph-ink, .midu-app-ic .midu-ico").forEach(centerIco);
             }
+            // Base de conocimientos: replica el buscador del sitio Hugo (Hextra/FlexSearch). Descargamos (una vez)
+            // el índice estable que publica info.<dominio> (search-data.json, mismo que usa el landing; el vhost de
+            // info le pone CORS para home.<dominio>) y filtramos en el cliente. Cada resultado es un enlace a la
+            // página en info.<dominio>.
+            var kbIndex = null, kbLoading = false, kbWaiters = [];
+            function loadKB(cb) {
+              if (kbIndex) { cb(kbIndex); return; }
+              kbWaiters.push(cb);
+              if (kbLoading) return;
+              kbLoading = true;
+              fetch("https://info.${d}/search-data.json", { cache: "force-cache", credentials: "omit" })
+                .then(function (r) { return r.ok ? r.json() : null; })
+                .then(function (d) {
+                  kbLoading = false;
+                  kbIndex = Array.isArray(d) ? d : ((d && (d.pages || d.data)) || []);
+                  kbWaiters.forEach(function (w) { w(kbIndex); }); kbWaiters = [];
+                })
+                .catch(function () { kbLoading = false; var ws = kbWaiters; kbWaiters = []; ws.forEach(function (w) { w(); }); });
+            }
+            function kbFields(x) {
+              return {
+                title: x.title || x.name || x.heading || "",
+                url:   x.url || x.href || x.permalink || x.link || x.uri || "",
+                text:  ((x.title || "") + " " + (x.content || x.excerpt || x.summary || x.description || "")).toLowerCase()
+              };
+            }
+            function kbUrl(u) { if (!u) return "https://info.${d}/"; if (/^https?:/.test(u)) return u; return "https://info.${d}" + (u.charAt(0) === "/" ? u : "/" + u); }
+            function kbMatches(v) {
+              var qn = (v || "").trim().toLowerCase(); if (!qn || !kbIndex) return [];
+              var out = [];
+              for (var i = 0; i < kbIndex.length && out.length < 30; i++) {
+                var f = kbFields(kbIndex[i]);
+                if (f.title && f.text.indexOf(qn) !== -1) out.push(f);
+              }
+              return out;
+            }
+            function showKB(v) {
+              if (!(v || "").trim()) { showMsg("Escribe para buscar en la base de conocimientos"); return; }
+              if (!kbIndex) showMsg("Buscando…");
+              loadKB(function () {
+                if (!kbIndex) { showMsg("No se pudo cargar la base de conocimientos"); return; }
+                var out = kbMatches(v);
+                if (!out.length) { showMsg("Sin resultados en la base de conocimientos"); return; }
+                res.innerHTML = out.map(function (f) {
+                  return '<a class="midu-app midu-app-link" target="_blank" rel="noopener" href="' + kbUrl(f.url) + '">'
+                    + '<span class="midu-app-ic"><span class="midu-glyph-ink">\u{F02D}</span></span>'
+                    + '<span class="midu-app-nm">' + esc(f.title) + "</span></a>";
+                }).join("");
+                res.hidden = false;
+              });
+            }
             function setMode(m) {
               mode = m;
               stopClock();   // si venía del reloj, corta su refresco
@@ -2061,7 +2113,7 @@
                 var t = b.dataset.t;
                 // el botón convertir agrupa tres submodos: convertir, calcular y reloj.
                 var active = t === m
-                  || (t === "ddg" && (m === "apps" || m === "searx" || m === "search"))
+                  || (t === "ddg" && (m === "searx" || m === "search" || m === "apps" || m === "kb"))
                   || (t === "cur" && (m === "cur" || m === "calc" || m === "clock"));
                 b.classList.toggle("midu-active", active);
               });
@@ -2071,11 +2123,11 @@
                 curIco.textContent = m === "calc" ? "\u{F0A9A}" : m === "clock" ? "\u{F43A}" : "\u{F0D6}";
                 centerIco(curIco);
               }
-              // El botón de búsqueda alterna su glifo: rejilla/apps (apps de Homepage) / lupa (SearXNG) / pato
-              // (DuckDuckGo). F233 es el glifo del botón de buscar servicios.
+              // El botón de búsqueda alterna su glifo: lupa (SearXNG) / pato (DuckDuckGo) / rejilla (servicios) /
+              // libro (base de conocimientos). F233 = servicios, F02D = base de conocimientos.
               var ddgIco = box.querySelector('.midu-sbtns button[data-t="ddg"] .midu-ico');
               if (ddgIco) {
-                ddgIco.textContent = m === "apps" ? "\u{F233}" : m === "search" ? "\u{F01E5}" : "\u{F059F}";
+                ddgIco.textContent = m === "apps" ? "\u{F233}" : m === "kb" ? "\u{F02D}" : m === "search" ? "\u{F01E5}" : "\u{F059F}";
                 centerIco(ddgIco);
               }
               q.placeholder = LABEL[m]; q.setAttribute("aria-label", LABEL[m]);
@@ -2083,6 +2135,7 @@
               else if (m === "tr") showLangs();        // traducir: catálogo de idiomas
               else if (m === "clock") showClock();     // reloj: horas de los lugares
               else if (m === "apps") { if (document.activeElement === q) showApps(q.value); else res.hidden = true; } // servicios: catálogo al enfocar
+              else if (m === "kb") { if (document.activeElement === q) showKB(q.value); else res.hidden = true; }   // base de conocimientos
               else res.hidden = true;
             }
             // Separador de sección (línea + título a todo el ancho) y helper de celdas.
@@ -2158,6 +2211,10 @@
                 else showApps(v);
                 return;
               }
+              if (mode === "kb") {   // base de conocimientos: abre el primer resultado
+                loadKB(function () { var km = kbMatches(v); if (km.length) open2(kbUrl(km[0].url)); else showKB(v); });
+                return;
+              }
               if (mode === "searx") { open2("https://search.${d}/search?q=" + encodeURIComponent(v)); return; }
               if (mode === "search") { open2("https://noai.duckduckgo.com/?q=" + encodeURIComponent(v)); return; }
               if (mode === "clock") { renderClock(); return; }
@@ -2227,7 +2284,7 @@
               b.addEventListener("click", function () {
                 var t = b.dataset.t;
                 if (t === "duckai") { open2("https://duck.ai"); return; }   // acción instantánea, sin modo
-                if (t === "ddg") { setMode(mode === "apps" ? "searx" : mode === "searx" ? "search" : "apps"); q.focus(); return; }  // apps de Homepage -> SearXNG -> DuckDuckGo (Enter ejecuta)
+                if (t === "ddg") { setMode(mode === "searx" ? "search" : mode === "search" ? "apps" : mode === "apps" ? "kb" : "searx"); q.focus(); return; }  // SearXNG -> DuckDuckGo -> servicios -> base de conocimientos (Enter ejecuta)
                 if (t === "cur") { setMode(mode === "cur" ? "calc" : mode === "calc" ? "clock" : "cur"); q.focus(); return; } // convertir -> calcular -> reloj
                 setMode(t); q.focus();                                      // tr: cambia de modo
               });
@@ -2239,7 +2296,7 @@
             //    TAB ENTRA a los resultados (enfoca el primero); otro TAB sale al siguiente submodo.
             //  - Flechas: dentro de los resultados, se mueven entre los elementos.
             //  - ESC: cierra. Enter en el input: ejecuta.
-            var SUBMODES = ["apps", "searx", "search", "tr", "cur", "calc", "clock"];
+            var SUBMODES = ["searx", "search", "apps", "kb", "tr", "cur", "calc", "clock"];
             function stepMode(dir) { var i = SUBMODES.indexOf(mode); if (i < 0) i = 0; setMode(SUBMODES[(i + dir + SUBMODES.length) % SUBMODES.length]); q.focus(); }
             // Primer elemento al que entrar con Tab (la primera celda de la tabla).
             function resultItems() { return [].slice.call(res.querySelectorAll(".midu-svc-head, .midu-app-link")); }
@@ -2295,7 +2352,7 @@
                   stepMode(-1); return;                             // input -> submodo anterior
                 }
                 if (inRes) { stepMode(1); return; }                 // de los resultados -> siguiente submodo
-                if (mode === "apps" && !res.hidden) { var it = resultItems(); if (it.length) { it[0].focus(); return; } }  // input -> entra a resultados
+                if ((mode === "apps" || mode === "kb") && !res.hidden) { var it = resultItems(); if (it.length) { it[0].focus(); return; } }  // input -> entra a resultados
                 stepMode(1); return;                                // input -> siguiente submodo
               }
               if (inRes && (e.key === "ArrowDown" || e.key === "ArrowRight" || e.key === "ArrowUp" || e.key === "ArrowLeft")) {
@@ -2339,18 +2396,18 @@
                 return;
               }
             });
-            // En modo apps, filtramos en vivo mientras se escribe.
-            q.addEventListener("input", function () { if (mode === "apps") showApps(q.value); });
+            // En modo servicios/base de conocimientos, filtramos en vivo mientras se escribe.
+            q.addEventListener("input", function () { if (mode === "apps") showApps(q.value); else if (mode === "kb") showKB(q.value); });
             // Al enfocar el buscador (clic o Ctrl+K), difuminamos TODO lo demás (encabezado y servicios), dejando
             // nítidos solo el buscador y sus respuestas inline (que viven dentro de .midu-search). Marcamos una
             // clase en el body y el CSS aplica el filtro de desenfoque a los contenedores; al perder el foco se
             // retira. (No usamos un velo superpuesto para no pelear con el apilamiento del buscador anidado.)
-            function dismissSearch() { document.body.classList.remove("midu-search-active"); if (mode === "apps") res.hidden = true; }
+            function dismissSearch() { document.body.classList.remove("midu-search-active"); if (mode === "apps" || mode === "kb") res.hidden = true; }
             box.addEventListener("focusin", function () {
               document.body.classList.add("midu-search-active");
-              // Solo (re)construimos el catálogo cuando aún no está visible: así, al mover el foco DENTRO del
-              // buscador (p. ej. al pulsar la cabecera de un servicio), no se rearma la lista y el acordeón abre.
-              if (mode === "apps" && res.hidden) showApps(q.value);
+              // Solo (re)construimos los resultados cuando aún no están visibles: así, al mover el foco DENTRO del
+              // buscador (p. ej. al pulsar una cabecera o un resultado), no se rearma la lista y el acordeón abre.
+              if (res.hidden) { if (mode === "apps") showApps(q.value); else if (mode === "kb") showKB(q.value); }
             });
             // Cerrar al hacer clic FUERA del buscador (robusto: no depende del foco, que en algunos navegadores no
             // pasa al botón al hacer clic). Dentro del buscador (cabeceras, enlaces de los clones) no cierra.
@@ -2362,7 +2419,7 @@
             recenter();
             if (document.fonts && document.fonts.ready) document.fonts.ready.then(recenter);
             setTimeout(recenter, 600);
-            setMode("apps");   // modo inicial (apps de Homepage por defecto); al final para que centerIco/cvx ya existan al ajustar el glifo
+            setMode("searx");   // modo inicial (SearXNG por defecto); al final para que centerIco/cvx ya existan al ajustar el glifo
           }
           // Reordena el encabezado a 3 filas: (1) #widgets-wrap = título + íconos del sistema,
           // (2) buscador, (3) #midu-dtw = fecha/hora + clima. gethomepage mete datetime y openmeteo dentro
