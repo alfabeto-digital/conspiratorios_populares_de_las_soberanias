@@ -66,13 +66,10 @@
           root * ${infoSite}
           encode gzip
           # El índice de búsqueda estable lo consumen el landing y el portal (home.<dominio>), subdominios
-          # distintos. CORS no admite varias URLs en Access-Control-Allow-Origin, así que reflejamos el origen
-          # permitido según quién pida. Caché corta.
-          @sd_landing { path /search-data.json; header Origin "https://${cfg.domain}" }
-          @sd_home    { path /search-data.json; header Origin "https://home.${cfg.domain}" }
-          header @sd_landing Access-Control-Allow-Origin "https://${cfg.domain}"
-          header @sd_home    Access-Control-Allow-Origin "https://home.${cfg.domain}"
+          # distintos. El JSON es público (el sitio no lleva Authelia), así que abrimos CORS a cualquier origen
+          # (sin credenciales) para no depender de casar el Origin por subdominio. Caché corta.
           @searchdata path /search-data.json
+          header @searchdata Access-Control-Allow-Origin "*"
           header @searchdata Cache-Control "public, max-age=300"
           file_server
         '';
