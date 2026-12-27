@@ -800,17 +800,17 @@
         button.group:has(> .service-group-name) {
           gap: 8px !important; align-items: stretch !important; margin-bottom: 6px !important; position: relative !important;
         }
-        /* El chevron (indicador de plegado, visible al pasar el ratón) va ABSOLUTO para NO ocupar espacio: así
-           la barra del título (.service-group-name, flex:1) llega hasta el borde del botón (1378), alineada con
-           las barras de la Agenda, en vez de quedarse corta por el ancho del chevron. */
-        button.group:has(> .service-group-name) > svg {
-          position: absolute !important; right: 10px !important; top: 50% !important; transform: translateY(-50%) !important;
-        }
+        /* Ocultamos el chevron svg nativo de gethomepage y usamos EL MISMO triángulo (▾) que las tarjetas de
+           la Agenda, para que todos los indicadores de plegado se vean igual. El ▾ va dentro de la barra del
+           título (::after), que así llega hasta el borde (1378) alineada con las barras de la Agenda. La
+           rotación la maneja customJS marcando .midu-collapsed en el botón según el estado real de gethomepage. */
+        button.group:has(> .service-group-name) > svg { display: none !important; }
         .service-group-name {
           /* Mismo tipo y tamaño que el título de las tarjetas de la agenda (ShureTechMono ~19px). */
           font-family: "ShureTechMono Nerd Font", ui-monospace, monospace !important;
           letter-spacing: .02em; font-weight: 500 !important; font-size: 1.2rem !important;
           flex: 1 1 auto !important; display: flex !important; align-items: center !important;
+          position: relative !important;
           padding: 8px 14px !important; border-radius: 12px !important;
           background: var(--btn-bg) !important; border: 1px solid var(--glass-edge) !important;
           box-shadow: 4px 4px 8px var(--glass-shadow), -4px -4px 8px var(--glass-hi) !important;
@@ -885,11 +885,19 @@
           box-shadow: inset 2px 2px 5px var(--glass-shadow), inset -2px -2px 5px var(--glass-hi) !important;
         }
 
-        /* ===== Chevron: visible en las secciones que SÍ se recogen; oculto en las que no (subcapas y las
-           capas con subcategoría, que quedaron aplanadas). ===== */
-        button.group:has(> .service-group-name) > svg { opacity: 1 !important; }
-        .subgroup .subgroup > button.group > svg,
-        .subgroup:not(.subgroup .subgroup):has(.subgroup) > button.group > svg { display: none !important; }
+        /* ===== Chevron (▾, el mismo de la Agenda): solo en las secciones que SÍ se recogen. Las subcapas y las
+           capas con subcategoría (aplanadas) no se pliegan, así que ocultamos su chevron. ===== */
+        .service-group-name::after {
+          content: "\25BE"; position: absolute; right: 12px; top: 50%;
+          transform: translateY(-50%);
+          font-size: 11px; line-height: 1; color: var(--g-peach); opacity: .6;
+          transition: transform .2s ease; pointer-events: none;
+        }
+        /* Abierta = ▴ (rotado 180, como la Agenda); recogida = ▾. midu-collapsed lo pone customJS. */
+        button.group:not(.midu-collapsed) > .service-group-name::after { transform: translateY(-50%) rotate(180deg); }
+        /* Sin chevron en subcapas ni en capas con subcategoría (no se pliegan). */
+        .subgroup .subgroup > button.group > .service-group-name::after,
+        .subgroup:not(.subgroup .subgroup):has(.subgroup) > button.group > .service-group-name::after { content: none !important; }
 
         /* Mismo color que las tarjetas de la agenda (gfg), uniforme en todas las secciones (glifo + título). */
         .service-group-name, .midu-group-glyph { color: var(--gfg) !important; }
@@ -1052,7 +1060,11 @@
            accesos rápidos (glifos). La Agenda conserva su diseño propio. */
         /* minmax(0, 1fr): columnas SIEMPRE iguales (sin que el contenido ancho de una tarjeta ensanche su
            columna); así las 4 tarjetas miden lo mismo de ancho. */
-        .services-list:not(:has(#cal-mes)) {
+        /* :where() baja la especificidad del filtro de agenda a cero: sin esto, el #cal-mes (un id) le
+           ganaría a las reglas de aplanado (display:contents, solo clases) de las capas con subcategoría, y
+           los ul.services-list internos quedarían como rejillas propias (íconos apilados). Con :where la
+           regla pesa como una sola clase y el aplanado gana. */
+        .services-list:where(:not(:has(#cal-mes))) {
           display: grid !important; grid-template-columns: repeat(7, minmax(0, 1fr)) !important; gap: 10px !important;
           align-items: start !important;
         }
@@ -1745,6 +1757,11 @@
           function injectGroupGlyphs() {
             document.querySelectorAll("button.group > h2.service-group-name").forEach(function (h) {
               var btn = h.parentElement;
+              // Estado de plegado real: al recoger, gethomepage quita el contenedor de la lista, así que el
+              // .services-group queda con un único hijo (el botón). Lo reflejamos en .midu-collapsed para que
+              // el chevron ▾ rote (abierto = ▴).
+              var grp = btn.parentElement;
+              if (grp) btn.classList.toggle("midu-collapsed", grp.children.length <= 1);
               var g = GROUP_GLYPH[(h.textContent || "").trim()];
               if (!g) return;
               // Caja (queda quieta) + glifo interno (lo centra centerIco): si transformáramos la caja, se
