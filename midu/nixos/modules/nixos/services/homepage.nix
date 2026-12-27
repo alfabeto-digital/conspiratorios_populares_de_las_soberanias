@@ -795,16 +795,23 @@
         /* Resultado del buscador (catálogos, listas de precios, conversión): grilla de 3 columnas en
            escritorio que baja a 2 y luego a 1 en móvil. Los mensajes de una línea ocupan todo el ancho. */
         .midu-search .midu-sresult {
-          flex: 1 1 100%; color: var(--gmuted); font-size: 1.08rem; padding: 2px 4px;
+          flex: 1 1 100%; color: var(--gmuted); font-size: 1.08rem;
+          /* Separador de una línea entre la fila del buscador + botones y los resultados. */
+          margin-top: 10px; padding: 12px 4px 2px; border-top: 1px solid var(--glass-edge);
           display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 16px;
           max-height: 60vh; overflow-y: auto;
         }
         .midu-search .midu-sresult[hidden] { display: none; }
         .midu-search .midu-sr-item { min-width: 0; }
         .midu-search .midu-sr-full { grid-column: 1 / -1; }
-        /* Resultado del traductor: texto (tamaño dinámico, por estilo en línea) + botón de copiar arriba a la derecha. */
-        .midu-search .midu-tr { display: flex; align-items: flex-start; gap: 10px; }
-        .midu-search .midu-tr-text { flex: 1 1 auto; min-width: 0; color: var(--gfg); line-height: 1.3; white-space: pre-wrap; word-break: break-word; }
+        /* Resultado del traductor: DOS columnas lado a lado (original | traducción); se apilan en 1 col si no caben.
+           El botón de copiar va al final de la 2ª columna, alineado a la derecha. */
+        .midu-search .midu-tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 20px; align-items: start; }
+        @media (max-width: 560px) { .midu-search .midu-tr { grid-template-columns: 1fr; } }
+        .midu-search .midu-tr-col { min-width: 0; }
+        .midu-search .midu-tr-src { color: var(--gmuted); line-height: 1.35; white-space: pre-wrap; word-break: break-word; }
+        .midu-search .midu-tr-dst { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+        .midu-search .midu-tr-text { width: 100%; color: var(--gfg); line-height: 1.3; white-space: pre-wrap; word-break: break-word; }
         .midu-search .midu-tr-copy {
           flex: 0 0 auto; width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center;
           border-radius: 9px; cursor: pointer; color: var(--gfg); font-size: 1.1rem;
@@ -1991,14 +1998,18 @@
             // Render en la grilla: items = celdas; msg = una línea a todo el ancho.
             function showItems(arr) { res.innerHTML = arr.map(function (x) { return '<span class="midu-sr-item">' + x + '</span>'; }).join(""); res.hidden = false; }
             function showMsg(html) { res.innerHTML = '<span class="midu-sr-full">' + html + '</span>'; res.hidden = false; }
-            // Resultado del traductor: tamaño de letra DINÁMICO (texto corto -> grande; se reduce al crecer, con
-            // piso = la fuente del buscador, 1rem) + botón para COPIAR la traducción.
-            function showTranslation(out) {
+            // Resultado del traductor: DOS COLUMNAS lado a lado (original | traducción). La traducción usa tamaño
+            // de letra DINÁMICO (texto corto -> grande; se reduce al crecer, con piso = la fuente del buscador,
+            // 1rem). El botón para COPIAR la traducción va al final de la segunda columna, alineado a la derecha.
+            function showTranslation(src, out) {
               var len = (out || "").length;
               var size = Math.min(2.2, Math.max(1, 2.2 - (len - 15) / 140));   // rem; entre 1 (piso) y 2.2 (tope)
               res.innerHTML = '<div class="midu-sr-full midu-tr">'
-                + '<div class="midu-tr-text" style="font-size:' + size.toFixed(2) + 'rem">' + esc(out) + '</div>'
-                + '<button type="button" class="midu-tr-copy" aria-label="Copiar traducción"><span class="midu-ico">\u{F018F}</span></button>'
+                + '<div class="midu-tr-col midu-tr-src">' + esc(src || "") + '</div>'
+                + '<div class="midu-tr-col midu-tr-dst">'
+                +   '<div class="midu-tr-text" style="font-size:' + size.toFixed(2) + 'rem">' + esc(out) + '</div>'
+                +   '<button type="button" class="midu-tr-copy" aria-label="Copiar traducción"><span class="midu-ico">\u{F018F}</span></button>'
+                + '</div>'
                 + '</div>';
               res.hidden = false;
               var ico = res.querySelector(".midu-tr-copy .midu-ico"); if (ico) centerIco(ico);
@@ -2298,7 +2309,7 @@
                     var out = d && d.translatedText;
                     if (!out) { showMsg("No se pudo traducir"); return; }
                     if (added) out = out.replace(/\s*[.。]\s*$/, "");   // quita el punto que agregamos
-                    showTranslation(out);   // tamaño dinámico + botón copiar
+                    showTranslation(query, out);   // dos columnas (original | traducción) + tamaño dinámico + copiar
                   })
                   .catch(function () { showMsg("Error al traducir"); });
                 return;
