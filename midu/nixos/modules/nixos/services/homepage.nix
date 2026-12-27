@@ -2241,15 +2241,25 @@
             //  - ESC: cierra. Enter en el input: ejecuta.
             var SUBMODES = ["apps", "searx", "search", "tr", "cur", "calc", "clock"];
             function stepMode(dir) { var i = SUBMODES.indexOf(mode); if (i < 0) i = 0; setMode(SUBMODES[(i + dir + SUBMODES.length) % SUBMODES.length]); q.focus(); }
-            // Elementos navegables con flechas, en orden del DOM: las cabeceras de servicio, los enlaces de la
-            // Agenda y, cuando un widget está abierto (acordeón), los enlaces DENTRO de ese widget importado.
-            function resultItems() { return [].slice.call(res.querySelectorAll(".midu-svc-head, .midu-app-link, .midu-svc-body a[href]:not(.service-title-text)")); }
-            // Navegación ESPACIAL 2D: desde el elemento actual, busca el más cercano en la dirección pedida según
-            // su posición real (así ↑/↓ se mueven por filas y ←/→ por columnas en la rejilla, no en una lista 1D).
+            // Primer elemento al que entrar con Tab (la primera celda de la tabla).
+            function resultItems() { return [].slice.call(res.querySelectorAll(".midu-svc-head, .midu-app-link")); }
+            // Celdas de la TABLA (cabeceras de servicio + enlaces de la Agenda). El 2D opera solo sobre estas.
+            function gridItems() { return [].slice.call(res.querySelectorAll(".midu-svc-head, .midu-app-link")); }
+            // Enlaces navegables DENTRO de un widget (sin la descripción).
+            function widgetLinksIn(scope) { return [].slice.call(scope.querySelectorAll(".midu-svc-body a[href]:not(.service-title-text)")); }
+            // Siguiente celda de la tabla tras un servicio (para salir hacia adelante del widget).
+            function nextGridAfter(svc) {
+              var n = svc.nextElementSibling;
+              while (n && !(n.matches && n.matches(".midu-svc, .midu-app-link"))) n = n.nextElementSibling;
+              if (!n) return null;
+              return n.matches(".midu-svc") ? n.querySelector(".midu-svc-head") : n;
+            }
+            function isOpenSvcHead(el) { return el && el.matches(".midu-svc-head") && el.closest(".midu-svc") && el.closest(".midu-svc").classList.contains("midu-open"); }
+            // Navegación ESPACIAL 2D sobre las celdas de la tabla: devuelve la celda más cercana en la dirección.
             function navMove(cur, key) {
               var cr = cur.getBoundingClientRect(), ccx = cr.left + cr.width / 2, ccy = cr.top + cr.height / 2;
               var best = null, bestScore = Infinity;
-              resultItems().forEach(function (el) {
+              gridItems().forEach(function (el) {
                 if (el === cur) return;
                 var r = el.getBoundingClientRect(), dx = (r.left + r.width / 2) - ccx, dy = (r.top + r.height / 2) - ccy;
                 var ok, primary, secondary;
@@ -2261,7 +2271,7 @@
                 var score = primary + secondary * 2;   // penaliza la desalineación en el eje secundario
                 if (score < bestScore) { bestScore = score; best = el; }
               });
-              if (best) best.focus();
+              return best;
             }
             box.addEventListener("keydown", function (e) {
               var inRes = !!(e.target.closest && e.target.closest(".midu-sresult"));
@@ -2279,20 +2289,35 @@
               }
               if (inRes && (e.key === "ArrowDown" || e.key === "ArrowRight" || e.key === "ArrowUp" || e.key === "ArrowLeft")) {
                 e.preventDefault();
+                var fwd = (e.key === "ArrowDown" || e.key === "ArrowRight");
                 var cur = e.target.closest(".midu-svc-head, .midu-app-link, .midu-svc-body a[href]:not(.service-title-text)");
                 if (!cur) { var l0 = resultItems(); if (l0.length) l0[0].focus(); return; }
                 var body = cur.closest(".midu-svc-body");
                 if (body) {
                   // DENTRO de un widget: navegación LINEAL entre sus enlaces (sin la descripción). Hacia adelante
-                  // (↓/→) al siguiente; hacia atrás (↑/←) al anterior, y desde el primero vuelve a la cabecera.
-                  var links = [].slice.call(body.querySelectorAll("a[href]:not(.service-title-text)"));
+                  // al siguiente y, tras el último, SALE a la siguiente celda de la tabla; hacia atrás al anterior
+                  // y, desde el primero, vuelve a la cabecera del servicio.
+                  var links = widgetLinksIn(body);
                   var i = links.indexOf(cur);
-                  if (e.key === "ArrowDown" || e.key === "ArrowRight") { if (i < links.length - 1) links[i + 1].focus(); }
-                  else if (i > 0) { links[i - 1].focus(); }
+                  if (fwd) {
+                    if (i < links.length - 1) links[i + 1].focus();
+                    else { var ng = nextGridAfter(body.closest(".midu-svc")); if (ng) ng.focus(); }
+                  } else if (i > 0) { links[i - 1].focus(); }
                   else { var head = body.parentElement.querySelector(".midu-svc-head"); if (head) head.focus(); }
                   return;
                 }
-                navMove(cur, e.key);   // en la LISTA: navegación espacial 2D (filas/columnas según la posición real)
+                // CELDA de la tabla. Hacia adelante desde una cabecera de servicio ABIERTO: entra a su widget
+                // (primer enlace). Si no, 2D espacial; y si en reversa el destino es un servicio abierto, entra a
+                // su widget por el ÚLTIMO enlace (para recorrerlo en reversa sin saltarlo).
+                if (fwd && isOpenSvcHead(cur)) {
+                  var fl = widgetLinksIn(cur.closest(".midu-svc")); if (fl.length) { fl[0].focus(); return; }
+                }
+                var tgt = navMove(cur, e.key);
+                if (!tgt) return;
+                if (!fwd && isOpenSvcHead(tgt)) {
+                  var wl = widgetLinksIn(tgt.closest(".midu-svc")); if (wl.length) { wl[wl.length - 1].focus(); return; }
+                }
+                tgt.focus();
                 return;
               }
             });
