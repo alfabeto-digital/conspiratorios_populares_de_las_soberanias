@@ -1989,15 +1989,18 @@
                 var inkEl = ic ? ic.querySelector(".midu-glyph-ink") : null;
                 var icon = inkEl ? '<span class="midu-glyph-ink">' + (inkEl.textContent || "") + "</span>"
                                  : (ic ? ic.innerHTML : "");
+                // Descripción (para que el buscador también busque en ella, no solo en el nombre).
+                var descEl = card.querySelector(".service-description");
+                var desc = descEl ? (descEl.textContent || "").trim() : "";
                 // Agenda: no se importa su widget (Calendario, Próximos eventos, Pronóstico); se deja como enlace.
                 var isAgenda = !!card.closest("#cal-agenda, #cal-mes, #clima-8d");
-                return (name && href) ? { name: name, card: card, href: href, icon: icon, agenda: isAgenda } : null;
+                return (name && href) ? { name: name, card: card, href: href, icon: icon, agenda: isAgenda, desc: desc } : null;
               }).filter(Boolean);
             }
             function matchApps(v) {
               var qn = (v || "").trim().toLowerCase();
               if (!qn) return [];
-              return appList().filter(function (a) { return a.name.toLowerCase().indexOf(qn) !== -1; });
+              return appList().filter(function (a) { return (a.name + " " + (a.desc || "")).toLowerCase().indexOf(qn) !== -1; });
             }
             // Importa una COPIA del widget de una tarjeta: la clona EXPANDIDA (ícono + nombre + datos del widget +
             // glifos de URL), reutilizando el estilo de .service-card.expanded (por eso la envuelve en un
