@@ -375,7 +375,7 @@
         layout = [
           { "Agenda"           = { style = "row"; columns = 2; header = false; }; }   # sin cabecera: sin título ni plegado
           { "Servicios"        = { style = "row"; columns = 1; }; }                   # capa madre: apila sus secciones a lo ancho
-          { "Comunicaciones"   = { style = "row"; columns = 1; }; }                   # 1 col: la subcapa Enrutamiento ocupa todo el ancho (los servicios directos van en rejilla por CSS)
+          { "Comunicaciones"   = { style = "row"; columns = 3; }; }
           { "Enrutamiento"     = { style = "row"; columns = 3; }; }                   # subcapa de Comunicaciones
           { "Observabilidad"   = { style = "row"; columns = 3; }; }
           { "Procesamiento"    = { style = "row"; columns = 1; }; }                   # apila su subcapa a lo ancho
@@ -841,44 +841,56 @@
         #cal-mes .service-icon > :not(.midu-glyph-ink),
         #clima-8d .service-icon > :not(.midu-glyph-ink) { display: none !important; }
 
-        /* ======== SUBCAPAS (Enrutamiento, Colaboración) = TILE hundido + servicios debajo ========
-           La subcapa (.subgroup) se vuelve una rejilla de 7 columnas: su encabezado pasa a ser un TILE hundido
-           (glifo + nombre, en columna) de UN solo slot, NO minimizable, y sus servicios van en la fila de
-           abajo. Enrutamiento: tile en el slot 1, servicios debajo (1-4). Colaboración: tile en el slot 4 (3
-           vacíos antes), apps debajo (4-6). */
-        .subgroup {
+        /* ======== CAPAS CON SUBCATEGORÍA (Comunicaciones→Enrutamiento, Procesamiento→Colaboración) ========
+           Queremos la capa y su subcategoría en la MISMA fila, y los servicios de ambas en la fila de abajo.
+           gethomepage anida la subcategoría dentro del panel de la capa, así que APLANAMOS (display:contents)
+           todos los contenedores intermedios para que las dos cabeceras y todos los servicios sean items de
+           UNA sola rejilla de 7 columnas. Nota: al aplanar el panel se pierde el plegado de estas dos capas
+           (por eso NO llevan chevron; el resto de secciones sí se pliegan). */
+        .subgroup:not(.subgroup .subgroup):has(.subgroup) {
           display: grid !important;
           grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
-          gap: 10px !important;
-          border: none !important; padding: 0 !important; margin: 0 0 10px 0 !important;
+          gap: 10px !important; margin-bottom: 10px !important;
         }
-        /* Encabezado de la subcapa = TILE hundido, en columna (glifo arriba, nombre debajo), no minimizable. */
-        .subgroup > button.group {
-          grid-row: 1 !important;
-          flex-direction: column !important; align-items: center !important; justify-content: center !important;
-          gap: 6px !important; margin: 0 !important; padding: 10px !important;
-          pointer-events: none !important;                 /* no se puede minimizar (desactiva el toggle) */
-          border-radius: 14px !important;
-          background: var(--ev-bg) !important; border: 1px solid var(--glass-edge) !important;
+        .subgroup:not(.subgroup .subgroup):has(.subgroup) > div,
+        .subgroup:not(.subgroup .subgroup):has(.subgroup) > div > ul.services-list,
+        .subgroup:not(.subgroup .subgroup):has(.subgroup) > div > div,
+        .subgroup:not(.subgroup .subgroup):has(.subgroup) .subgroup,
+        .subgroup:not(.subgroup .subgroup):has(.subgroup) .subgroup > div,
+        .subgroup:not(.subgroup .subgroup):has(.subgroup) .subgroup > div > ul.services-list {
+          display: contents !important;
+        }
+        /* Cabecera de la capa: columnas 1-3, fila 1. */
+        .subgroup:not(.subgroup .subgroup):has(.subgroup) > button.group {
+          grid-column: 1 / 4 !important; grid-row: 1 !important;
+        }
+        /* Cabecera de la subcapa: a la derecha, fila 1. Enrutamiento ocupa 4 cols (4-7); Colaboración 3 (4-6). */
+        .subgroup:not(.subgroup .subgroup):has(#svc-caddy) .subgroup > button.group {
+          grid-column: 4 / 8 !important; grid-row: 1 !important;
+        }
+        .subgroup:not(.subgroup .subgroup):has(#svc-nextcloud) .subgroup > button.group {
+          grid-column: 4 / 7 !important; grid-row: 1 !important;
+        }
+        /* Todos los servicios, en la fila 2 (se autocolocan en orden). */
+        .subgroup:not(.subgroup .subgroup):has(.subgroup) li.service { grid-row: 2 !important; }
+        /* Procesamiento no tiene servicios directos: sus 3 apps empiezan en la columna 4 (debajo de Colaboración). */
+        .subgroup:not(.subgroup .subgroup):has(#svc-nextcloud) .subgroup ul.services-list > li:first-child {
+          grid-column-start: 4 !important;
+        }
+
+        /* ===== Subcapas (Enrutamiento, Colaboración): efecto HUNDIDO y NO minimizables (sin chevron). ===== */
+        .subgroup .subgroup > button.group { pointer-events: none !important; }
+        .subgroup .subgroup > button.group > .midu-group-glyph,
+        .subgroup .subgroup > button.group > .service-group-name {
           box-shadow: inset 2px 2px 5px var(--glass-shadow), inset -2px -2px 5px var(--glass-hi) !important;
-          backdrop-filter: blur(6px) !important;
         }
-        .subgroup > button.group > svg { display: none !important; }   /* sin chevron */
-        /* Glifo y nombre planos dentro del tile (el vidrio hundido lo pone el tile). */
-        .subgroup > button.group > .midu-group-glyph,
-        .subgroup > button.group > .service-group-name {
-          background: transparent !important; border: none !important; box-shadow: none !important;
-          backdrop-filter: none !important; width: auto !important; max-width: 100% !important;
-          flex: 0 0 auto !important; padding: 0 !important;
-        }
-        .subgroup > button.group > .service-group-name { font-size: 1rem !important; }
-        /* Los servicios de la subcapa, en la fila de abajo, a todo el ancho. */
-        .subgroup > div { grid-column: 1 / -1 !important; grid-row: 2 !important; }
-        /* Enrutamiento: tile en el slot 1 (servicios debajo en 1-4 por defecto). */
-        .subgroup:has(#svc-caddy) > button.group { grid-column: 1 / 2 !important; }
-        /* Colaboración: tile en el slot 4 (3 slots vacíos antes); las apps empiezan en el slot 4 (4-6). */
-        .subgroup:has(#svc-nextcloud) > button.group { grid-column: 4 / 5 !important; }
-        .subgroup:has(#svc-nextcloud) > div ul.services-list > li:first-child { grid-column-start: 4 !important; }
+
+        /* ===== Chevron: visible en las secciones que SÍ se recogen; oculto en las que no (subcapas y las
+           capas con subcategoría, que quedaron aplanadas). ===== */
+        button.group:has(> .service-group-name) > svg { opacity: 1 !important; }
+        .subgroup .subgroup > button.group > svg,
+        .subgroup:not(.subgroup .subgroup):has(.subgroup) > button.group > svg { display: none !important; }
+
         /* Mismo color que las tarjetas de la agenda (gfg), uniforme en todas las secciones (glifo + título). */
         .service-group-name, .midu-group-glyph { color: var(--gfg) !important; }
 
