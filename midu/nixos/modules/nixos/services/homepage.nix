@@ -376,10 +376,8 @@
           { "Agenda"           = { style = "row"; columns = 2; header = false; }; }   # sin cabecera: sin título ni plegado
           { "Servicios"        = { style = "row"; columns = 1; }; }                   # capa madre: apila sus secciones a lo ancho
           { "Comunicaciones"   = { style = "row"; columns = 3; }; }
-          { "Enrutamiento"     = { style = "row"; columns = 3; }; }                   # subcapa de Comunicaciones
           { "Observabilidad"   = { style = "row"; columns = 3; }; }
-          { "Procesamiento"    = { style = "row"; columns = 1; }; }                   # apila su subcapa a lo ancho
-          { "Colaboración"     = { style = "row"; columns = 3; }; }                   # subcapa de Procesamiento
+          { "Procesamiento"    = { style = "row"; columns = 3; }; }
           { "Descubribilidad"  = { style = "row"; columns = 3; }; }
           { "Reproducibilidad" = { style = "row"; columns = 3; }; }
           { "Navegación"       = { style = "row"; columns = 3; }; }
@@ -446,10 +444,9 @@
             { "Stalwart" = { href = "https://mail.${d}";   icon = "stalwart"; siteMonitor = mon cfg.stalwart_port; description = "servidor de correo"; }; }
             { "Matrix" = { href = "https://matrix.${d}"; icon = "matrix";   siteMonitor = mon cfg.dendrite_port; description = "mensajería federada (Dendrite)"; }; }
             { "ntfy"   = { href = "https://ntfy.${d}";   icon = "ntfy";     siteMonitor = mon cfg.ntfy_port;     description = "notificaciones push"; }; }
-            { "Enrutamiento" = [
             # Caddy no tiene UI propia; el icono enlaza a la doc y el LED usa su API de administración
             # (localhost:2019/metrics, las métricas Prometheus de Caddy) como siteMonitor.
-            { "Caddy" = { id = "svc-caddy"; href = "https://info.${d}"; icon = "caddy"; siteMonitor = "http://localhost:2019/metrics"; description = "proxy inverso + HTTPS automático"; }; }
+            { "Caddy" = { href = "https://info.${d}"; icon = "caddy"; siteMonitor = "http://localhost:2019/metrics"; description = "proxy inverso + HTTPS automático"; }; }
             # WireGuard es UDP (sin UI web). El icono enlaza a la doc; el estado se ve en el widget
             # (prometheusmetric sobre el exporter de wg0) y el LED usa el exporter como siteMonitor.
             { "WireGuard" = {
@@ -477,7 +474,6 @@
                 };
               }; }
             { "Authelia" = { href = "https://auth.${d}";    icon = "authelia";     siteMonitor = mon cfg.authelia_port; description = "inicio de sesión único + 2FA"; }; }
-            ]; }
           ]; }
           { "Observabilidad" = [
             { "Prometheus"   = { href = "https://prometheus.${d}"; icon = "prometheus";   siteMonitor = mon cfg.prometheus_port;   description = "recolección de métricas";
@@ -505,8 +501,7 @@
             { "Cockpit"      = { href = "https://cockpit.${d}";    icon = "cockpit";      siteMonitor = mon cfg.cockpit_port;      description = "gestión del sistema"; }; }
           ]; }
           { "Procesamiento" = [
-            { "Colaboración" = [
-            { "Nextcloud" = { id = "svc-nextcloud"; href = "https://cloud.${d}"; icon = "nextcloud"; siteMonitor = "http://localhost:${toString cfg.nextcloud_port}/status.php"; description = "archivos, documentos, calendario";
+            { "Nextcloud" = { href = "https://cloud.${d}"; icon = "nextcloud"; siteMonitor = "http://localhost:${toString cfg.nextcloud_port}/status.php"; description = "archivos, documentos, calendario";
                 # El widget nativo de Nextcloud en homepage 1.12.3 no soporta el NC-Token y el basic-auth
                 # admin da 401; usamos customapi contra el endpoint serverinfo con el NC-Token por
                 # cabecera (confirmado 200) y mapeamos los campos del JSON.
@@ -526,7 +521,6 @@
             # EuroOffice = la suite ofimática Collabora Online integrada en Nextcloud (collabora.<dominio>).
             { "EuroOffice" = { href = "https://collabora.${d}"; icon = "collabora"; siteMonitor = mon cfg.collabora_port; description = "suite ofimática (Collabora)"; }; }
             { "OpenProject" = { href = "https://projects.${d}"; icon = "openproject"; siteMonitor = mon cfg.openproject_port; description = "gestión de proyectos"; }; }
-            ]; }
           ]; }
           { "Descubribilidad" = [
             # Hugo sirve el sitio principal (dominio raíz) y la base de conocimientos (info.<dominio>). El
@@ -778,15 +772,19 @@
         .midu-search .midu-sresult[hidden] { display: none; }
         .midu-search .midu-sr-item { min-width: 0; }
         .midu-search .midu-sr-full { grid-column: 1 / -1; }
-        /* Resultados del modo apps: cada coincidencia es un enlace (tarjeta de vidrio hundido) que abre la app. */
+        /* Resultados del modo apps: cada coincidencia es un enlace (tarjeta de vidrio hundido) con el ícono de la
+           app + su nombre, que abre la app. */
         .midu-search .midu-app {
-          display: block; text-decoration: none; cursor: pointer;
+          display: flex; align-items: center; gap: 8px; text-decoration: none; cursor: pointer;
           color: var(--gfg); padding: 6px 10px; border-radius: 10px;
           background: var(--ev-bg); border: 1px solid var(--glass-edge);
           box-shadow: inset 2px 2px 5px var(--glass-shadow), inset -2px -2px 5px var(--glass-hi);
-          white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+          min-width: 0;
         }
         .midu-search .midu-app:hover { color: var(--g-peach); }
+        .midu-search .midu-app-ic { flex: 0 0 auto; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; }
+        .midu-search .midu-app-ic img, .midu-search .midu-app-ic svg { width: 100%; height: 100%; object-fit: contain; }
+        .midu-search .midu-app-nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         /* Separador de sección: línea superior a todo el ancho + título peach. */
         .midu-search .midu-sr-head { grid-column: 1 / -1; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--glass-edge); color: var(--g-peach); font-weight: bold; }
         /* Reloj mundial: una tarjeta por lugar (hora grande + lugar y, debajo, diferencia · día). */
@@ -850,77 +848,10 @@
         #cal-mes .service-icon > :not(.midu-glyph-ink),
         #clima-8d .service-icon > :not(.midu-glyph-ink) { display: none !important; }
 
-        /* ======== CAPAS CON SUBCATEGORÍA (Comunicaciones→Enrutamiento, Procesamiento→Colaboración) ========
-           Queremos la capa y su subcategoría en la MISMA fila (cabeceras), y los servicios de cada una en la
-           fila de abajo, cada bloque bajo su cabecera.
-           gethomepage anida la subcategoría dentro del panel de la capa. En vez de aplanar TODO en una sola
-           rejilla (frágil: la autocolocación cruzada entre listas apila los íconos), aplanamos SOLO los
-           contenedores intermedios (los wrapper y el grupo de la subcapa), de modo que queden como items
-           directos del grid de la capa EXACTAMENTE cuatro piezas: cabecera de capa, lista de capa, cabecera de
-           subcapa y lista de subcapa. Las LISTAS NO se aplanan: cada una sigue siendo su propio grid de
-           servicios, así cada bloque coloca sus íconos por su cuenta y no dependemos de la autocolocación entre
-           fronteras. Colocamos esas cuatro piezas con grid-column/row explícitos.
-           Nota: al reestructurar el panel se pierde el plegado de estas dos capas (por eso NO llevan chevron). */
-        /* Aplanar SOLO los contenedores (wrapper de la capa, grupo de la subcapa, wrapper de la subcapa). Las
-           ul.services-list quedan fuera: siguen siendo grids de servicios. Se aplica SIEMPRE, también en móvil,
-           donde deja que el contenido fluya apilado en orden. (Los paneles plegables, con la clase Tailwind
-           block!, se aplanan por JS: ver flattenSubcapaPanels.) */
-        .subgroup:not(.subgroup .subgroup):has(.subgroup) > div,
-        .subgroup:not(.subgroup .subgroup):has(.subgroup) > div > div,
-        .subgroup:not(.subgroup .subgroup):has(.subgroup) .subgroup,
-        .subgroup:not(.subgroup .subgroup):has(.subgroup) .subgroup > div,
-        .subgroup:not(.subgroup .subgroup):has(.subgroup) .subgroup > div > div {
-          display: contents !important;
-        }
-        /* Disposición lado a lado (capa | subcapa, servicios debajo de cada una) SOLO en escritorio/tablet
-           (>=900px). En móvil (<=899px) NO se aplica: la capa queda en bloque y cada lista usa la rejilla
-           compacta de 3 columnas, apiladas en orden (cabecera capa, servicios capa, cabecera subcapa,
-           servicios subcapa). */
-        @media (min-width: 900px) {
-          .subgroup:not(.subgroup .subgroup):has(.subgroup) {
-            display: grid !important;
-            grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
-            grid-auto-rows: min-content !important;
-            align-items: start !important;
-            gap: 10px !important; margin-bottom: 10px !important;
-          }
-          /* Cabecera de la capa: fila 1, columnas 1-3. */
-          .subgroup:not(.subgroup .subgroup):has(.subgroup) > button.group {
-            grid-column: 1 / 4 !important; grid-row: 1 !important;
-          }
-          /* Lista de la capa (regla GENERAL, descendiente para no depender de cuántos div envuelven la ul): fila
-             2, columnas 1-3, en 3 columnas internas. Esta regla alcanza también la ul de la subcapa, pero las
-             reglas de subcapa de abajo (con un id en :has, más específicas) la sobreescriben allí. */
-          .subgroup:not(.subgroup .subgroup):has(.subgroup) ul.services-list {
-            grid-column: 1 / 4 !important; grid-row: 2 !important;
-            grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-          }
-          /* Cabecera de la subcapa: fila 1, a la derecha, ocupando los 4 slots (4-7). */
-          .subgroup:not(.subgroup .subgroup):has(#svc-caddy) .subgroup > button.group,
-          .subgroup:not(.subgroup .subgroup):has(#svc-nextcloud) .subgroup > button.group {
-            grid-column: 4 / 8 !important; grid-row: 1 !important;
-          }
-          /* Lista de la subcapa (descendiente dentro de la subcapa; con id en :has gana a la regla general de
-             arriba): fila 2, a la derecha, en 4 columnas internas (Enrutamiento llena las 4; Colaboración 3 y
-             deja un slot libre). Procesamiento no tiene lista de capa, así que la izquierda (cols 1-3) queda
-             vacía. */
-          .subgroup:not(.subgroup .subgroup):has(#svc-caddy) .subgroup ul.services-list,
-          .subgroup:not(.subgroup .subgroup):has(#svc-nextcloud) .subgroup ul.services-list {
-            grid-column: 4 / 8 !important; grid-row: 2 !important;
-            grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-          }
-        }
+        /* (Todas las categorías son ahora listas planas de servicios: ya no hay subcategorías anidadas, así que
+           cada una usa la rejilla compacta de tarjetas de más abajo, igual que el resto.) */
 
-        /* ===== Subcapas (Enrutamiento, Colaboración): efecto HUNDIDO y NO minimizables (sin chevron). ===== */
-        .subgroup .subgroup > button.group { pointer-events: none !important; }
-        .subgroup .subgroup > button.group > .midu-group-glyph,
-        .subgroup .subgroup > button.group > .service-group-name {
-          box-shadow: inset 2px 2px 5px var(--glass-shadow), inset -2px -2px 5px var(--glass-hi) !important;
-        }
-
-        /* ===== Chevron (▾, el mismo de la Agenda): en las secciones que SÍ se recogen, incluidas las capas con
-           subcategoría (Comunicaciones, Procesamiento), que vuelven a ser plegables. Solo las subcapas
-           (Enrutamiento, Colaboración) no se pliegan, así que ocultamos su chevron. ===== */
+        /* ===== Chevron (▾, el mismo de la Agenda) en todas las secciones plegables (Servicios y cada categoría). ===== */
         .service-group-name::after {
           content: "\25BE"; position: absolute; right: 12px; top: 50%;
           transform: translateY(-50%);
@@ -929,8 +860,6 @@
         }
         /* Abierta = ▴ (rotado 180, como la Agenda); recogida = ▾. midu-collapsed lo pone customJS. */
         button.group:not(.midu-collapsed) > .service-group-name::after { transform: translateY(-50%) rotate(180deg); }
-        /* Sin chevron en las subcapas (no se pliegan). */
-        .subgroup .subgroup > button.group > .service-group-name::after { content: none !important; }
 
         /* Mismo color que las tarjetas de la agenda (gfg), uniforme en todas las secciones (glifo + título). */
         .service-group-name, .midu-group-glyph { color: var(--gfg) !important; }
@@ -1793,8 +1722,8 @@
           // Glifo de cada sección (por nombre) como caja aparte antes del título. Van por texto en la fuente
           // Nerd (no por el `icon` nativo) porque mezclan FontAwesome, MDI y PUA (e22e). Idempotente.
           var GROUP_GLYPH = {
-            "Servicios": "\u{F1D0}", "Comunicaciones": "\u{F0200}", "Enrutamiento": "\u{F11E2}",
-            "Observabilidad": "\u{F056E}", "Procesamiento": "\u{F044}", "Colaboración": "\u{F0C0}",
+            "Servicios": "\u{F1D0}", "Comunicaciones": "\u{F0200}",
+            "Observabilidad": "\u{F056E}", "Procesamiento": "\u{F044}",
             "Descubribilidad": "\u{E22E}", "Reproducibilidad": "\u{F13B7}", "Navegación": "\u{F0EC8}"
           };
           function injectGroupGlyphs() {
@@ -1836,24 +1765,7 @@
               centerIco(ink);
             });
           }
-          // gethomepage pliega cada grupo con un panel (div#headlessui-disclosure-panel) que trae la clase
-          // Tailwind "block!" = display:block !important. Esa utilidad vive en una cascade layer y, para
-          // declaraciones !important, las capas le ganan al CSS sin capa (el nuestro); por eso NO podemos
-          // aplanar el panel desde customCSS (se queda en block y rompe la cadena del grid). Lo forzamos por
-          // estilo inline, que sí gana a las capas: en las capas con subcategoría (Comunicaciones, Procesamiento)
-          // ponemos sus dos paneles (el de la capa y el de la subcapa) en display:contents, para que la lista de
-          // la capa, la cabecera de la subcapa y la lista de la subcapa queden como items directos del grid de la
-          // capa (donde el customCSS ya les asignó columna/fila).
-          function flattenSubcapaPanels() {
-            document.querySelectorAll(".services-group.subgroup").forEach(function (g) {
-              if (g.parentElement && g.parentElement.closest(".services-group.subgroup")) return; // es subcapa: saltar
-              if (!g.querySelector(".services-group.subgroup")) return;                             // sin subcapa: saltar
-              g.querySelectorAll('[id^="headlessui-disclosure-panel"]').forEach(function (p) {
-                if (p.style.display !== "contents") p.style.setProperty("display", "contents", "important");
-              });
-            });
-          }
-          function renderAll() { renderForecast(); renderAgenda(); renderWeatherClock(); renderLinks(); tagCards(); injectGroupGlyphs(); setAgendaGlyphs(); flattenSubcapaPanels(); }
+          function renderAll() { renderForecast(); renderAgenda(); renderWeatherClock(); renderLinks(); tagCards(); injectGroupGlyphs(); setAgendaGlyphs(); }
           function fetchJSON(url, key, render) {
             fetch(url, { cache: "no-store", credentials: "same-origin" })
               .then(function (r) { return r.ok ? r.json() : null; })
@@ -1916,13 +1828,17 @@
             // primera. Es la integración del buscador nativo de Homepage, hecha a mano para mantener el estilo.
             function appList() {
               return [].slice.call(document.querySelectorAll(".service-card")).map(function (card) {
+                if (card.closest("#cal-agenda, #cal-mes, #clima-8d")) return null;   // la Agenda no son apps
                 var nm = card.querySelector(".service-name"); if (!nm) return null;
                 var c = nm.cloneNode(true);
                 c.querySelectorAll(".service-description").forEach(function (e) { e.remove(); });
                 var name = (c.textContent || "").trim();
                 var a = card.querySelector("a.service-icon[href], a[href]");
                 var href = a ? a.getAttribute("href") : null;
-                return (name && href) ? { name: name, href: href } : null;
+                // Reusamos el ícono de la tarjeta (img de dashboard-icons o svg/máscara de mdi) tal cual.
+                var ic = card.querySelector(".service-icon");
+                var icon = ic ? ic.innerHTML : "";
+                return (name && href) ? { name: name, href: href, icon: icon } : null;
               }).filter(Boolean);
             }
             function matchApps(v) {
@@ -1935,7 +1851,9 @@
               var list = matchApps(v);
               if (!list.length) { showMsg("Sin apps que coincidan"); return; }
               res.innerHTML = list.map(function (a) {
-                return '<a class="midu-sr-item midu-app" target="_blank" rel="noopener" href="' + a.href + '">' + esc(a.name) + "</a>";
+                return '<a class="midu-sr-item midu-app" target="_blank" rel="noopener" href="' + a.href + '">'
+                  + '<span class="midu-app-ic">' + a.icon + "</span>"
+                  + '<span class="midu-app-nm">' + esc(a.name) + "</span></a>";
               }).join("");
               res.hidden = false;
             }
