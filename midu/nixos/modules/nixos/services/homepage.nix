@@ -443,7 +443,7 @@
           ]; }
         { "Servicios" = [
           { "Comunicaciones" = [
-            { "Correo" = { href = "https://mail.${d}";   icon = "stalwart"; siteMonitor = mon cfg.stalwart_port; description = "correo (Stalwart)"; }; }
+            { "Stalwart" = { href = "https://mail.${d}";   icon = "stalwart"; siteMonitor = mon cfg.stalwart_port; description = "servidor de correo"; }; }
             { "Matrix" = { href = "https://matrix.${d}"; icon = "matrix";   siteMonitor = mon cfg.dendrite_port; description = "mensajería federada (Dendrite)"; }; }
             { "ntfy"   = { href = "https://ntfy.${d}";   icon = "ntfy";     siteMonitor = mon cfg.ntfy_port;     description = "notificaciones push"; }; }
             { "Enrutamiento" = [
@@ -778,6 +778,15 @@
         .midu-search .midu-sresult[hidden] { display: none; }
         .midu-search .midu-sr-item { min-width: 0; }
         .midu-search .midu-sr-full { grid-column: 1 / -1; }
+        /* Resultados del modo apps: cada coincidencia es un enlace (tarjeta de vidrio hundido) que abre la app. */
+        .midu-search .midu-app {
+          display: block; text-decoration: none; cursor: pointer;
+          color: var(--gfg); padding: 6px 10px; border-radius: 10px;
+          background: var(--ev-bg); border: 1px solid var(--glass-edge);
+          box-shadow: inset 2px 2px 5px var(--glass-shadow), inset -2px -2px 5px var(--glass-hi);
+          white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .midu-search .midu-app:hover { color: var(--g-peach); }
         /* Separador de sección: línea superior a todo el ancho + título peach. */
         .midu-search .midu-sr-head { grid-column: 1 / -1; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--glass-edge); color: var(--g-peach); font-weight: bold; }
         /* Reloj mundial: una tarjeta por lugar (hora grande + lugar y, debajo, diferencia · día). */
@@ -852,15 +861,10 @@
            servicios, así cada bloque coloca sus íconos por su cuenta y no dependemos de la autocolocación entre
            fronteras. Colocamos esas cuatro piezas con grid-column/row explícitos.
            Nota: al reestructurar el panel se pierde el plegado de estas dos capas (por eso NO llevan chevron). */
-        .subgroup:not(.subgroup .subgroup):has(.subgroup) {
-          display: grid !important;
-          grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
-          grid-auto-rows: min-content !important;
-          align-items: start !important;
-          gap: 10px !important; margin-bottom: 10px !important;
-        }
         /* Aplanar SOLO los contenedores (wrapper de la capa, grupo de la subcapa, wrapper de la subcapa). Las
-           ul.services-list quedan fuera: siguen siendo grids de servicios. */
+           ul.services-list quedan fuera: siguen siendo grids de servicios. Se aplica SIEMPRE, también en móvil,
+           donde deja que el contenido fluya apilado en orden. (Los paneles plegables, con la clase Tailwind
+           block!, se aplanan por JS: ver flattenSubcapaPanels.) */
         .subgroup:not(.subgroup .subgroup):has(.subgroup) > div,
         .subgroup:not(.subgroup .subgroup):has(.subgroup) > div > div,
         .subgroup:not(.subgroup .subgroup):has(.subgroup) .subgroup,
@@ -868,39 +872,44 @@
         .subgroup:not(.subgroup .subgroup):has(.subgroup) .subgroup > div > div {
           display: contents !important;
         }
-        /* Cabecera de la capa: fila 1, columnas 1-3. */
-        .subgroup:not(.subgroup .subgroup):has(.subgroup) > button.group {
-          grid-column: 1 / 4 !important; grid-row: 1 !important;
+        /* Disposición lado a lado (capa | subcapa, servicios debajo de cada una) SOLO en escritorio/tablet
+           (>=900px). En móvil (<=899px) NO se aplica: la capa queda en bloque y cada lista usa la rejilla
+           compacta de 3 columnas, apiladas en orden (cabecera capa, servicios capa, cabecera subcapa,
+           servicios subcapa). */
+        @media (min-width: 900px) {
+          .subgroup:not(.subgroup .subgroup):has(.subgroup) {
+            display: grid !important;
+            grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+            grid-auto-rows: min-content !important;
+            align-items: start !important;
+            gap: 10px !important; margin-bottom: 10px !important;
+          }
+          /* Cabecera de la capa: fila 1, columnas 1-3. */
+          .subgroup:not(.subgroup .subgroup):has(.subgroup) > button.group {
+            grid-column: 1 / 4 !important; grid-row: 1 !important;
+          }
+          /* Lista de la capa (regla GENERAL, descendiente para no depender de cuántos div envuelven la ul): fila
+             2, columnas 1-3, en 3 columnas internas. Esta regla alcanza también la ul de la subcapa, pero las
+             reglas de subcapa de abajo (con un id en :has, más específicas) la sobreescriben allí. */
+          .subgroup:not(.subgroup .subgroup):has(.subgroup) ul.services-list {
+            grid-column: 1 / 4 !important; grid-row: 2 !important;
+            grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+          }
+          /* Cabecera de la subcapa: fila 1, a la derecha, ocupando los 4 slots (4-7). */
+          .subgroup:not(.subgroup .subgroup):has(#svc-caddy) .subgroup > button.group,
+          .subgroup:not(.subgroup .subgroup):has(#svc-nextcloud) .subgroup > button.group {
+            grid-column: 4 / 8 !important; grid-row: 1 !important;
+          }
+          /* Lista de la subcapa (descendiente dentro de la subcapa; con id en :has gana a la regla general de
+             arriba): fila 2, a la derecha, en 4 columnas internas (Enrutamiento llena las 4; Colaboración 3 y
+             deja un slot libre). Procesamiento no tiene lista de capa, así que la izquierda (cols 1-3) queda
+             vacía. */
+          .subgroup:not(.subgroup .subgroup):has(#svc-caddy) .subgroup ul.services-list,
+          .subgroup:not(.subgroup .subgroup):has(#svc-nextcloud) .subgroup ul.services-list {
+            grid-column: 4 / 8 !important; grid-row: 2 !important;
+            grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+          }
         }
-        /* Lista de la capa (regla GENERAL, descendiente para no depender de cuántos div envuelven la ul): fila 2,
-           columnas 1-3, en 3 columnas internas. Esta regla alcanza también la ul de la subcapa, pero las reglas
-           de subcapa de abajo (con un id en :has, más específicas) la sobreescriben allí. */
-        .subgroup:not(.subgroup .subgroup):has(.subgroup) ul.services-list {
-          grid-column: 1 / 4 !important; grid-row: 2 !important;
-          grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-        }
-        /* Cabecera de la subcapa: fila 1, a la derecha. Enrutamiento ocupa 4 cols (4-7); Colaboración 3 (4-6). */
-        .subgroup:not(.subgroup .subgroup):has(#svc-caddy) .subgroup > button.group {
-          grid-column: 4 / 8 !important; grid-row: 1 !important;
-        }
-        .subgroup:not(.subgroup .subgroup):has(#svc-nextcloud) .subgroup > button.group {
-          grid-column: 4 / 7 !important; grid-row: 1 !important;
-        }
-        /* Lista de la subcapa (descendiente dentro de la subcapa; con id en :has gana a la regla general de
-           arriba): fila 2, a la derecha, tantas columnas internas como servicios (Enrutamiento 4, Colaboración 3).
-           Procesamiento no tiene lista de capa, así que la izquierda (cols 1-3) queda vacía. */
-        .subgroup:not(.subgroup .subgroup):has(#svc-caddy) .subgroup ul.services-list {
-          grid-column: 4 / 8 !important; grid-row: 2 !important;
-          grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-        }
-        .subgroup:not(.subgroup .subgroup):has(#svc-nextcloud) .subgroup ul.services-list {
-          grid-column: 4 / 7 !important; grid-row: 2 !important;
-          grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-        }
-
-        /* La capa con subcategoría tampoco se pliega (su panel lo forzamos a display:contents por JS; plegarla
-           lo desmontaría). La hacemos no interactiva, como las subcapas. */
-        .subgroup:not(.subgroup .subgroup):has(.subgroup) > button.group { pointer-events: none !important; }
 
         /* ===== Subcapas (Enrutamiento, Colaboración): efecto HUNDIDO y NO minimizables (sin chevron). ===== */
         .subgroup .subgroup > button.group { pointer-events: none !important; }
@@ -909,8 +918,9 @@
           box-shadow: inset 2px 2px 5px var(--glass-shadow), inset -2px -2px 5px var(--glass-hi) !important;
         }
 
-        /* ===== Chevron (▾, el mismo de la Agenda): solo en las secciones que SÍ se recogen. Las subcapas y las
-           capas con subcategoría (aplanadas) no se pliegan, así que ocultamos su chevron. ===== */
+        /* ===== Chevron (▾, el mismo de la Agenda): en las secciones que SÍ se recogen, incluidas las capas con
+           subcategoría (Comunicaciones, Procesamiento), que vuelven a ser plegables. Solo las subcapas
+           (Enrutamiento, Colaboración) no se pliegan, así que ocultamos su chevron. ===== */
         .service-group-name::after {
           content: "\25BE"; position: absolute; right: 12px; top: 50%;
           transform: translateY(-50%);
@@ -919,9 +929,8 @@
         }
         /* Abierta = ▴ (rotado 180, como la Agenda); recogida = ▾. midu-collapsed lo pone customJS. */
         button.group:not(.midu-collapsed) > .service-group-name::after { transform: translateY(-50%) rotate(180deg); }
-        /* Sin chevron en subcapas ni en capas con subcategoría (no se pliegan). */
-        .subgroup .subgroup > button.group > .service-group-name::after,
-        .subgroup:not(.subgroup .subgroup):has(.subgroup) > button.group > .service-group-name::after { content: none !important; }
+        /* Sin chevron en las subcapas (no se pliegan). */
+        .subgroup .subgroup > button.group > .service-group-name::after { content: none !important; }
 
         /* Mismo color que las tarjetas de la agenda (gfg), uniforme en todas las secciones (glifo + título). */
         .service-group-name, .midu-group-glyph { color: var(--gfg) !important; }
@@ -1160,6 +1169,16 @@
           background: var(--ev-bg) !important; border: 1px solid var(--glass-edge) !important;
           box-shadow: inset 2px 2px 5px var(--glass-shadow), inset -2px -2px 5px var(--glass-hi) !important;
           backdrop-filter: blur(6px) !important;
+        }
+        /* En ESCRITORIO la tarjeta expandida no ocupa todo el ancho: solo el necesario para que ícono + nombre +
+           descripción + widgets + glifos se vean bien. El li sigue tomando toda la fila (desplaza a las demás),
+           pero la tarjeta se ajusta a su contenido y se alinea a la izquierda. En móvil conserva el 100%. */
+        @media (min-width: 900px) {
+          .services-list:not(:has(#cal-mes)) .service-card.expanded {
+            width: fit-content !important; max-width: 100% !important;
+            grid-template-columns: auto auto !important;
+            margin-right: auto !important;
+          }
         }
         /* Columna izquierda: ícono arriba, nombre + descripción debajo, todo CENTRADO (como antes). */
         .services-list:not(:has(#cal-mes)) .service-card.expanded .service-title {
@@ -1781,11 +1800,13 @@
           function injectGroupGlyphs() {
             document.querySelectorAll("button.group > h2.service-group-name").forEach(function (h) {
               var btn = h.parentElement;
-              // Estado de plegado real: al recoger, gethomepage quita el contenedor de la lista, así que el
-              // .services-group queda con un único hijo (el botón). Lo reflejamos en .midu-collapsed para que
-              // el chevron ▾ rote (abierto = ▴).
-              var grp = btn.parentElement;
-              if (grp) btn.classList.toggle("midu-collapsed", grp.children.length <= 1);
+              // Estado de plegado real: el botón de Headless UI expone aria-expanded. Lo reflejamos en
+              // .midu-collapsed para que el chevron ▾ rote (abierto = ▴). Si no hubiera aria (fallback), lo
+              // deducimos de si el grupo conserva su panel (al recoger, gethomepage lo quita).
+              var exp = btn.getAttribute("aria-expanded");
+              var collapsed = exp !== null ? (exp === "false")
+                                           : (btn.parentElement && btn.parentElement.children.length <= 1);
+              btn.classList.toggle("midu-collapsed", !!collapsed);
               var g = GROUP_GLYPH[(h.textContent || "").trim()];
               if (!g) return;
               // Caja (queda quieta) + glifo interno (lo centra centerIco): si transformáramos la caja, se
@@ -1855,7 +1876,7 @@
             box.innerHTML =
               '<input class="midu-q" type="text" placeholder="Buscar" aria-label="Buscar">'
               + '<div class="midu-sbtns">'
-              +   '<button type="button" data-t="ddg" aria-label="Buscar (SearXNG o DuckDuckGo)"><span class="midu-ico">\u{F059F}</span></button>'
+              +   '<button type="button" data-t="ddg" aria-label="Buscar (apps de Homepage, SearXNG o DuckDuckGo)"><span class="midu-ico">\u{F0570}</span></button>'
               +   '<button type="button" data-t="duckai" aria-label="duck.ai"><span class="midu-ico">\u{F06A9}</span></button>'
               +   '<button type="button" data-t="tr" aria-label="Traducir"><span class="midu-ico"></span></button>'
               +   '<button type="button" data-t="cur" aria-label="Convertir moneda"><span class="midu-ico"></span></button>'
@@ -1870,8 +1891,9 @@
             // (traducir) o "cur" (convertir). El botón del modo activo se marca con midu-active (acento
             // peach) y se mantiene hasta cambiar de modo. El placeholder refleja el modo. duck.ai es una
             // acción instantánea: abre y no cambia el modo.
-            var mode = "searx";
+            var mode = "apps";
             var LABEL = {
+              apps: "Buscar apps",
               searx: "Buscar (SearXNG)",
               search: "Buscar (DuckDuckGo)",
               tr: "Traducir (ej: hello en es)",
@@ -1888,6 +1910,35 @@
             // Render en la grilla: items = celdas; msg = una línea a todo el ancho.
             function showItems(arr) { res.innerHTML = arr.map(function (x) { return '<span class="midu-sr-item">' + x + '</span>'; }).join(""); res.hidden = false; }
             function showMsg(html) { res.innerHTML = '<span class="midu-sr-full">' + html + '</span>'; res.hidden = false; }
+            // Modo "apps": busca entre las apps del propio portal (las tarjetas de servicio). Reúne nombre +
+            // enlace de cada tarjeta (el nombre vive en .service-name, sin su .service-description; el enlace, en
+            // el ancla del ícono). Mientras escribimos mostramos las coincidencias como enlaces; Enter abre la
+            // primera. Es la integración del buscador nativo de Homepage, hecha a mano para mantener el estilo.
+            function appList() {
+              return [].slice.call(document.querySelectorAll(".service-card")).map(function (card) {
+                var nm = card.querySelector(".service-name"); if (!nm) return null;
+                var c = nm.cloneNode(true);
+                c.querySelectorAll(".service-description").forEach(function (e) { e.remove(); });
+                var name = (c.textContent || "").trim();
+                var a = card.querySelector("a.service-icon[href], a[href]");
+                var href = a ? a.getAttribute("href") : null;
+                return (name && href) ? { name: name, href: href } : null;
+              }).filter(Boolean);
+            }
+            function matchApps(v) {
+              var qn = (v || "").trim().toLowerCase();
+              if (!qn) return [];
+              return appList().filter(function (a) { return a.name.toLowerCase().indexOf(qn) !== -1; });
+            }
+            function showApps(v) {
+              if (!(v || "").trim()) { res.hidden = true; return; }   // sin texto, no desplegamos la lista
+              var list = matchApps(v);
+              if (!list.length) { showMsg("Sin apps que coincidan"); return; }
+              res.innerHTML = list.map(function (a) {
+                return '<a class="midu-sr-item midu-app" target="_blank" rel="noopener" href="' + a.href + '">' + esc(a.name) + "</a>";
+              }).join("");
+              res.hidden = false;
+            }
             function setMode(m) {
               mode = m;
               stopClock();   // si venía del reloj, corta su refresco
@@ -1895,7 +1946,7 @@
                 var t = b.dataset.t;
                 // el botón convertir agrupa tres submodos: convertir, calcular y reloj.
                 var active = t === m
-                  || (t === "ddg" && (m === "searx" || m === "search"))
+                  || (t === "ddg" && (m === "apps" || m === "searx" || m === "search"))
                   || (t === "cur" && (m === "cur" || m === "calc" || m === "clock"));
                 b.classList.toggle("midu-active", active);
               });
@@ -1905,16 +1956,18 @@
                 curIco.textContent = m === "calc" ? "\u{F0A9A}" : m === "clock" ? "\u{F43A}" : "\u{F0D6}";
                 centerIco(curIco);
               }
-              // El botón de búsqueda alterna su glifo: lupa (SearXNG) / pato (DuckDuckGo).
+              // El botón de búsqueda alterna su glifo: rejilla/apps (apps de Homepage) / lupa (SearXNG) / pato
+              // (DuckDuckGo). F0570 es un glifo DE EJEMPLO para "apps"; cámbialo por el definitivo cuando quieras.
               var ddgIco = box.querySelector('.midu-sbtns button[data-t="ddg"] .midu-ico');
               if (ddgIco) {
-                ddgIco.textContent = m === "search" ? "\u{F01E5}" : "\u{F059F}";
+                ddgIco.textContent = m === "apps" ? "\u{F0570}" : m === "search" ? "\u{F01E5}" : "\u{F059F}";
                 centerIco(ddgIco);
               }
               q.placeholder = LABEL[m]; q.setAttribute("aria-label", LABEL[m]);
               if (m === "cur") showRates();          // convertir: precios + catálogo de monedas
               else if (m === "tr") showLangs();        // traducir: catálogo de idiomas
               else if (m === "clock") showClock();     // reloj: horas de los lugares
+              else if (m === "apps") showApps(q.value); // apps: lista filtrada en vivo (vacío = sin lista)
               else res.hidden = true;
             }
             // Separador de sección (línea + título a todo el ancho) y helper de celdas.
@@ -1984,6 +2037,7 @@
             function run() {
               var v = (q.value || "").trim();
               res.hidden = true;
+              if (mode === "apps") { var am = matchApps(v); if (am.length) open2(am[0].href); else showApps(v); return; }
               if (mode === "searx") { open2("https://search.${d}/search?q=" + encodeURIComponent(v)); return; }
               if (mode === "search") { open2("https://noai.duckduckgo.com/?q=" + encodeURIComponent(v)); return; }
               if (mode === "clock") { renderClock(); return; }
@@ -2053,18 +2107,20 @@
               b.addEventListener("click", function () {
                 var t = b.dataset.t;
                 if (t === "duckai") { open2("https://duck.ai"); return; }   // acción instantánea, sin modo
-                if (t === "ddg") { setMode(mode === "searx" ? "search" : "searx"); q.focus(); return; }  // alterna SearXNG <-> DuckDuckGo (Enter ejecuta)
+                if (t === "ddg") { setMode(mode === "apps" ? "searx" : mode === "searx" ? "search" : "apps"); q.focus(); return; }  // apps de Homepage -> SearXNG -> DuckDuckGo (Enter ejecuta)
                 if (t === "cur") { setMode(mode === "cur" ? "calc" : mode === "calc" ? "clock" : "cur"); q.focus(); return; } // convertir -> calcular -> reloj
                 setMode(t); q.focus();                                      // tr: cambia de modo
               });
             });
             q.addEventListener("keydown", function (e) { if (e.key === "Enter") run(); });
+            // En modo apps, filtramos en vivo mientras se escribe.
+            q.addEventListener("input", function () { if (mode === "apps") showApps(q.value); });
             // centerIco vive ahora en el ámbito exterior (lo comparten los glifos del clima). Aquí solo recentramos.
             function recenter() { box.querySelectorAll(".midu-ico").forEach(centerIco); }
             recenter();
             if (document.fonts && document.fonts.ready) document.fonts.ready.then(recenter);
             setTimeout(recenter, 600);
-            setMode("searx");   // modo inicial (SearXNG por defecto); al final para que centerIco/cvx ya existan al ajustar el glifo
+            setMode("apps");   // modo inicial (apps de Homepage por defecto); al final para que centerIco/cvx ya existan al ajustar el glifo
           }
           // Reordena el encabezado a 3 filas: (1) #widgets-wrap = título + íconos del sistema,
           // (2) buscador, (3) #midu-dtw = fecha/hora + clima. gethomepage mete datetime y openmeteo dentro
