@@ -1923,7 +1923,7 @@
             box.innerHTML =
               '<input class="midu-q" type="text" placeholder="Buscar" aria-label="Buscar">'
               + '<div class="midu-sbtns">'
-              +   '<button type="button" data-t="ddg" aria-label="Buscar (apps de Homepage, SearXNG o DuckDuckGo)"><span class="midu-ico">\u{F0570}</span></button>'
+              +   '<button type="button" data-t="ddg" aria-label="Buscar (apps de Homepage, SearXNG o DuckDuckGo)"><span class="midu-ico">\u{F233}</span></button>'
               +   '<button type="button" data-t="duckai" aria-label="duck.ai"><span class="midu-ico">\u{F06A9}</span></button>'
               +   '<button type="button" data-t="tr" aria-label="Traducir"><span class="midu-ico"></span></button>'
               +   '<button type="button" data-t="cur" aria-label="Convertir moneda"><span class="midu-ico"></span></button>'
@@ -2059,10 +2059,10 @@
                 centerIco(curIco);
               }
               // El botón de búsqueda alterna su glifo: rejilla/apps (apps de Homepage) / lupa (SearXNG) / pato
-              // (DuckDuckGo). F0570 es un glifo DE EJEMPLO para "apps"; cámbialo por el definitivo cuando quieras.
+              // (DuckDuckGo). F233 es el glifo del botón de buscar servicios.
               var ddgIco = box.querySelector('.midu-sbtns button[data-t="ddg"] .midu-ico');
               if (ddgIco) {
-                ddgIco.textContent = m === "apps" ? "\u{F0570}" : m === "search" ? "\u{F01E5}" : "\u{F059F}";
+                ddgIco.textContent = m === "apps" ? "\u{F233}" : m === "search" ? "\u{F01E5}" : "\u{F059F}";
                 centerIco(ddgIco);
               }
               q.placeholder = LABEL[m]; q.setAttribute("aria-label", LABEL[m]);
