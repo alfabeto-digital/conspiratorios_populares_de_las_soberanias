@@ -2244,6 +2244,25 @@
             // Elementos navegables con flechas, en orden del DOM: las cabeceras de servicio, los enlaces de la
             // Agenda y, cuando un widget está abierto (acordeón), los enlaces DENTRO de ese widget importado.
             function resultItems() { return [].slice.call(res.querySelectorAll(".midu-svc-head, .midu-app-link, .midu-svc-body a[href]:not(.service-title-text)")); }
+            // Navegación ESPACIAL 2D: desde el elemento actual, busca el más cercano en la dirección pedida según
+            // su posición real (así ↑/↓ se mueven por filas y ←/→ por columnas en la rejilla, no en una lista 1D).
+            function navMove(cur, key) {
+              var cr = cur.getBoundingClientRect(), ccx = cr.left + cr.width / 2, ccy = cr.top + cr.height / 2;
+              var best = null, bestScore = Infinity;
+              resultItems().forEach(function (el) {
+                if (el === cur) return;
+                var r = el.getBoundingClientRect(), dx = (r.left + r.width / 2) - ccx, dy = (r.top + r.height / 2) - ccy;
+                var ok, primary, secondary;
+                if (key === "ArrowRight") { ok = dx > 1; primary = dx; secondary = Math.abs(dy); }
+                else if (key === "ArrowLeft") { ok = dx < -1; primary = -dx; secondary = Math.abs(dy); }
+                else if (key === "ArrowDown") { ok = dy > 1; primary = dy; secondary = Math.abs(dx); }
+                else { ok = dy < -1; primary = -dy; secondary = Math.abs(dx); }   // ArrowUp
+                if (!ok) return;
+                var score = primary + secondary * 2;   // penaliza la desalineación en el eje secundario
+                if (score < bestScore) { bestScore = score; best = el; }
+              });
+              if (best) best.focus();
+            }
             box.addEventListener("keydown", function (e) {
               var inRes = !!(e.target.closest && e.target.closest(".midu-sresult"));
               if (e.key === "Escape") { e.preventDefault(); dismissSearch(); q.blur(); return; }
@@ -2260,10 +2279,9 @@
               }
               if (inRes && (e.key === "ArrowDown" || e.key === "ArrowRight" || e.key === "ArrowUp" || e.key === "ArrowLeft")) {
                 e.preventDefault();
-                var list = resultItems(); if (!list.length) return;
-                var idx = list.indexOf(e.target.closest(".midu-svc-head, .midu-app-link, .midu-svc-body a[href]:not(.service-title-text)")); if (idx < 0) idx = 0;
-                var d = (e.key === "ArrowDown" || e.key === "ArrowRight") ? 1 : -1;
-                list[(idx + d + list.length) % list.length].focus();
+                var cur = e.target.closest(".midu-svc-head, .midu-app-link, .midu-svc-body a[href]:not(.service-title-text)");
+                if (!cur) { var l0 = resultItems(); if (l0.length) l0[0].focus(); return; }
+                navMove(cur, e.key);   // navegación espacial 2D (filas/columnas según la posición real)
                 return;
               }
             });
