@@ -827,6 +827,8 @@
         .midu-search .midu-svc-body { width: 100%; }
         .midu-search .midu-svc-body:empty { display: none; }
         .midu-search .midu-sresult-list { width: 100%; }
+        /* En escritorio, el widget importado (ancho de su contenido) se centra en la fila del acordeón. */
+        @media (min-width: 900px) { .midu-search .midu-sresult-list { justify-content: center !important; } }
         /* Separador de sección: línea superior a todo el ancho + título peach. */
         .midu-search .midu-sr-head { grid-column: 1 / -1; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--glass-edge); color: var(--g-peach); font-weight: bold; }
         /* Reloj mundial: una tarjeta por lugar (hora grande + lugar y, debajo, diferencia · día). */
