@@ -2281,7 +2281,18 @@
                 e.preventDefault();
                 var cur = e.target.closest(".midu-svc-head, .midu-app-link, .midu-svc-body a[href]:not(.service-title-text)");
                 if (!cur) { var l0 = resultItems(); if (l0.length) l0[0].focus(); return; }
-                navMove(cur, e.key);   // navegación espacial 2D (filas/columnas según la posición real)
+                var body = cur.closest(".midu-svc-body");
+                if (body) {
+                  // DENTRO de un widget: navegación LINEAL entre sus enlaces (sin la descripción). Hacia adelante
+                  // (↓/→) al siguiente; hacia atrás (↑/←) al anterior, y desde el primero vuelve a la cabecera.
+                  var links = [].slice.call(body.querySelectorAll("a[href]:not(.service-title-text)"));
+                  var i = links.indexOf(cur);
+                  if (e.key === "ArrowDown" || e.key === "ArrowRight") { if (i < links.length - 1) links[i + 1].focus(); }
+                  else if (i > 0) { links[i - 1].focus(); }
+                  else { var head = body.parentElement.querySelector(".midu-svc-head"); if (head) head.focus(); }
+                  return;
+                }
+                navMove(cur, e.key);   // en la LISTA: navegación espacial 2D (filas/columnas según la posición real)
                 return;
               }
             });
