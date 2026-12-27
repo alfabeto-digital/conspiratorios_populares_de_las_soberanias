@@ -684,7 +684,10 @@
            clima actual + hora grande + fecha completa, y debajo las próximas 6 horas. */
         /* font-size 1.15rem = todo un 15% más grande (lo que hereda); los tamaños explícitos ya van
            escalados ×1.15, y el ícono principal del clima va al doble. */
-        #midu-dtw { display: flex; flex-direction: column; align-items: center; gap: 14px; font-size: 1.15rem; font-family: "ProFont IIx Nerd Font", ui-monospace, monospace; }
+        /* align-items:flex-start alinea a la MISMA izquierda la fila de clima+reloj y la fila de horas (antes se
+           centraban por separado y, al tener anchos distintos, el glifo del clima y la primera hora no coincidían).
+           width:fit-content + align-self:center mantiene el bloque centrado en pantalla. */
+        #midu-dtw { display: flex; flex-direction: column; align-items: flex-start; align-self: center; width: fit-content; max-width: 100%; gap: 14px; font-size: 1.15rem; font-family: "ProFont IIx Nerd Font", ui-monospace, monospace; }
         #midu-dtw .midu-wc-top { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 32px; }
         #midu-dtw .midu-wc-cur { display: flex; align-items: center; gap: 10px; }
         /* +25% sobre el doble anterior (3.8→4.75rem). El glifo del clima vuela a la derecha y se montaba
@@ -1911,7 +1914,7 @@
             // acción instantánea: abre y no cambia el modo.
             var mode = "apps";
             var LABEL = {
-              apps: "Buscar servicios",
+              apps: "Buscar servicios (Ctrl + K)",
               searx: "Buscar (SearXNG)",
               search: "Buscar (DuckDuckGo)",
               tr: "Traducir (ej: hello en es)",
@@ -2138,7 +2141,20 @@
                 setMode(t); q.focus();                                      // tr: cambia de modo
               });
             });
-            q.addEventListener("keydown", function (e) { if (e.key === "Enter") run(); });
+            // Navegación por teclado dentro del buscador: TAB cambia de MODO (grupos: buscar, traducir,
+            // convertir); flechas ↑/↓ cambian de SUBMODO dentro del grupo (buscar: servicios/SearXNG/DuckDuckGo;
+            // convertir: convertir/calcular/reloj). ESC sale (desenfoca y cierra). Enter ejecuta.
+            var GROUPS = [["apps", "searx", "search"], ["tr"], ["cur", "calc", "clock"]];
+            function groupOf(m) { for (var i = 0; i < GROUPS.length; i++) { if (GROUPS[i].indexOf(m) >= 0) return i; } return 0; }
+            function cycleGroup(dir) { var gi = (groupOf(mode) + dir + GROUPS.length) % GROUPS.length; setMode(GROUPS[gi][0]); q.focus(); }
+            function cycleSub(dir) { var subs = GROUPS[groupOf(mode)]; var si = (subs.indexOf(mode) + dir + subs.length) % subs.length; setMode(subs[si]); q.focus(); }
+            q.addEventListener("keydown", function (e) {
+              if (e.key === "Enter") { run(); return; }
+              if (e.key === "Escape") { q.blur(); return; }                                   // salir del buscador
+              if (e.key === "Tab") { e.preventDefault(); cycleGroup(e.shiftKey ? -1 : 1); return; }   // cambiar de modo
+              if (e.key === "ArrowDown") { e.preventDefault(); cycleSub(1); return; }           // submodo siguiente
+              if (e.key === "ArrowUp") { e.preventDefault(); cycleSub(-1); return; }            // submodo anterior
+            });
             // En modo apps, filtramos en vivo mientras se escribe.
             q.addEventListener("input", function () { if (mode === "apps") showApps(q.value); });
             // Al enfocar el buscador (clic o Ctrl+K), difuminamos TODO lo demás (encabezado y servicios), dejando
