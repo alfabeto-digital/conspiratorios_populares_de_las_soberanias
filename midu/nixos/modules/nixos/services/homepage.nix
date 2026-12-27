@@ -375,12 +375,13 @@
         layout = [
           { "Agenda"           = { style = "row"; columns = 2; header = false; }; }   # sin cabecera: sin título ni plegado
           { "Servicios"        = { style = "row"; columns = 1; }; }                   # capa madre: apila sus secciones a lo ancho
-          { "Comunicaciones"   = { style = "row"; columns = 3; }; }
-          { "Observabilidad"   = { style = "row"; columns = 3; }; }
-          { "Procesamiento"    = { style = "row"; columns = 3; }; }
-          { "Descubribilidad"  = { style = "row"; columns = 3; }; }
-          { "Reproducibilidad" = { style = "row"; columns = 3; }; }
-          { "Navegación"       = { style = "row"; columns = 3; }; }
+          # Las capas de servicios arrancan RECOGIDAS (solo su tarjeta); el chevron de Servicios las despliega/recoge todas.
+          { "Comunicaciones"   = { style = "row"; columns = 3; initiallyCollapsed = true; }; }
+          { "Observabilidad"   = { style = "row"; columns = 3; initiallyCollapsed = true; }; }
+          { "Procesamiento"    = { style = "row"; columns = 3; initiallyCollapsed = true; }; }
+          { "Descubribilidad"  = { style = "row"; columns = 3; initiallyCollapsed = true; }; }
+          { "Reproducibilidad" = { style = "row"; columns = 3; initiallyCollapsed = true; }; }
+          { "Navegación"       = { style = "row"; columns = 3; initiallyCollapsed = true; }; }
         ];
       };
 
@@ -817,6 +818,11 @@
           box-shadow: inset 2px 2px 5px var(--glass-shadow), inset -2px -2px 5px var(--glass-hi);
         }
         .midu-search .midu-app:hover, .midu-search .midu-svc-head:hover { color: var(--g-peach); }
+        /* Foco de teclado (navegación con Tab/flechas): halo peach para ver el elemento activo. */
+        .midu-search .midu-svc-head:focus-visible, .midu-search .midu-app-link:focus-visible {
+          outline: none; color: var(--g-peach);
+          box-shadow: inset 2px 2px 5px var(--glass-shadow), inset -2px -2px 5px var(--glass-hi), 0 0 0 2px var(--g-peach);
+        }
         .midu-search .midu-app-ic { flex: 0 0 auto; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; }
         .midu-search .midu-app-ic img, .midu-search .midu-app-ic svg { width: 100%; height: 100%; object-fit: contain; }
         .midu-search .midu-app-ic .midu-glyph-ink { font-size: 18px !important; line-height: 1 !important; transform: none !important; }
@@ -1940,7 +1946,7 @@
             // acción instantánea: abre y no cambia el modo.
             var mode = "apps";
             var LABEL = {
-              apps: "Buscar servicios (Ctrl + K)",
+              apps: "Buscar servicios (ctrl + k)",
               searx: "Buscar (SearXNG)",
               search: "Buscar (DuckDuckGo)",
               tr: "Traducir (ej: hello en es)",
@@ -2219,19 +2225,38 @@
                 setMode(t); q.focus();                                      // tr: cambia de modo
               });
             });
-            // Navegación por teclado dentro del buscador: TAB cambia de MODO (grupos: buscar, traducir,
-            // convertir); flechas ↑/↓ cambian de SUBMODO dentro del grupo (buscar: servicios/SearXNG/DuckDuckGo;
-            // convertir: convertir/calcular/reloj). ESC sale (desenfoca y cierra). Enter ejecuta.
-            var GROUPS = [["apps", "searx", "search"], ["tr"], ["cur", "calc", "clock"]];
-            function groupOf(m) { for (var i = 0; i < GROUPS.length; i++) { if (GROUPS[i].indexOf(m) >= 0) return i; } return 0; }
-            function cycleGroup(dir) { var gi = (groupOf(mode) + dir + GROUPS.length) % GROUPS.length; setMode(GROUPS[gi][0]); q.focus(); }
-            function cycleSub(dir) { var subs = GROUPS[groupOf(mode)]; var si = (subs.indexOf(mode) + dir + subs.length) % subs.length; setMode(subs[si]); q.focus(); }
-            q.addEventListener("keydown", function (e) {
-              if (e.key === "Enter") { run(); return; }
-              if (e.key === "Escape") { dismissSearch(); q.blur(); return; }                   // salir del buscador
-              if (e.key === "Tab") { e.preventDefault(); cycleGroup(e.shiftKey ? -1 : 1); return; }   // cambiar de modo
-              if (e.key === "ArrowDown") { e.preventDefault(); cycleSub(1); return; }           // submodo siguiente
-              if (e.key === "ArrowUp") { e.preventDefault(); cycleSub(-1); return; }            // submodo anterior
+            // Navegación por teclado del buscador (el handler va en `box`, así atiende tanto el input como los
+            // resultados):
+            //  - TAB / Shift+TAB: recorre los modos y submodos (servicios, SearXNG, DuckDuckGo, traducir,
+            //    convertir, calcular, reloj). En modo servicios con resultados, al estar en el input el siguiente
+            //    TAB ENTRA a los resultados (enfoca el primero); otro TAB sale al siguiente submodo.
+            //  - Flechas: dentro de los resultados, se mueven entre los elementos.
+            //  - ESC: cierra. Enter en el input: ejecuta.
+            var SUBMODES = ["apps", "searx", "search", "tr", "cur", "calc", "clock"];
+            function stepMode(dir) { var i = SUBMODES.indexOf(mode); if (i < 0) i = 0; setMode(SUBMODES[(i + dir + SUBMODES.length) % SUBMODES.length]); q.focus(); }
+            function resultItems() { return [].slice.call(res.querySelectorAll(".midu-svc-head, .midu-app-link")); }
+            box.addEventListener("keydown", function (e) {
+              var inRes = !!(e.target.closest && e.target.closest(".midu-sresult"));
+              if (e.key === "Escape") { e.preventDefault(); dismissSearch(); q.blur(); return; }
+              if (e.key === "Enter") { if (!inRes) { e.preventDefault(); run(); } return; }   // en resultados, Enter activa el elemento (nativo)
+              if (e.key === "Tab") {
+                e.preventDefault();
+                if (e.shiftKey) {
+                  if (inRes) { q.focus(); return; }                 // de los resultados -> input (servicios)
+                  stepMode(-1); return;                             // input -> submodo anterior
+                }
+                if (inRes) { stepMode(1); return; }                 // de los resultados -> siguiente submodo
+                if (mode === "apps" && !res.hidden) { var it = resultItems(); if (it.length) { it[0].focus(); return; } }  // input -> entra a resultados
+                stepMode(1); return;                                // input -> siguiente submodo
+              }
+              if (inRes && (e.key === "ArrowDown" || e.key === "ArrowRight" || e.key === "ArrowUp" || e.key === "ArrowLeft")) {
+                e.preventDefault();
+                var list = resultItems(); if (!list.length) return;
+                var idx = list.indexOf(e.target.closest(".midu-svc-head, .midu-app-link")); if (idx < 0) idx = 0;
+                var d = (e.key === "ArrowDown" || e.key === "ArrowRight") ? 1 : -1;
+                list[(idx + d + list.length) % list.length].focus();
+                return;
+              }
             });
             // En modo apps, filtramos en vivo mientras se escribe.
             q.addEventListener("input", function () { if (mode === "apps") showApps(q.value); });
@@ -2305,20 +2330,33 @@
             }
           }, true);
 
-          // Teclado: deshabilitamos la Barra espaciadora como atajo que abre la búsqueda nativa (quicklaunch) de
-          // gethomepage, y habilitamos Ctrl+K (o Cmd+K) para enfocar NUESTRO buscador en el modo activo. Va en
-          // window y en fase de captura para anticiparse al handler de gethomepage.
+          // Teclado: UNIFICAMOS la búsqueda en NUESTRO buscador y desactivamos el quicklaunch nativo de
+          // gethomepage. Ctrl+K enfoca el buscador; y cualquier tecla imprimible fuera de un campo redirige el
+          // tecleo a nuestro input (enfocándolo) en vez de abrir la búsqueda nativa. Va en window + captura para
+          // anticiparse al handler de gethomepage.
           window.addEventListener("keydown", function (e) {
             var el = e.target;
             var typing = el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable);
             if ((e.ctrlKey || e.metaKey) && (e.key === "k" || e.key === "K")) {
-              var q = document.querySelector(".midu-search .midu-q");
-              if (q) { e.preventDefault(); e.stopPropagation(); q.focus(); q.select(); }
+              var qk = document.querySelector(".midu-search .midu-q");
+              if (qk) { e.preventDefault(); e.stopPropagation(); qk.focus(); qk.select(); }
               return;
             }
-            // Barra espaciadora fuera de un campo de texto: cortamos la propagación para que gethomepage no abra
-            // su búsqueda. Sin preventDefault, para no romper otros usos del espacio (scroll, botones).
-            if ((e.key === " " || e.code === "Space") && !typing) { e.stopPropagation(); }
+            if (typing) return;   // si ya se escribe en un campo (incluido nuestro input), no interferimos
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
+            // Barra espaciadora: solo enfocamos (sin meter un espacio inicial) y cortamos la nativa.
+            if (e.key === " " || e.code === "Space") {
+              var qs = document.querySelector(".midu-search .midu-q");
+              if (qs) { e.preventDefault(); qs.focus(); }
+              e.stopPropagation(); return;
+            }
+            // Cualquier otra tecla imprimible (un solo carácter): enfocamos nuestro input y dejamos que el
+            // carácter entre ahí; cortamos la propagación para que gethomepage no abra su búsqueda.
+            if (e.key && e.key.length === 1) {
+              var qt = document.querySelector(".midu-search .midu-q");
+              if (qt && document.activeElement !== qt) qt.focus();
+              e.stopPropagation(); return;
+            }
           }, true);
 
           // Servicios: su chevron NO pliega su panel (quedaría vacío); en su lugar pliega/expande TODAS las
