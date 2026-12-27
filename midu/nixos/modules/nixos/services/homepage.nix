@@ -2176,6 +2176,10 @@
             function setMode(m) {
               mode = m;
               stopClock();   // si venía del reloj, corta su refresco
+              // Los relojes añadidos a mano se descartan al cambiar de modo/submodo (vuelven los predeterminados);
+              // mientras sigas en el modo reloj (aunque cierres el buscador) se mantienen, porque eso no llama a
+              // setMode.
+              if (m !== "clock") extraZones = [];
               box.querySelectorAll(".midu-sbtns button").forEach(function (b) {
                 var t = b.dataset.t;
                 // el botón convertir agrupa tres submodos: convertir, calcular y reloj.
