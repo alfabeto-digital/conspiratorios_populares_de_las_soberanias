@@ -797,20 +797,11 @@
         .midu-search .midu-sresult[hidden] { display: none; }
         .midu-search .midu-sr-item { min-width: 0; }
         .midu-search .midu-sr-full { grid-column: 1 / -1; }
-        /* Resultados del modo apps: cada coincidencia es un enlace (tarjeta de vidrio hundido) con el ícono de la
-           app + su nombre, que abre la app. */
-        .midu-search .midu-app {
-          display: flex; align-items: center; gap: 8px; text-decoration: none; cursor: pointer;
-          color: var(--gfg); padding: 6px 10px; border-radius: 10px;
-          background: var(--ev-bg); border: 1px solid var(--glass-edge);
-          box-shadow: inset 2px 2px 5px var(--glass-shadow), inset -2px -2px 5px var(--glass-hi);
-          min-width: 0;
-        }
-        .midu-search .midu-app:hover { color: var(--g-peach); }
-        .midu-search .midu-app-ic { flex: 0 0 auto; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; }
-        .midu-search .midu-app-ic img, .midu-search .midu-app-ic svg { width: 100%; height: 100%; object-fit: contain; }
-        .midu-search .midu-app-ic .midu-glyph-ink { font-size: 18px !important; line-height: 1 !important; transform: none !important; }
-        .midu-search .midu-app-nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        /* Resultados del modo servicios (opción B): clones de la tarjeta REAL, expandidos (ícono + nombre + datos
+           del widget + glifos de URL), reutilizando el estilo de .service-card.expanded. El contenedor de
+           resultados pasa a bloque (para que el ul de clones ocupe todo el ancho) y con scroll si son muchos. */
+        .midu-search .midu-sresult:has(.midu-sresult-list) { display: block !important; max-height: 60vh; overflow-y: auto; }
+        .midu-search .midu-sresult-list { width: 100%; }
         /* Separador de sección: línea superior a todo el ancho + título peach. */
         .midu-search .midu-sr-head { grid-column: 1 / -1; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--glass-edge); color: var(--g-peach); font-weight: bold; }
         /* Reloj mundial: una tarjeta por lugar (hora grande + lugar y, debajo, diferencia · día). */
@@ -1953,11 +1944,7 @@
                 var href = a ? a.getAttribute("href") : null;
                 // Reusamos el ícono de la tarjeta: si le pusimos un glifo Nerd propio (p. ej. EuroOffice), ese
                 // glifo; si no, el ícono nativo (img de dashboard-icons o svg/máscara de mdi) tal cual.
-                var ic = card.querySelector(".service-icon");
-                var inkEl = ic ? ic.querySelector(".midu-glyph-ink") : null;
-                var icon = inkEl ? '<span class="midu-glyph-ink">' + (inkEl.textContent || "") + "</span>"
-                                 : (ic ? ic.innerHTML : "");
-                return (name && href) ? { name: name, href: href, icon: icon } : null;
+                return (name && href) ? { name: name, card: card } : null;
               }).filter(Boolean);
             }
             function matchApps(v) {
@@ -1965,16 +1952,40 @@
               if (!qn) return [];
               return appList().filter(function (a) { return a.name.toLowerCase().indexOf(qn) !== -1; });
             }
+            // Resultados del modo servicios: TRAEMOS la tarjeta real (opción B). Clonamos cada tarjeta que
+            // coincide, la mostramos EXPANDIDA (ícono + nombre + datos del widget + glifos de URL) reutilizando el
+            // estilo de tarjeta expandida que ya existe (por eso envolvemos los clones en un ul.services-list), y
+            // ponemos todos sus enlaces a abrir en pestaña nueva. Los DATOS del widget son una instantánea del
+            // momento del clon; se refrescan cada 30 s mientras el buscador está enfocado (ver appsTimer).
             function showApps(v) {
               var qn = (v || "").trim();
               var list = qn ? matchApps(v) : appList();   // sin texto: catálogo completo de servicios
               if (!list.length) { showMsg("Sin servicios que coincidan"); return; }
-              res.innerHTML = list.map(function (a) {
-                return '<a class="midu-sr-item midu-app" target="_blank" rel="noopener" href="' + a.href + '">'
-                  + '<span class="midu-app-ic">' + a.icon + "</span>"
-                  + '<span class="midu-app-nm">' + esc(a.name) + "</span></a>";
-              }).join("");
-              res.hidden = false;
+              var ul = document.createElement("ul");
+              ul.className = "services-list midu-sresult-list";
+              list.forEach(function (a) {
+                var li = document.createElement("li"); li.className = "service";
+                var clone = a.card.cloneNode(true);
+                clone.classList.add("expanded");                         // mostrarla expandida (con su widget)
+                // Quitamos los ids del clon: evita ids duplicados y que el ul herede reglas #id (p. ej. que
+                // :has(#cal-mes) rompa el contenedor de resultados al clonar la tarjeta del Calendario).
+                clone.removeAttribute("id");
+                clone.querySelectorAll("[id]").forEach(function (e) { e.removeAttribute("id"); });
+                // En íconos con glifo propio (Agenda, EuroOffice), mostrar SOLO el glifo (lo hacía la regla #id
+                // original, que ya no aplica sin id): ocultamos el ícono nativo que queda al lado.
+                clone.querySelectorAll(".service-icon").forEach(function (ic) {
+                  if (ic.querySelector(".midu-glyph-ink")) {
+                    [].slice.call(ic.children).forEach(function (ch) { if (!ch.classList.contains("midu-glyph-ink")) ch.style.display = "none"; });
+                  }
+                });
+                clone.querySelectorAll("a[href]").forEach(function (x) { // todos los enlaces abren en pestaña nueva
+                  x.setAttribute("target", "_blank"); x.setAttribute("rel", "noopener");
+                });
+                li.appendChild(clone); ul.appendChild(li);
+              });
+              res.innerHTML = ""; res.appendChild(ul); res.hidden = false;
+              // Re-centramos los glifos de los clones (el truco de la tinta) por si el transform heredado no cuadra.
+              res.querySelectorAll(".midu-glyph-ink, .midu-link-glyph, .midu-ico").forEach(centerIco);
             }
             function setMode(m) {
               mode = m;
@@ -2074,7 +2085,12 @@
             function run() {
               var v = (q.value || "").trim();
               res.hidden = true;
-              if (mode === "apps") { var am = matchApps(v); if (am.length) open2(am[0].href); else showApps(v); return; }
+              if (mode === "apps") {
+                var am = matchApps(v);
+                if (am.length) { var a0 = am[0].card.querySelector("a.service-icon[href], a[href]"); if (a0) open2(a0.getAttribute("href")); }
+                else showApps(v);
+                return;
+              }
               if (mode === "searx") { open2("https://search.${d}/search?q=" + encodeURIComponent(v)); return; }
               if (mode === "search") { open2("https://noai.duckduckgo.com/?q=" + encodeURIComponent(v)); return; }
               if (mode === "clock") { renderClock(); return; }
@@ -2169,15 +2185,21 @@
             // nítidos solo el buscador y sus respuestas inline (que viven dentro de .midu-search). Marcamos una
             // clase en el body y el CSS aplica el filtro de desenfoque a los contenedores; al perder el foco se
             // retira. (No usamos un velo superpuesto para no pelear con el apilamiento del buscador anidado.)
+            // Los DATOS de los widgets clonados son una instantánea; mientras el buscador está enfocado en modo
+            // servicios, re-clonamos cada 30 s para refrescarlos.
+            var appsTimer = null;
+            function startAppsRefresh() { stopAppsRefresh(); appsTimer = setInterval(function () { if (mode === "apps" && box.contains(document.activeElement)) showApps(q.value); }, 30000); }
+            function stopAppsRefresh() { if (appsTimer) { clearInterval(appsTimer); appsTimer = null; } }
             box.addEventListener("focusin", function () {
               document.body.classList.add("midu-search-active");
-              if (mode === "apps") showApps(q.value);   // al enfocar en modo servicios, mostramos el catálogo
+              if (mode === "apps") { showApps(q.value); startAppsRefresh(); }   // catálogo + refresco de instantáneas
             });
             box.addEventListener("focusout", function () {
               // pequeño retardo: si el foco pasa a otro elemento del propio buscador, no cerramos.
               setTimeout(function () {
                 if (!box.contains(document.activeElement)) {
                   document.body.classList.remove("midu-search-active");
+                  stopAppsRefresh();
                   if (mode === "apps") res.hidden = true;   // al salir, ocultamos el catálogo de servicios
                 }
               }, 0);
@@ -2218,6 +2240,8 @@
 
           document.addEventListener("click", function (e) {
             if (!e.target.closest) return;
+            // Resultados del buscador (clones de tarjeta): dejamos que sus enlaces naveguen, sin plegar/desplegar.
+            if (e.target.closest(".midu-sresult")) return;
             if (e.target.closest(".service-icon")) return;   // el ícono siempre enlaza a la URL del servicio
             // Agenda: plegar/desplegar al clic en el título (solo si tiene widget).
             var ag = e.target.closest("#cal-agenda .service-card, #clima-8d .service-card, #cal-mes .service-card");
