@@ -823,8 +823,13 @@
           outline: none; color: var(--g-peach);
           box-shadow: inset 2px 2px 5px var(--glass-shadow), inset -2px -2px 5px var(--glass-hi), 0 0 0 2px var(--g-peach);
         }
-        /* Foco en los enlaces DENTRO de un widget importado (navegación con flechas): halo peach. */
-        .midu-search .midu-svc-body a:focus-visible { outline: none; border-radius: 8px; box-shadow: 0 0 0 2px var(--g-peach); }
+        /* Foco en los enlaces DENTRO de un widget importado (navegación con flechas): halo peach. El !important es
+           necesario porque el ícono y el nombre traen su sombra de vidrio con !important, que si no gana. */
+        .midu-search .midu-svc-body a:focus-visible {
+          outline: none !important; border-radius: 10px !important;
+          box-shadow: 4px 4px 8px var(--glass-shadow), -4px -4px 8px var(--glass-hi), 0 0 0 2px var(--g-peach) !important;
+          color: var(--g-peach) !important;
+        }
         .midu-search .midu-app-ic { flex: 0 0 auto; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; }
         .midu-search .midu-app-ic img, .midu-search .midu-app-ic svg { width: 100%; height: 100%; object-fit: contain; }
         .midu-search .midu-app-ic .midu-glyph-ink { font-size: 18px !important; line-height: 1 !important; transform: none !important; }
@@ -2312,7 +2317,18 @@
             if (search && !ordered) { iw.appendChild(search); iw.appendChild(dtw); }
             renderWeatherClock();
           }
-          function refresh() { tagWidgets(); openByDefault(); renderAll(); buildSearch(); layoutHeader(); }
+          // Las capas de servicios deben cargar RECOGIDAS. El initiallyCollapsed del layout no está surtiendo
+          // efecto, así que lo forzamos por JS UNA sola vez (cuando las categorías ya existen): plegamos las que
+          // estén abiertas. El flag evita volver a plegarlas cuando la persona las abra luego.
+          var categoriesCollapsed = false;
+          function collapseCategoriesOnce() {
+            if (categoriesCollapsed) return;
+            var cats = [].slice.call(document.querySelectorAll(".services-group.subgroup > button.group"));
+            if (!cats.length) return;   // aún no renderizadas
+            categoriesCollapsed = true;
+            cats.forEach(function (b) { if (b.getAttribute("aria-expanded") === "true") b.click(); });
+          }
+          function refresh() { tagWidgets(); openByDefault(); renderAll(); buildSearch(); layoutHeader(); collapseCategoriesOnce(); }
 
           document.addEventListener("click", function (e) {
             if (!e.target.closest) return;
