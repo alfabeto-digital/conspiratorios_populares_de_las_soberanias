@@ -2272,14 +2272,20 @@
               });
               return rows;
             }
-            // Movimiento por FILAS (↑/↓): misma columna (acotada) en la fila de arriba/abajo, con wrap circular.
-            function rowMove(el, dir) {
-              var rows = gridRows(); if (!rows.length) return null;
-              var r = -1, c = 0;
-              for (var ri = 0; ri < rows.length; ri++) { var k = rows[ri].indexOf(el); if (k >= 0) { r = ri; c = k; break; } }
-              if (r < 0) return rows[0][0];
-              var row = rows[(r + dir + rows.length) % rows.length];
-              return row[Math.min(c, row.length - 1)];
+            // Secuencia COLUMNA-MAYOR de las celdas: baja por la columna 0 (todas sus filas), luego la columna 1,
+            // etc. Así ↑/↓ recorren columnas completas y, al pasar el borde inferior/superior, saltan +1/-1 de
+            // columna (del final de una columna al tope de la siguiente), con wrap circular al dar la vuelta.
+            function colMajorSeq() {
+              var rows = gridRows(), maxC = 0;
+              rows.forEach(function (r) { if (r.length > maxC) maxC = r.length; });
+              var seq = [];
+              for (var c = 0; c < maxC; c++) { for (var r = 0; r < rows.length; r++) { if (rows[r][c]) seq.push(rows[r][c]); } }
+              return seq;
+            }
+            function colMove(el, dir) {
+              var seq = colMajorSeq(); if (!seq.length) return null;
+              var i = seq.indexOf(el); if (i < 0) return seq[0];
+              return seq[(i + dir + seq.length) % seq.length];
             }
             box.addEventListener("keydown", function (e) {
               var inRes = !!(e.target.closest && e.target.closest(".midu-sresult"));
@@ -2332,11 +2338,12 @@
                 if (e.key === "ArrowDown") {
                   // Desde una cabecera de servicio ABIERTO, ↓ entra a su widget (primer enlace).
                   if (isOpenSvcHead(cur)) { var fl = widgetLinksIn(cur.closest(".midu-svc")); if (fl.length) { fl[0].focus(); return; } }
-                  var dn = rowMove(cur, 1); if (dn) dn.focus();
+                  var dn = colMove(cur, 1); if (dn) dn.focus();   // baja por la columna; al borde, +1 columna (wrap)
                   return;
                 }
-                // ArrowUp: una fila arriba; si cae en un servicio abierto, entra por su ÚLTIMO enlace (reversa).
-                var up = rowMove(cur, -1);
+                // ArrowUp: sube por la columna; al borde superior, -1 columna (wrap). Si cae en un servicio abierto,
+                // entra por su ÚLTIMO enlace (reversa).
+                var up = colMove(cur, -1);
                 if (up && isOpenSvcHead(up)) { var wl = widgetLinksIn(up.closest(".midu-svc")); if (wl.length) { wl[wl.length - 1].focus(); return; } }
                 if (up) up.focus();
                 return;
