@@ -684,10 +684,10 @@
            clima actual + hora grande + fecha completa, y debajo las próximas 6 horas. */
         /* font-size 1.15rem = todo un 15% más grande (lo que hereda); los tamaños explícitos ya van
            escalados ×1.15, y el ícono principal del clima va al doble. */
-        /* align-items:flex-start alinea a la MISMA izquierda la fila de clima+reloj y la fila de horas (antes se
-           centraban por separado y, al tener anchos distintos, el glifo del clima y la primera hora no coincidían).
-           width:fit-content + align-self:center mantiene el bloque centrado en pantalla. */
-        #midu-dtw { display: flex; flex-direction: column; align-items: flex-start; align-self: center; width: fit-content; max-width: 100%; gap: 14px; font-size: 1.15rem; font-family: "ProFont IIx Nerd Font", ui-monospace, monospace; }
+        /* Las dos filas (clima+reloj arriba, horas abajo) van CENTRADAS dentro de un bloque ajustado al contenido
+           y centrado en pantalla. La fila de horas se agranda (más abajo) para que sea la más ancha, así la parte
+           de arriba queda centrada sobre ella y el glifo del clima no se corta. */
+        #midu-dtw { display: flex; flex-direction: column; align-items: center; align-self: center; width: fit-content; max-width: 100%; gap: 14px; font-size: 1.15rem; font-family: "ProFont IIx Nerd Font", ui-monospace, monospace; }
         #midu-dtw .midu-wc-top { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 32px; }
         #midu-dtw .midu-wc-cur { display: flex; align-items: center; gap: 10px; }
         /* +25% sobre el doble anterior (3.8→4.75rem). El glifo del clima vuela a la derecha y se montaba
@@ -699,11 +699,13 @@
         #midu-dtw .midu-wc-time { font-size: 3rem; font-weight: 700; line-height: 1; color: var(--gfg); }
         #midu-dtw .midu-wc-day { font-weight: 700; }
         #midu-dtw .midu-wc-date { color: var(--gmuted); font-size: 1.03rem; }
-        #midu-dtw .midu-wc-hours { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; }
-        #midu-dtw .midu-wc-h { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 52px; }
-        #midu-dtw .midu-wc-ht { color: var(--gmuted); font-size: .92rem; }
-        #midu-dtw .midu-wc-hg { font-family:"ShureTechMono Nerd Font","ProFont IIx Nerd Font",ui-monospace,monospace; font-size: 1.55rem; line-height: 1; }
-        #midu-dtw .midu-wc-htemp { font-weight: 700; }
+        /* Fila de horas agrandada: es la fila más ANCHA del bloque, para que la parte de arriba quede centrada
+           sobre ella (y el glifo del clima no se corte). */
+        #midu-dtw .midu-wc-hours { display: flex; flex-wrap: wrap; justify-content: center; gap: 26px; }
+        #midu-dtw .midu-wc-h { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 82px; }
+        #midu-dtw .midu-wc-ht { color: var(--gmuted); font-size: 1.15rem; }
+        #midu-dtw .midu-wc-hg { font-family:"ShureTechMono Nerd Font","ProFont IIx Nerd Font",ui-monospace,monospace; font-size: 2.1rem; line-height: 1; }
+        #midu-dtw .midu-wc-htemp { font-weight: 700; font-size: 1.25rem; }
         @media (max-width: 640px) {
           /* móvil: título centrado en su fila; los íconos del sistema fluyen debajo (temp y RAID juntos).
              El row-gap de #widgets-wrap (18px) iguala el espacio título↔íconos con el espacio íconos↔buscador
@@ -717,6 +719,12 @@
           /* Doble espacio arriba y abajo del bloque reloj + clima (widget principal): arriba, al gap de 18px
              del contenedor le sumamos 18px (= 36); abajo, como es el último hijo no hay gap, ponemos 36px. */
           #midu-dtw { margin-top: 18px !important; margin-bottom: 36px !important; }
+          /* En móvil reducimos la fila de horas (si no, con el tamaño mayor de escritorio desbordaría). */
+          #midu-dtw .midu-wc-hours { gap: 14px !important; }
+          #midu-dtw .midu-wc-h { min-width: 54px !important; }
+          #midu-dtw .midu-wc-ht { font-size: .95rem !important; }
+          #midu-dtw .midu-wc-hg { font-size: 1.65rem !important; }
+          #midu-dtw .midu-wc-htemp { font-size: 1.05rem !important; }
         }
 
         /* En desktop, el doble de separación entre el bloque reloj + clima y las tarjetas de abajo (próximos
