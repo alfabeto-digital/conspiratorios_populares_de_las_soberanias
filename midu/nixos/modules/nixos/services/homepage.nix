@@ -842,40 +842,60 @@
         #clima-8d .service-icon > :not(.midu-glyph-ink) { display: none !important; }
 
         /* ======== CAPAS CON SUBCATEGORÍA (Comunicaciones→Enrutamiento, Procesamiento→Colaboración) ========
-           Queremos la capa y su subcategoría en la MISMA fila, y los servicios de ambas en la fila de abajo.
-           gethomepage anida la subcategoría dentro del panel de la capa, así que APLANAMOS (display:contents)
-           todos los contenedores intermedios para que las dos cabeceras y todos los servicios sean items de
-           UNA sola rejilla de 7 columnas. Nota: al aplanar el panel se pierde el plegado de estas dos capas
-           (por eso NO llevan chevron; el resto de secciones sí se pliegan). */
+           Queremos la capa y su subcategoría en la MISMA fila (cabeceras), y los servicios de cada una en la
+           fila de abajo, cada bloque bajo su cabecera.
+           gethomepage anida la subcategoría dentro del panel de la capa. En vez de aplanar TODO en una sola
+           rejilla (frágil: la autocolocación cruzada entre listas apila los íconos), aplanamos SOLO los
+           contenedores intermedios (los wrapper y el grupo de la subcapa), de modo que queden como items
+           directos del grid de la capa EXACTAMENTE cuatro piezas: cabecera de capa, lista de capa, cabecera de
+           subcapa y lista de subcapa. Las LISTAS NO se aplanan: cada una sigue siendo su propio grid de
+           servicios, así cada bloque coloca sus íconos por su cuenta y no dependemos de la autocolocación entre
+           fronteras. Colocamos esas cuatro piezas con grid-column/row explícitos.
+           Nota: al reestructurar el panel se pierde el plegado de estas dos capas (por eso NO llevan chevron). */
         .subgroup:not(.subgroup .subgroup):has(.subgroup) {
           display: grid !important;
           grid-template-columns: repeat(7, minmax(0, 1fr)) !important;
+          grid-auto-rows: min-content !important;
+          align-items: start !important;
           gap: 10px !important; margin-bottom: 10px !important;
         }
+        /* Aplanar SOLO los contenedores (wrapper de la capa, grupo de la subcapa, wrapper de la subcapa). Las
+           ul.services-list quedan fuera: siguen siendo grids de servicios. */
         .subgroup:not(.subgroup .subgroup):has(.subgroup) > div,
-        .subgroup:not(.subgroup .subgroup):has(.subgroup) > div > ul.services-list,
         .subgroup:not(.subgroup .subgroup):has(.subgroup) > div > div,
         .subgroup:not(.subgroup .subgroup):has(.subgroup) .subgroup,
         .subgroup:not(.subgroup .subgroup):has(.subgroup) .subgroup > div,
-        .subgroup:not(.subgroup .subgroup):has(.subgroup) .subgroup > div > ul.services-list {
+        .subgroup:not(.subgroup .subgroup):has(.subgroup) .subgroup > div > div {
           display: contents !important;
         }
-        /* Cabecera de la capa: columnas 1-3, fila 1. */
+        /* Cabecera de la capa: fila 1, columnas 1-3. */
         .subgroup:not(.subgroup .subgroup):has(.subgroup) > button.group {
           grid-column: 1 / 4 !important; grid-row: 1 !important;
         }
-        /* Cabecera de la subcapa: a la derecha, fila 1. Enrutamiento ocupa 4 cols (4-7); Colaboración 3 (4-6). */
+        /* Lista de la capa (regla GENERAL, descendiente para no depender de cuántos div envuelven la ul): fila 2,
+           columnas 1-3, en 3 columnas internas. Esta regla alcanza también la ul de la subcapa, pero las reglas
+           de subcapa de abajo (con un id en :has, más específicas) la sobreescriben allí. */
+        .subgroup:not(.subgroup .subgroup):has(.subgroup) ul.services-list {
+          grid-column: 1 / 4 !important; grid-row: 2 !important;
+          grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        }
+        /* Cabecera de la subcapa: fila 1, a la derecha. Enrutamiento ocupa 4 cols (4-7); Colaboración 3 (4-6). */
         .subgroup:not(.subgroup .subgroup):has(#svc-caddy) .subgroup > button.group {
           grid-column: 4 / 8 !important; grid-row: 1 !important;
         }
         .subgroup:not(.subgroup .subgroup):has(#svc-nextcloud) .subgroup > button.group {
           grid-column: 4 / 7 !important; grid-row: 1 !important;
         }
-        /* Todos los servicios, en la fila 2 (se autocolocan en orden). */
-        .subgroup:not(.subgroup .subgroup):has(.subgroup) li.service { grid-row: 2 !important; }
-        /* Procesamiento no tiene servicios directos: sus 3 apps empiezan en la columna 4 (debajo de Colaboración). */
-        .subgroup:not(.subgroup .subgroup):has(#svc-nextcloud) .subgroup ul.services-list > li:first-child {
-          grid-column-start: 4 !important;
+        /* Lista de la subcapa (descendiente dentro de la subcapa; con id en :has gana a la regla general de
+           arriba): fila 2, a la derecha, tantas columnas internas como servicios (Enrutamiento 4, Colaboración 3).
+           Procesamiento no tiene lista de capa, así que la izquierda (cols 1-3) queda vacía. */
+        .subgroup:not(.subgroup .subgroup):has(#svc-caddy) .subgroup ul.services-list {
+          grid-column: 4 / 8 !important; grid-row: 2 !important;
+          grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+        }
+        .subgroup:not(.subgroup .subgroup):has(#svc-nextcloud) .subgroup ul.services-list {
+          grid-column: 4 / 7 !important; grid-row: 2 !important;
+          grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
         }
 
         /* ===== Subcapas (Enrutamiento, Colaboración): efecto HUNDIDO y NO minimizables (sin chevron). ===== */
@@ -1068,8 +1088,8 @@
           display: grid !important; grid-template-columns: repeat(7, minmax(0, 1fr)) !important; gap: 10px !important;
           align-items: start !important;
         }
-        @media (max-width: 1399px) { .services-list:not(:has(#cal-mes)) { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; } }
-        @media (max-width: 899px)  { .services-list:not(:has(#cal-mes)) { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; } }
+        @media (max-width: 1399px) { .services-list:where(:not(:has(#cal-mes))) { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; } }
+        @media (max-width: 899px)  { .services-list:where(:not(:has(#cal-mes))) { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; } }
         .services-list:not(:has(#cal-mes)) > * { height: auto !important; align-self: start !important; }
         /* Tarjeta compacta: columna, sin caja propia (el ícono y el nombre traen la suya). */
         .services-list:not(:has(#cal-mes)) .service-card {
