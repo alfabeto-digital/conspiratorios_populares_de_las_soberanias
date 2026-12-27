@@ -893,7 +893,7 @@
            bloque reloj + clima de la cabecera). */
         .midu-search .midu-wx-widget { display: flex; flex-direction: column; align-items: center; gap: 16px; }
         .midu-search .midu-wx-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 28px; }
-        .midu-search .midu-wx-cur { display: flex; align-items: center; gap: 12px; }
+        .midu-search .midu-wx-cur { display: flex; align-items: center; gap: 20px; }
         .midu-search .midu-wx-glyph { font-size: 3.8rem !important; line-height: 1; color: var(--gfg); }
         .midu-search .midu-wx-cur-meta { display: flex; flex-direction: column; min-width: 0; }
         .midu-search .midu-wx-temp { font-size: 2.4rem; font-weight: 700; line-height: 1.05; color: var(--gfg); }
@@ -2315,7 +2315,7 @@
             function showWeatherFor(lat, lon, name) {
               showMsg("Cargando clima…");
               var url = "https://api.open-meteo.com/v1/forecast?latitude=" + lat + "&longitude=" + lon
-                + "&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m"
+                + "&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m"
                 + "&hourly=temperature_2m,weather_code,precipitation_probability"
                 + "&timezone=auto&forecast_days=2";
               fetch(url)
@@ -2349,7 +2349,9 @@
                     +       "<span class='midu-wx-place2'>" + esc(name || "") + "</span>"
                     +       "<span class='midu-wx-desc'>" + esc(wd[0]) + "</span></div></div>"
                     +   "<div class='midu-wx-stats'>"
-                    +     stat("\u{F0597}", rainNow + "%", "lluvia")
+                    +     stat("\u{F0597}", rainNow + "%", "prob. lluvia")
+                    +     stat("\u{F0596}", (cur.precipitation != null ? cur.precipitation : 0) + " mm", "precipitación")
+                    +     stat("\u{F050F}", Math.round(cur.apparent_temperature) + "°", "sensación")
                     +     stat("\u{F058E}", Math.round(cur.relative_humidity_2m) + "%", "humedad")
                     +     stat("\u{F059D}", Math.round(cur.wind_speed_10m) + " km/h", "viento")
                     +   "</div>"
