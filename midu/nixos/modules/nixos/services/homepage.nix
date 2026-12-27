@@ -751,14 +751,17 @@
         /* Buscador propio (lo inyecta el customJS): una barra de vidrio a todo el ancho con input + 4
            botones (DuckDuckGo sin IA, duck.ai, traductor, conversor de moneda). */
         .midu-search {
-          display: flex !important; flex-wrap: wrap; align-items: center; gap: 8px;
+          display: flex !important; flex-wrap: wrap; align-items: flex-start; gap: 8px;
           width: 100%; padding: 10px 12px; border-radius: 12px;
           background: var(--btn-bg); border: 1px solid var(--glass-edge);
           box-shadow: 4px 4px 8px var(--glass-shadow), -4px -4px 8px var(--glass-hi);
         }
+        /* El campo es un textarea que crece por filas (alto ajustado por JS). Sin barra de redimensión ni scroll
+           (lo gestiona autoGrow); los botones quedan arriba (align-items:flex-start del contenedor). */
         .midu-search .midu-q {
           flex: 1 1 10rem; min-width: 0; background: transparent; border: none;
           color: var(--gfg); font-family: inherit; font-size: 1rem; padding: 6px 4px;
+          resize: none; overflow: hidden; line-height: 1.4; display: block; box-sizing: border-box;
         }
         /* Sin el outline azul del navegador al enfocar; en su lugar, un halo peach sutil en la barra. */
         .midu-search .midu-q:focus, .midu-search .midu-q:focus-visible { outline: none !important; box-shadow: none !important; }
@@ -799,6 +802,19 @@
         .midu-search .midu-sresult[hidden] { display: none; }
         .midu-search .midu-sr-item { min-width: 0; }
         .midu-search .midu-sr-full { grid-column: 1 / -1; }
+        /* Resultado del traductor: texto (tamaño dinámico, por estilo en línea) + botón de copiar arriba a la derecha. */
+        .midu-search .midu-tr { display: flex; align-items: flex-start; gap: 10px; }
+        .midu-search .midu-tr-text { flex: 1 1 auto; min-width: 0; color: var(--gfg); line-height: 1.3; white-space: pre-wrap; word-break: break-word; }
+        .midu-search .midu-tr-copy {
+          flex: 0 0 auto; width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center;
+          border-radius: 9px; cursor: pointer; color: var(--gfg); font-size: 1.1rem;
+          background: var(--btn-bg); border: 1px solid var(--glass-edge);
+          box-shadow: 2px 2px 4px var(--glass-shadow), -2px -2px 4px var(--glass-hi);
+          transition: color .15s ease, box-shadow .12s ease, transform .15s ease;
+        }
+        .midu-search .midu-tr-copy:hover { color: var(--g-peach); transform: translateY(-1px); }
+        .midu-search .midu-tr-copy:active { box-shadow: inset 2px 2px 4px var(--glass-shadow), inset -2px -2px 4px var(--glass-hi); transform: none; }
+        .midu-search .midu-tr-copy.midu-ok { color: #66981a; }   /* teal gruvbox: confirmación de copiado */
         /* Lista de servicios: cada ítem = ícono + nombre (tarjeta de vidrio hundido). Los de la Agenda son enlaces
            (midu-app-link); los demás, acordeones (midu-svc) que importan su widget al pulsar. */
         .midu-search .midu-app {
@@ -1934,7 +1950,7 @@
             var box = document.createElement("div");
             box.className = "midu-search";
             box.innerHTML =
-              '<input class="midu-q" type="text" placeholder="Buscar" aria-label="Buscar">'
+              '<textarea class="midu-q" rows="1" placeholder="Buscar" aria-label="Buscar"></textarea>'
               + '<div class="midu-sbtns">'
               +   '<button type="button" data-t="ddg" aria-label="Buscar (SearXNG, DuckDuckGo o servicios)"><span class="midu-ico">\u{F059F}</span></button>'
               +   '<button type="button" data-t="duckai" aria-label="duck.ai"><span class="midu-ico">\u{F06A9}</span></button>'
@@ -1946,6 +1962,10 @@
             var q = box.querySelector(".midu-q");
             var res = box.querySelector(".midu-sresult");
             function open2(u) { window.open(u, "_blank", "noopener"); }
+            // El campo es un textarea que CRECE por filas: cuando el texto llega al borde (antes de los botones)
+            // ajusta su alto al contenido, sumando filas según haga falta. Reseteamos a 'auto' para que también
+            // encoja al borrar.
+            function autoGrow() { q.style.height = "auto"; q.style.height = q.scrollHeight + "px"; }
             // Modo activo del buscador: "searx" (SearXNG, por defecto) y "search" (DuckDuckGo), ambos los
             // representa el botón de búsqueda (alterna entre ellos y cambia su glifo lupa/pato); "tr"
             // (traducir) o "cur" (convertir). El botón del modo activo se marca con midu-active (acento
@@ -1971,6 +1991,23 @@
             // Render en la grilla: items = celdas; msg = una línea a todo el ancho.
             function showItems(arr) { res.innerHTML = arr.map(function (x) { return '<span class="midu-sr-item">' + x + '</span>'; }).join(""); res.hidden = false; }
             function showMsg(html) { res.innerHTML = '<span class="midu-sr-full">' + html + '</span>'; res.hidden = false; }
+            // Resultado del traductor: tamaño de letra DINÁMICO (texto corto -> grande; se reduce al crecer, con
+            // piso = la fuente del buscador, 1rem) + botón para COPIAR la traducción.
+            function showTranslation(out) {
+              var len = (out || "").length;
+              var size = Math.min(2.2, Math.max(1, 2.2 - (len - 15) / 140));   // rem; entre 1 (piso) y 2.2 (tope)
+              res.innerHTML = '<div class="midu-sr-full midu-tr">'
+                + '<div class="midu-tr-text" style="font-size:' + size.toFixed(2) + 'rem">' + esc(out) + '</div>'
+                + '<button type="button" class="midu-tr-copy" aria-label="Copiar traducción"><span class="midu-ico">\u{F018F}</span></button>'
+                + '</div>';
+              res.hidden = false;
+              var ico = res.querySelector(".midu-tr-copy .midu-ico"); if (ico) centerIco(ico);
+              var btn = res.querySelector(".midu-tr-copy");
+              if (btn) btn.addEventListener("click", function () {
+                var p = (navigator.clipboard && navigator.clipboard.writeText) ? navigator.clipboard.writeText(out) : Promise.reject();
+                p.then(function () { btn.classList.add("midu-ok"); setTimeout(function () { btn.classList.remove("midu-ok"); }, 1200); }).catch(function () {});
+              });
+            }
             // Modo "apps": busca entre las apps del propio portal (las tarjetas de servicio). Reúne nombre +
             // enlace de cada tarjeta (el nombre vive en .service-name, sin su .service-description; el enlace, en
             // el ancla del ícono). Mientras escribimos mostramos las coincidencias como enlaces; Enter abre la
@@ -2261,7 +2298,7 @@
                     var out = d && d.translatedText;
                     if (!out) { showMsg("No se pudo traducir"); return; }
                     if (added) out = out.replace(/\s*[.。]\s*$/, "");   // quita el punto que agregamos
-                    showMsg(esc(out));
+                    showTranslation(out);   // tamaño dinámico + botón copiar
                   })
                   .catch(function () { showMsg("Error al traducir"); });
                 return;
@@ -2359,7 +2396,8 @@
             box.addEventListener("keydown", function (e) {
               var inRes = !!(e.target.closest && e.target.closest(".midu-sresult"));
               if (e.key === "Escape") { e.preventDefault(); dismissSearch(); q.blur(); return; }
-              if (e.key === "Enter") { if (!inRes) { e.preventDefault(); run(); } return; }   // en resultados, Enter activa el elemento (nativo)
+              if (e.key === "Enter" && !e.shiftKey) { if (!inRes) { e.preventDefault(); run(); } return; }   // Enter ejecuta; en resultados activa el elemento (nativo); Shift+Enter = salto de línea
+
               if (e.key === "Tab") {
                 e.preventDefault();
                 if (e.shiftKey) {
@@ -2411,8 +2449,8 @@
                 return;
               }
             });
-            // En modo servicios/base de conocimientos, filtramos en vivo mientras se escribe.
-            q.addEventListener("input", function () { if (mode === "apps") showApps(q.value); else if (mode === "kb") showKB(q.value); });
+            // En modo servicios/base de conocimientos, filtramos en vivo mientras se escribe; y siempre crecemos.
+            q.addEventListener("input", function () { autoGrow(); if (mode === "apps") showApps(q.value); else if (mode === "kb") showKB(q.value); });
             // Al enfocar el buscador (clic o Ctrl+K), difuminamos TODO lo demás (encabezado y servicios), dejando
             // nítidos solo el buscador y sus respuestas inline (que viven dentro de .midu-search). Marcamos una
             // clase en el body y el CSS aplica el filtro de desenfoque a los contenedores; al perder el foco se
@@ -2434,6 +2472,7 @@
             recenter();
             if (document.fonts && document.fonts.ready) document.fonts.ready.then(recenter);
             setTimeout(recenter, 600);
+            autoGrow();
             setMode("searx");   // modo inicial (SearXNG por defecto); al final para que centerIco/cvx ya existan al ajustar el glifo
           }
           // Reordena el encabezado a 3 filas: (1) #widgets-wrap = título + íconos del sistema,
