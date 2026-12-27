@@ -722,6 +722,20 @@
           #midu-dtw { margin-bottom: 36px !important; }
         }
 
+        /* Al enfocar el buscador (clic o Ctrl+K): desenfocamos TODO lo demás (encabezado salvo el buscador, y los
+           servicios), dejando nítidos el buscador y sus respuestas inline. La clase midu-search-active la pone/
+           quita el customJS con el foco. Transición suave en los contenedores afectados. */
+        #information-widgets > :not(.midu-search), #services, #layout-groups, #bookmarks, #tabs {
+          transition: filter .2s ease !important;
+        }
+        body.midu-search-active #information-widgets > :not(.midu-search),
+        body.midu-search-active #services,
+        body.midu-search-active #layout-groups,
+        body.midu-search-active #bookmarks,
+        body.midu-search-active #tabs {
+          filter: blur(7px) !important;
+        }
+
         /* Buscador propio (lo inyecta el customJS): una barra de vidrio a todo el ancho con input + 4
            botones (DuckDuckGo sin IA, duck.ai, traductor, conversor de moneda). */
         .midu-search {
@@ -865,9 +879,16 @@
         .services-group.subgroup:has(> button[aria-expanded="false"]) {
           flex: 0 0 calc(33.333% - 7px) !important; max-width: calc(33.333% - 7px) !important;
         }
-        /* Categoría desplegada = fila completa (cabecera + servicios). */
+        /* Categoría desplegada: su ancho = nº de servicios (--n) en columnas, es decir n/7 del total (3 servicios
+           -> hasta la 3.ª columna, 7 -> toda la pantalla). Así varias categorías estrechas pueden compartir fila.
+           En tablet/móvil ocupa el ancho completo (la rejilla interna se cae a 4/3 por fila). */
         .services-group.subgroup:has(> button[aria-expanded="true"]) {
-          flex: 1 1 100% !important; max-width: 100% !important;
+          flex: 0 1 calc(var(--n, 7) / 7 * 100% - 10px) !important; max-width: 100% !important;
+        }
+        @media (max-width: 1399px) {
+          .services-group.subgroup:has(> button[aria-expanded="true"]) {
+            flex-basis: 100% !important;
+          }
         }
         @media (min-width: 900px) and (max-width: 1399px) {
           .services-group.subgroup:has(> button[aria-expanded="false"]) {
@@ -1055,13 +1076,20 @@
            ganaría a las reglas de aplanado (display:contents, solo clases) de las capas con subcategoría, y
            los ul.services-list internos quedarían como rejillas propias (íconos apilados). Con :where la
            regla pesa como una sola clase y el aplanado gana. */
+        /* flex-wrap (no grid): así cada tarjeta expandida puede tomar SOLO el ancho que necesita y empujar a las
+           demás, y cada categoría ocupa tantas columnas como servicios tenga. --n = nº de servicios de la
+           categoría (lo fija el JS sizeCategories); en escritorio cada tarjeta mide 1/n del ancho de la categoría
+           (= 1/7 del total, porque la categoría mide n/7). En tablet/móvil se cae a 4/3 tarjetas por fila. */
         .services-list:where(:not(:has(#cal-mes))) {
-          display: grid !important; grid-template-columns: repeat(7, minmax(0, 1fr)) !important; gap: 10px !important;
-          align-items: start !important;
+          display: flex !important; flex-wrap: wrap !important; gap: 10px !important; align-items: flex-start !important;
         }
-        @media (max-width: 1399px) { .services-list:where(:not(:has(#cal-mes))) { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; } }
-        @media (max-width: 899px)  { .services-list:where(:not(:has(#cal-mes))) { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; } }
-        .services-list:not(:has(#cal-mes)) > * { height: auto !important; align-self: start !important; }
+        .services-list:not(:has(#cal-mes)) > * {
+          height: auto !important; align-self: flex-start !important;
+          flex: 0 0 calc((100% - (var(--n, 7) - 1) * 10px) / var(--n, 7)) !important;
+          min-width: 0 !important;
+        }
+        @media (max-width: 1399px) { .services-list:not(:has(#cal-mes)) > * { flex-basis: calc((100% - 30px) / 4) !important; } }
+        @media (max-width: 899px)  { .services-list:not(:has(#cal-mes)) > * { flex-basis: calc((100% - 20px) / 3) !important; } }
         /* Tarjeta compacta: columna, sin caja propia (el ícono y el nombre traen la suya). */
         .services-list:not(:has(#cal-mes)) .service-card {
           display: flex !important; flex-direction: column !important; align-items: center !important;
@@ -1112,15 +1140,18 @@
         .services-list:not(:has(#cal-mes)) .service-card.expanded > :not(.service-title) {
           max-height: 480px !important; opacity: 1 !important; overflow: visible !important; margin-top: 6px !important;
         }
-        /* EXPANDIDA (al pulsar el nombre): el ELEMENTO de la grilla (li) pasa a ocupar todo el ancho, así
-           DESPLAZA a las demás tarjetas en vez de taparlas, y el contenedor se adapta a su contenido. La
-           tarjeta recupera el formato amplio: contenedor grande hundido, con ícono + nombre + descripción +
-           widgets CENTRADOS en la columna izquierda y los glifos de URL en columna a la derecha. */
-        .services-list:not(:has(#cal-mes)) > *:has(.service-card.expanded) { grid-column: 1 / -1 !important; }
+        /* EXPANDIDA (al pulsar el nombre): el ELEMENTO (li) toma SOLO el ancho de su contenido (width:max-content),
+           así desplaza lateralmente a las tarjetas siguientes (se quedan en la misma fila mientras quepan) y les
+           deja espacio, en vez de reservar columnas de más. La tarjeta recupera el formato amplio: contenedor
+           hundido con ícono + nombre + descripción + widgets a la izquierda y los glifos de URL en columna a la
+           derecha, ajustado al contenido. */
+        .services-list:not(:has(#cal-mes)) > *:has(.service-card.expanded) {
+          flex: 0 1 auto !important; width: auto !important; max-width: 100% !important;
+        }
         .services-list:not(:has(#cal-mes)) .service-card.expanded {
-          width: 100% !important; position: relative !important;
+          width: max-content !important; max-width: 100% !important; position: relative !important;
           display: grid !important;
-          grid-template-columns: 1fr auto !important;
+          grid-template-columns: auto auto !important;
           grid-template-areas: "title links" "data links" !important;
           align-items: center !important; gap: 8px 24px !important;
           padding: 48px 16px 16px !important; border-radius: 14px !important;   /* padding-top = zona del LED */
@@ -1128,11 +1159,10 @@
           box-shadow: inset 2px 2px 5px var(--glass-shadow), inset -2px -2px 5px var(--glass-hi) !important;
           backdrop-filter: blur(6px) !important;
         }
-        /* En ESCRITORIO/TABLET la tarjeta expandida NO ocupa toda la fila: su li abarca 3 columnas, así desplaza
-           lateralmente a las tarjetas que siguen (quedan en la misma fila mientras haya espacio) en vez de
-           empujarlas a una línea nueva. En móvil conserva el 1/-1 (ancho completo de la rejilla de 3). */
-        @media (min-width: 900px) {
-          .services-list:not(:has(#cal-mes)) > *:has(.service-card.expanded) { grid-column: span 3 !important; }
+        /* En MÓVIL la tarjeta expandida ocupa el ancho completo (una por fila), como estaba bien. */
+        @media (max-width: 899px) {
+          .services-list:not(:has(#cal-mes)) > *:has(.service-card.expanded) { flex-basis: 100% !important; width: 100% !important; }
+          .services-list:not(:has(#cal-mes)) .service-card.expanded { width: 100% !important; grid-template-columns: 1fr auto !important; }
         }
         /* Columna izquierda: ícono arriba, nombre + descripción debajo, todo CENTRADO (como antes). */
         .services-list:not(:has(#cal-mes)) .service-card.expanded .service-title {
@@ -1815,6 +1845,15 @@
           // (tarjetas) se acomoden varias por fila y las desplegadas ocupen fila completa (el ancho por categoría
           // lo fija el CSS según aria-expanded). Lo hacemos por estilo inline porque ese contenedor puede ser el
           // panel plegable (clase block!), que el CSS no puede tocar; inline sí gana.
+          // Fija --n = nº de servicios de cada categoría, para que su ancho sea n/7 y sus tarjetas 1/n (= 1/7 del
+          // total). Se recalcula en cada refresco (si cambia el número de tarjetas).
+          function sizeCategories() {
+            document.querySelectorAll(".services-group.subgroup").forEach(function (cat) {
+              var list = cat.querySelector("ul.services-list");
+              var n = list ? list.querySelectorAll("li.service").length : 0;
+              if (n > 0) cat.style.setProperty("--n", n);
+            });
+          }
           function layoutServicios() {
             var h = [].slice.call(document.querySelectorAll("button.group > h2.service-group-name"))
               .filter(function (x) { return (x.textContent || "").trim() === "Servicios"; })[0];
@@ -1829,7 +1868,7 @@
               wrap.style.setProperty("gap", "10px", "important");
             }
           }
-          function renderAll() { renderForecast(); renderAgenda(); renderWeatherClock(); renderLinks(); tagCards(); injectGroupGlyphs(); setAgendaGlyphs(); setServiceGlyphs(); layoutServicios(); }
+          function renderAll() { renderForecast(); renderAgenda(); renderWeatherClock(); renderLinks(); tagCards(); injectGroupGlyphs(); setAgendaGlyphs(); setServiceGlyphs(); layoutServicios(); sizeCategories(); }
           function fetchJSON(url, key, render) {
             fetch(url, { cache: "no-store", credentials: "same-origin" })
               .then(function (r) { return r.ok ? r.json() : null; })
@@ -1869,7 +1908,7 @@
             // acción instantánea: abre y no cambia el modo.
             var mode = "apps";
             var LABEL = {
-              apps: "Buscar apps",
+              apps: "Buscar servicios",
               searx: "Buscar (SearXNG)",
               search: "Buscar (DuckDuckGo)",
               tr: "Traducir (ej: hello en es)",
@@ -1892,7 +1931,6 @@
             // primera. Es la integración del buscador nativo de Homepage, hecha a mano para mantener el estilo.
             function appList() {
               return [].slice.call(document.querySelectorAll(".service-card")).map(function (card) {
-                if (card.closest("#cal-agenda, #cal-mes, #clima-8d")) return null;   // la Agenda no son apps
                 var nm = card.querySelector(".service-name"); if (!nm) return null;
                 var c = nm.cloneNode(true);
                 c.querySelectorAll(".service-description").forEach(function (e) { e.remove(); });
@@ -1914,9 +1952,9 @@
               return appList().filter(function (a) { return a.name.toLowerCase().indexOf(qn) !== -1; });
             }
             function showApps(v) {
-              if (!(v || "").trim()) { res.hidden = true; return; }   // sin texto, no desplegamos la lista
-              var list = matchApps(v);
-              if (!list.length) { showMsg("Sin apps que coincidan"); return; }
+              var qn = (v || "").trim();
+              var list = qn ? matchApps(v) : appList();   // sin texto: catálogo completo de servicios
+              if (!list.length) { showMsg("Sin servicios que coincidan"); return; }
               res.innerHTML = list.map(function (a) {
                 return '<a class="midu-sr-item midu-app" target="_blank" rel="noopener" href="' + a.href + '">'
                   + '<span class="midu-app-ic">' + a.icon + "</span>"
@@ -1952,7 +1990,7 @@
               if (m === "cur") showRates();          // convertir: precios + catálogo de monedas
               else if (m === "tr") showLangs();        // traducir: catálogo de idiomas
               else if (m === "clock") showClock();     // reloj: horas de los lugares
-              else if (m === "apps") showApps(q.value); // apps: lista filtrada en vivo (vacío = sin lista)
+              else if (m === "apps") { if (document.activeElement === q) showApps(q.value); else res.hidden = true; } // servicios: catálogo al enfocar
               else res.hidden = true;
             }
             // Separador de sección (línea + título a todo el ancho) y helper de celdas.
@@ -2100,6 +2138,23 @@
             q.addEventListener("keydown", function (e) { if (e.key === "Enter") run(); });
             // En modo apps, filtramos en vivo mientras se escribe.
             q.addEventListener("input", function () { if (mode === "apps") showApps(q.value); });
+            // Al enfocar el buscador (clic o Ctrl+K), difuminamos TODO lo demás (encabezado y servicios), dejando
+            // nítidos solo el buscador y sus respuestas inline (que viven dentro de .midu-search). Marcamos una
+            // clase en el body y el CSS aplica el filtro de desenfoque a los contenedores; al perder el foco se
+            // retira. (No usamos un velo superpuesto para no pelear con el apilamiento del buscador anidado.)
+            box.addEventListener("focusin", function () {
+              document.body.classList.add("midu-search-active");
+              if (mode === "apps") showApps(q.value);   // al enfocar en modo servicios, mostramos el catálogo
+            });
+            box.addEventListener("focusout", function () {
+              // pequeño retardo: si el foco pasa a otro elemento del propio buscador, no cerramos.
+              setTimeout(function () {
+                if (!box.contains(document.activeElement)) {
+                  document.body.classList.remove("midu-search-active");
+                  if (mode === "apps") res.hidden = true;   // al salir, ocultamos el catálogo de servicios
+                }
+              }, 0);
+            });
             // centerIco vive ahora en el ámbito exterior (lo comparten los glifos del clima). Aquí solo recentramos.
             function recenter() { box.querySelectorAll(".midu-ico").forEach(centerIco); }
             recenter();
