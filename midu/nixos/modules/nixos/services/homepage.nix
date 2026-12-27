@@ -2261,23 +2261,25 @@
               return n.matches(".midu-svc") ? n.querySelector(".midu-svc-head") : n;
             }
             function isOpenSvcHead(el) { return el && el.matches(".midu-svc-head") && el.closest(".midu-svc") && el.closest(".midu-svc").classList.contains("midu-open"); }
-            // Navegación ESPACIAL 2D sobre las celdas de la tabla: devuelve la celda más cercana en la dirección.
-            function navMove(cur, key) {
-              var cr = cur.getBoundingClientRect(), ccx = cr.left + cr.width / 2, ccy = cr.top + cr.height / 2;
-              var best = null, bestScore = Infinity;
+            // Agrupa las celdas de la tabla en FILAS por su posición vertical (en orden del DOM, que ya va de
+            // arriba a abajo y de izquierda a derecha). Una tarjeta de servicio abierta ocupa toda su fila.
+            function gridRows() {
+              var rows = [], cur = null, lastTop = null;
               gridItems().forEach(function (el) {
-                if (el === cur) return;
-                var r = el.getBoundingClientRect(), dx = (r.left + r.width / 2) - ccx, dy = (r.top + r.height / 2) - ccy;
-                var ok, primary, secondary;
-                if (key === "ArrowRight") { ok = dx > 1; primary = dx; secondary = Math.abs(dy); }
-                else if (key === "ArrowLeft") { ok = dx < -1; primary = -dx; secondary = Math.abs(dy); }
-                else if (key === "ArrowDown") { ok = dy > 1; primary = dy; secondary = Math.abs(dx); }
-                else { ok = dy < -1; primary = -dy; secondary = Math.abs(dx); }   // ArrowUp
-                if (!ok) return;
-                var score = primary + secondary * 2;   // penaliza la desalineación en el eje secundario
-                if (score < bestScore) { bestScore = score; best = el; }
+                var t = Math.round(el.getBoundingClientRect().top);
+                if (lastTop === null || Math.abs(t - lastTop) > 5) { cur = []; rows.push(cur); lastTop = t; }
+                cur.push(el);
               });
-              return best;
+              return rows;
+            }
+            // Movimiento por FILAS (↑/↓): misma columna (acotada) en la fila de arriba/abajo, con wrap circular.
+            function rowMove(el, dir) {
+              var rows = gridRows(); if (!rows.length) return null;
+              var r = -1, c = 0;
+              for (var ri = 0; ri < rows.length; ri++) { var k = rows[ri].indexOf(el); if (k >= 0) { r = ri; c = k; break; } }
+              if (r < 0) return rows[0][0];
+              var row = rows[(r + dir + rows.length) % rows.length];
+              return row[Math.min(c, row.length - 1)];
             }
             box.addEventListener("keydown", function (e) {
               var inRes = !!(e.target.closest && e.target.closest(".midu-sresult"));
@@ -2318,25 +2320,25 @@
                   else { var head = svc.querySelector(".midu-svc-head"); if (head) head.focus(); }   // ↑ desde el ícono -> cabecera
                   return;
                 }
-                // CELDA de la tabla. Hacia adelante desde una cabecera de servicio ABIERTO: entra a su widget
-                // (primer enlace). Si no, 2D espacial; y si en reversa el destino es un servicio abierto, entra a
-                // su widget por el ÚLTIMO enlace (para recorrerlo en reversa sin saltarlo).
-                if (fwd && isOpenSvcHead(cur)) {
-                  var fl = widgetLinksIn(cur.closest(".midu-svc")); if (fl.length) { fl[0].focus(); return; }
+                // CELDA de la tabla. Recorrido CONTINUO con wrap:
+                //  · ←/→ : lineal en orden de lectura (fin de fila -> inicio de la siguiente; último -> primero).
+                //  · ↑/↓ : por filas, misma columna, con wrap (al borde se da la vuelta).
+                if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+                  var g = gridItems(); var ci = g.indexOf(cur); if (ci < 0) ci = 0;
+                  var t1 = g[(ci + (e.key === "ArrowRight" ? 1 : -1) + g.length) % g.length];
+                  if (t1) t1.focus();
+                  return;
                 }
-                var tgt = navMove(cur, e.key);
-                if (!tgt) {
-                  // Sin candidato 2D (borde de la tabla): DESBORDAMOS en el orden del DOM con wrap. Adelante/abajo
-                  // = +1 (fin de fila -> inicio de la siguiente; último -> primero); atrás/arriba = -1 (inicio de
-                  // fila -> fin de la anterior; primero -> último).
-                  var g = gridItems(); var ci = g.indexOf(cur);
-                  if (ci >= 0 && g.length) tgt = g[(ci + (fwd ? 1 : -1) + g.length) % g.length];
+                if (e.key === "ArrowDown") {
+                  // Desde una cabecera de servicio ABIERTO, ↓ entra a su widget (primer enlace).
+                  if (isOpenSvcHead(cur)) { var fl = widgetLinksIn(cur.closest(".midu-svc")); if (fl.length) { fl[0].focus(); return; } }
+                  var dn = rowMove(cur, 1); if (dn) dn.focus();
+                  return;
                 }
-                if (!tgt) return;
-                if (!fwd && isOpenSvcHead(tgt)) {
-                  var wl = widgetLinksIn(tgt.closest(".midu-svc")); if (wl.length) { wl[wl.length - 1].focus(); return; }
-                }
-                tgt.focus();
+                // ArrowUp: una fila arriba; si cae en un servicio abierto, entra por su ÚLTIMO enlace (reversa).
+                var up = rowMove(cur, -1);
+                if (up && isOpenSvcHead(up)) { var wl = widgetLinksIn(up.closest(".midu-svc")); if (wl.length) { wl[wl.length - 1].focus(); return; } }
+                if (up) up.focus();
                 return;
               }
             });
