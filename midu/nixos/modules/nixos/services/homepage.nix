@@ -1081,7 +1081,10 @@
            categoría (lo fija el JS sizeCategories); en escritorio cada tarjeta mide 1/n del ancho de la categoría
            (= 1/7 del total, porque la categoría mide n/7). En tablet/móvil se cae a 4/3 tarjetas por fila. */
         .services-list:where(:not(:has(#cal-mes))) {
-          display: flex !important; flex-wrap: wrap !important; gap: 10px !important; align-items: flex-start !important;
+          /* flex-direction:row es imprescindible: el ul trae la clase Tailwind flex-col (columna), que sin esto
+             apilaría los servicios verticalmente. */
+          display: flex !important; flex-direction: row !important; flex-wrap: wrap !important;
+          gap: 10px !important; align-items: flex-start !important;
         }
         .services-list:not(:has(#cal-mes)) > * {
           height: auto !important; align-self: flex-start !important;
