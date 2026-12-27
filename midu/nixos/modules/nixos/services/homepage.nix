@@ -519,7 +519,7 @@
                 };
               }; }
             # EuroOffice = la suite ofimática Collabora Online integrada en Nextcloud (collabora.<dominio>).
-            { "EuroOffice" = { href = "https://collabora.${d}"; icon = "collabora"; siteMonitor = mon cfg.collabora_port; description = "suite ofimática (Collabora)"; }; }
+            { "EuroOffice" = { id = "svc-eurooffice"; href = "https://collabora.${d}"; icon = "collabora"; siteMonitor = mon cfg.collabora_port; description = "suite ofimática (Collabora)"; }; }
             { "OpenProject" = { href = "https://projects.${d}"; icon = "openproject"; siteMonitor = mon cfg.openproject_port; description = "gestión de proyectos"; }; }
           ]; }
           { "Descubribilidad" = [
@@ -784,6 +784,7 @@
         .midu-search .midu-app:hover { color: var(--g-peach); }
         .midu-search .midu-app-ic { flex: 0 0 auto; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; }
         .midu-search .midu-app-ic img, .midu-search .midu-app-ic svg { width: 100%; height: 100%; object-fit: contain; }
+        .midu-search .midu-app-ic .midu-glyph-ink { font-size: 18px !important; line-height: 1 !important; transform: none !important; }
         .midu-search .midu-app-nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         /* Separador de sección: línea superior a todo el ancho + título peach. */
         .midu-search .midu-sr-head { grid-column: 1 / -1; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--glass-edge); color: var(--g-peach); font-weight: bold; }
@@ -840,16 +841,44 @@
           font-family: "ShureTechMono Nerd Font", "ProFont IIx Nerd Font", ui-monospace, monospace !important;
           font-size: 2rem !important; line-height: 1 !important; color: var(--gfg) !important;
         }
-        /* Agenda: ocultamos el ícono mdi nativo (degradado) y centramos nuestro glifo Nerd en su caja. */
-        #cal-agenda .service-icon, #cal-mes .service-icon, #clima-8d .service-icon {
+        /* Agenda (y EuroOffice): ocultamos el ícono nativo y centramos nuestro glifo Nerd en su caja. */
+        #cal-agenda .service-icon, #cal-mes .service-icon, #clima-8d .service-icon, #svc-eurooffice .service-icon {
           display: grid !important; place-items: center !important;
         }
         #cal-agenda .service-icon > :not(.midu-glyph-ink),
         #cal-mes .service-icon > :not(.midu-glyph-ink),
-        #clima-8d .service-icon > :not(.midu-glyph-ink) { display: none !important; }
+        #clima-8d .service-icon > :not(.midu-glyph-ink),
+        #svc-eurooffice .service-icon > :not(.midu-glyph-ink) { display: none !important; }
 
         /* (Todas las categorías son ahora listas planas de servicios: ya no hay subcategorías anidadas, así que
            cada una usa la rejilla compacta de tarjetas de más abajo, igual que el resto.) */
+
+        /* ===== Plegado de Servicios: las categorías viven en un contenedor flex-wrap, para que una categoría
+           RECOGIDA (solo su cabecera) se vuelva una tarjeta compacta y varias quepan por fila (3 en escritorio,
+           2 en tablet, 1 en móvil), mientras que una categoría DESPLEGADA ocupa su propia fila completa
+           (cabecera + servicios). Trabajamos sobre el contenedor de categorías (el div que contiene directamente
+           las .subgroup), que SÍ es modificable por CSS, y no sobre el panel plegable (clase Tailwind block!, que
+           no se puede tocar por CSS). El contenedor de categorías lo ponemos flex-wrap por JS (layoutServicios),
+           porque puede ser el panel block! o un wrapper intermedio; el estilo inline gana en ambos casos. El
+           chevron de Servicios pliega/expande TODAS a la vez (customJS). ===== */
+        /* Categoría recogida = tarjeta compacta (1/3 en escritorio). */
+        .services-group.subgroup:has(> button[aria-expanded="false"]) {
+          flex: 0 0 calc(33.333% - 7px) !important; max-width: calc(33.333% - 7px) !important;
+        }
+        /* Categoría desplegada = fila completa (cabecera + servicios). */
+        .services-group.subgroup:has(> button[aria-expanded="true"]) {
+          flex: 1 1 100% !important; max-width: 100% !important;
+        }
+        @media (min-width: 900px) and (max-width: 1399px) {
+          .services-group.subgroup:has(> button[aria-expanded="false"]) {
+            flex-basis: calc(50% - 5px) !important; max-width: calc(50% - 5px) !important;
+          }
+        }
+        @media (max-width: 899px) {
+          .services-group.subgroup:has(> button[aria-expanded="false"]) {
+            flex-basis: 100% !important; max-width: 100% !important;
+          }
+        }
 
         /* ===== Chevron (▾, el mismo de la Agenda) en todas las secciones plegables (Servicios y cada categoría). ===== */
         .service-group-name::after {
@@ -1099,15 +1128,11 @@
           box-shadow: inset 2px 2px 5px var(--glass-shadow), inset -2px -2px 5px var(--glass-hi) !important;
           backdrop-filter: blur(6px) !important;
         }
-        /* En ESCRITORIO la tarjeta expandida no ocupa todo el ancho: solo el necesario para que ícono + nombre +
-           descripción + widgets + glifos se vean bien. El li sigue tomando toda la fila (desplaza a las demás),
-           pero la tarjeta se ajusta a su contenido y se alinea a la izquierda. En móvil conserva el 100%. */
+        /* En ESCRITORIO/TABLET la tarjeta expandida NO ocupa toda la fila: su li abarca 3 columnas, así desplaza
+           lateralmente a las tarjetas que siguen (quedan en la misma fila mientras haya espacio) en vez de
+           empujarlas a una línea nueva. En móvil conserva el 1/-1 (ancho completo de la rejilla de 3). */
         @media (min-width: 900px) {
-          .services-list:not(:has(#cal-mes)) .service-card.expanded {
-            width: fit-content !important; max-width: 100% !important;
-            grid-template-columns: auto auto !important;
-            margin-right: auto !important;
-          }
+          .services-list:not(:has(#cal-mes)) > *:has(.service-card.expanded) { grid-column: span 3 !important; }
         }
         /* Columna izquierda: ícono arriba, nombre + descripción debajo, todo CENTRADO (como antes). */
         .services-list:not(:has(#cal-mes)) .service-card.expanded .service-title {
@@ -1723,20 +1748,27 @@
           // Nerd (no por el `icon` nativo) porque mezclan FontAwesome, MDI y PUA (e22e). Idempotente.
           var GROUP_GLYPH = {
             "Servicios": "\u{F1D0}", "Comunicaciones": "\u{F0200}",
-            "Observabilidad": "\u{F056E}", "Procesamiento": "\u{F044}",
+            "Observabilidad": "\u{F056E}", "Procesamiento": "\u{F4BC}",
             "Descubribilidad": "\u{E22E}", "Reproducibilidad": "\u{F13B7}", "Navegación": "\u{F0EC8}"
           };
           function injectGroupGlyphs() {
             document.querySelectorAll("button.group > h2.service-group-name").forEach(function (h) {
               var btn = h.parentElement;
-              // Estado de plegado real: el botón de Headless UI expone aria-expanded. Lo reflejamos en
-              // .midu-collapsed para que el chevron ▾ rote (abierto = ▴). Si no hubiera aria (fallback), lo
-              // deducimos de si el grupo conserva su panel (al recoger, gethomepage lo quita).
-              var exp = btn.getAttribute("aria-expanded");
-              var collapsed = exp !== null ? (exp === "false")
-                                           : (btn.parentElement && btn.parentElement.children.length <= 1);
+              var name = (h.textContent || "").trim();
+              // Estado de plegado para el chevron (abierto = ▴, recogido = ▾). Servicios no se pliega por su
+              // cuenta (su chevron pliega/expande TODAS las categorías): su estado = "todas las categorías
+              // recogidas". El resto usa aria-expanded de Headless UI.
+              var collapsed;
+              if (name === "Servicios") {
+                var catBtns = [].slice.call(btn.parentElement.querySelectorAll(".services-group.subgroup > button.group"));
+                collapsed = catBtns.length > 0 && catBtns.every(function (b) { return b.getAttribute("aria-expanded") === "false"; });
+              } else {
+                var exp = btn.getAttribute("aria-expanded");
+                collapsed = exp !== null ? (exp === "false")
+                                         : (btn.parentElement && btn.parentElement.children.length <= 1);
+              }
               btn.classList.toggle("midu-collapsed", !!collapsed);
-              var g = GROUP_GLYPH[(h.textContent || "").trim()];
+              var g = GROUP_GLYPH[name];
               if (!g) return;
               // Caja (queda quieta) + glifo interno (lo centra centerIco): si transformáramos la caja, se
               // movería toda (de ahí el corrimiento a la izquierda que se veía).
@@ -1765,7 +1797,39 @@
               centerIco(ink);
             });
           }
-          function renderAll() { renderForecast(); renderAgenda(); renderWeatherClock(); renderLinks(); tagCards(); injectGroupGlyphs(); setAgendaGlyphs(); }
+          // Igual que la agenda, pero para tarjetas de servicio concretas (por id) a las que queremos un glifo
+          // Nerd en vez del ícono nativo. EuroOffice usa F05F.
+          var SERVICE_GLYPH = { "svc-eurooffice": "\u{F05F}" };
+          function setServiceGlyphs() {
+            Object.keys(SERVICE_GLYPH).forEach(function (id) {
+              var card = document.getElementById(id); if (!card) return;
+              var icon = card.querySelector(".service-icon"); if (!icon) return;
+              var ink = icon.querySelector(".midu-glyph-ink");
+              if (!ink) { ink = document.createElement("span"); ink.className = "midu-glyph-ink"; icon.appendChild(ink); }
+              var g = SERVICE_GLYPH[id];
+              if (ink.textContent !== g) ink.textContent = g;
+              centerIco(ink);
+            });
+          }
+          // Servicios: el contenedor directo de las categorías pasa a flex-wrap, para que las categorías recogidas
+          // (tarjetas) se acomoden varias por fila y las desplegadas ocupen fila completa (el ancho por categoría
+          // lo fija el CSS según aria-expanded). Lo hacemos por estilo inline porque ese contenedor puede ser el
+          // panel plegable (clase block!), que el CSS no puede tocar; inline sí gana.
+          function layoutServicios() {
+            var h = [].slice.call(document.querySelectorAll("button.group > h2.service-group-name"))
+              .filter(function (x) { return (x.textContent || "").trim() === "Servicios"; })[0];
+            if (!h) return;
+            var grp = h.parentElement && h.parentElement.parentElement; if (!grp) return;
+            var cat = grp.querySelector(".services-group.subgroup"); if (!cat) return;
+            var wrap = cat.parentElement; if (!wrap) return;
+            if (wrap.style.display !== "flex") {
+              wrap.style.setProperty("display", "flex", "important");
+              wrap.style.setProperty("flex-wrap", "wrap", "important");
+              wrap.style.setProperty("align-items", "flex-start", "important");
+              wrap.style.setProperty("gap", "10px", "important");
+            }
+          }
+          function renderAll() { renderForecast(); renderAgenda(); renderWeatherClock(); renderLinks(); tagCards(); injectGroupGlyphs(); setAgendaGlyphs(); setServiceGlyphs(); layoutServicios(); }
           function fetchJSON(url, key, render) {
             fetch(url, { cache: "no-store", credentials: "same-origin" })
               .then(function (r) { return r.ok ? r.json() : null; })
@@ -1835,9 +1899,12 @@
                 var name = (c.textContent || "").trim();
                 var a = card.querySelector("a.service-icon[href], a[href]");
                 var href = a ? a.getAttribute("href") : null;
-                // Reusamos el ícono de la tarjeta (img de dashboard-icons o svg/máscara de mdi) tal cual.
+                // Reusamos el ícono de la tarjeta: si le pusimos un glifo Nerd propio (p. ej. EuroOffice), ese
+                // glifo; si no, el ícono nativo (img de dashboard-icons o svg/máscara de mdi) tal cual.
                 var ic = card.querySelector(".service-icon");
-                var icon = ic ? ic.innerHTML : "";
+                var inkEl = ic ? ic.querySelector(".midu-glyph-ink") : null;
+                var icon = inkEl ? '<span class="midu-glyph-ink">' + (inkEl.textContent || "") + "</span>"
+                                 : (ic ? ic.innerHTML : "");
                 return (name && href) ? { name: name, href: href, icon: icon } : null;
               }).filter(Boolean);
             }
@@ -2083,6 +2150,40 @@
             if (svc && e.target.closest(".service-title-text")) {
               e.preventDefault(); svc.classList.toggle("expanded");
             }
+          }, true);
+
+          // Teclado: deshabilitamos la Barra espaciadora como atajo que abre la búsqueda nativa (quicklaunch) de
+          // gethomepage, y habilitamos Ctrl+K (o Cmd+K) para enfocar NUESTRO buscador en el modo activo. Va en
+          // window y en fase de captura para anticiparse al handler de gethomepage.
+          window.addEventListener("keydown", function (e) {
+            var el = e.target;
+            var typing = el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.isContentEditable);
+            if ((e.ctrlKey || e.metaKey) && (e.key === "k" || e.key === "K")) {
+              var q = document.querySelector(".midu-search .midu-q");
+              if (q) { e.preventDefault(); e.stopPropagation(); q.focus(); q.select(); }
+              return;
+            }
+            // Barra espaciadora fuera de un campo de texto: cortamos la propagación para que gethomepage no abra
+            // su búsqueda. Sin preventDefault, para no romper otros usos del espacio (scroll, botones).
+            if ((e.key === " " || e.code === "Space") && !typing) { e.stopPropagation(); }
+          }, true);
+
+          // Servicios: su chevron NO pliega su panel (quedaría vacío); en su lugar pliega/expande TODAS las
+          // categorías a la vez. Interceptamos su clic en captura para evitar el plegado nativo de Headless UI.
+          document.addEventListener("click", function (e) {
+            if (!e.target.closest) return;
+            var btn = e.target.closest("button.group");
+            if (!btn) return;
+            var h = btn.querySelector(":scope > h2.service-group-name");
+            if (!h || (h.textContent || "").trim() !== "Servicios") return;
+            e.preventDefault(); e.stopPropagation();
+            var grp = btn.parentElement;
+            var cats = [].slice.call(grp.querySelectorAll(".services-group.subgroup > button.group"));
+            var anyOpen = cats.some(function (b) { return b.getAttribute("aria-expanded") === "true"; });
+            cats.forEach(function (b) {
+              var open = b.getAttribute("aria-expanded") === "true";
+              if (anyOpen ? open : !open) b.click();   // alguna abierta -> cerrar todas; ninguna -> abrir todas
+            });
           }, true);
 
           refresh();
