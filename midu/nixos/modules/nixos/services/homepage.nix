@@ -217,9 +217,9 @@
       lat, lon, tz, out_file = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
       query = urllib.parse.urlencode({
           "latitude": lat, "longitude": lon, "timezone": tz,
-          "daily": "weathercode,temperature_2m_max,temperature_2m_min,precipitation_probability_max",
+          "daily": "weathercode,temperature_2m_max,temperature_2m_min",
           "current": "temperature_2m,weather_code,relative_humidity_2m,apparent_temperature,precipitation,wind_speed_10m",
-          "hourly": "precipitation_probability",
+          "hourly": "temperature_2m,weather_code,precipitation_probability,precipitation",
           "forecast_days": "8",
           "forecast_hours": "7",
       })
@@ -246,7 +246,6 @@
           77: "", 80: "", 81: "", 82: "", 85: "",
           86: "", 95: "", 96: "", 99: "",
       }
-      dpp = daily.get("precipitation_probability_max", [])
       items = []
       for i, t in enumerate(daily["time"]):
           d = date.fromisoformat(t)
@@ -257,7 +256,6 @@
               "tmin": round(daily["temperature_2m_min"][i]),
               "glyph": GLYPH.get(code, ""),
               "desc": WMO.get(code, ""),
-              "rain": dpp[i] if i < len(dpp) else None,
           })
 
       # Clima actual y próximas 6 horas (para el bloque reloj+clima). Reutiliza WMO/GLYPH e incluye métricas:
@@ -282,7 +280,18 @@
           "precip": cur.get("precipitation"),
           "rain": pp[cur_idx] if cur_idx < len(pp) else None,
       }
-      out = {"dias": items, "actual": actual}
+      hprecip = hourly.get("precipitation", [])
+      horas = []
+      for i in range(start, min(start + 6, len(htime))):   # próximas 6 horas
+          hcode = hourly["weather_code"][i]
+          horas.append({
+              "hora": htime[i][11:16],
+              "temp": round(hourly["temperature_2m"][i]),
+              "glyph": GLYPH.get(hcode, ""),
+              "rain": pp[i] if i < len(pp) else None,
+              "precip": hprecip[i] if i < len(hprecip) else None,
+          })
+      out = {"dias": items, "actual": actual, "horas": horas}
 
       tmp = out_file + ".tmp"
       with open(tmp, "w", encoding="utf-8") as fh:
@@ -695,40 +704,40 @@
            y centrado en pantalla. La fila de horas se agranda (más abajo) para que sea la más ancha, así la parte
            de arriba queda centrada sobre ella y el glifo del clima no se corta. */
         #midu-dtw { display: flex; flex-direction: column; align-items: center; align-self: center; width: fit-content; max-width: 100%; gap: 14px; font-size: 1.15rem; font-family: "ProFont IIx Nerd Font", ui-monospace, monospace; }
-        #midu-dtw .midu-wc-top { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 32px; }
-        /* Reloj + clima de hoy en UNA sola columna: reloj, día, día+mes, glifo, (tmáx + desc), tmín. */
-        #midu-dtw .midu-wc-col { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+        /* Bloque del clima, ARRIBA de todo: glifo + (tmáx / tmín) + descripción, en una fila, centrados
+           verticalmente. La descripción NO se parte (una sola línea). */
+        #midu-dtw .midu-wc-weather { display: flex; align-items: center; justify-content: center; flex-wrap: nowrap; gap: 20px; }
         #midu-dtw .midu-wc-cico { font-family:"ShureTechMono Nerd Font","ProFont IIx Nerd Font",ui-monospace,monospace; font-size: 4.75rem; line-height: 1; }
-        /* Bloque de temperaturas: la mínima queda alineada bajo la máxima (ambas al borde izquierdo). */
+        /* Temperaturas de hoy: máxima arriba, mínima debajo. */
         #midu-dtw .midu-wc-temps { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
-        #midu-dtw .midu-wc-tmaxrow { display: flex; align-items: baseline; gap: 10px; }
-        #midu-dtw .midu-wc-tmax { font-size: 1.5rem; font-weight: 700; color: var(--gfg); }
-        #midu-dtw .midu-wc-tmin { font-size: 1.1rem; color: var(--gmuted); }
-        /* La descripción se parte en dos filas cuando es larga (p. ej. "Parcialmente nublado"). */
-        #midu-dtw .midu-wc-cdesc { color: var(--gmuted); white-space: normal; max-width: 8em; line-height: 1.15; }
+        #midu-dtw .midu-wc-tmax { font-size: 1.9rem; font-weight: 700; line-height: 1.05; color: var(--gfg); }
+        #midu-dtw .midu-wc-tmin { font-size: 1.3rem; color: var(--gmuted); }
+        #midu-dtw .midu-wc-cdesc { color: var(--gmuted); white-space: nowrap; }
         /* Métricas del clima (como el widget del buscador): prob. lluvia, precipitación, sensación, humedad, viento. */
-        #midu-dtw .midu-wc-stats { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px; }
-        #midu-dtw .midu-wc-stat { display: flex; flex-direction: column; align-items: center; gap: 1px; }
+        #midu-dtw .midu-wc-stats { display: flex; flex-wrap: nowrap; align-items: flex-start; justify-content: center; gap: 16px; }
+        #midu-dtw .midu-wc-stat { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; }
         #midu-dtw .midu-wc-stat-ico { font-family:"ShureTechMono Nerd Font","ProFont IIx Nerd Font",ui-monospace,monospace; font-size: 1.5rem; line-height: 1; color: var(--gfg); }
-        #midu-dtw .midu-wc-stat-val { font-weight: 700; color: var(--gfg); }
+        #midu-dtw .midu-wc-stat-val { font-weight: 700; color: var(--gfg); white-space: nowrap; }
         /* Semáforo de la precipitación (gruvbox): va DESPUÉS de stat-val para ganar por orden de origen. */
         #midu-dtw .midu-wc-stat-val.midu-wc-p-green { color: var(--g-green); }
         #midu-dtw .midu-wc-stat-val.midu-wc-p-yellow { color: var(--g-yellow); }
         #midu-dtw .midu-wc-stat-val.midu-wc-p-red { color: var(--g-red); }
-        #midu-dtw .midu-wc-stat-lbl { color: var(--gmuted); font-size: .78em; }
+        #midu-dtw .midu-wc-stat-lbl { color: var(--gmuted); font-size: .78em; white-space: nowrap; }
         #midu-dtw .midu-wc-now { display: flex; flex-direction: column; align-items: center; }
         #midu-dtw .midu-wc-time { font-size: 3rem; font-weight: 700; line-height: 1; color: var(--gfg); }
         #midu-dtw .midu-wc-day { font-weight: 700; }
         #midu-dtw .midu-wc-date { color: var(--gmuted); font-size: 1.03rem; }
-        /* Fila de horas agrandada (incremento sobre los valores originales al 20%): es la fila más ANCHA del
-           bloque, para que la parte de arriba quede centrada sobre ella (y el glifo del clima no se corte). */
-        #midu-dtw .midu-wc-hours { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; }
-        #midu-dtw .midu-wc-h { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 58px; }
-        #midu-dtw .midu-wc-ht { color: var(--gmuted); font-size: 0.97rem; text-transform: capitalize; }
+        /* Pronóstico de las próximas horas: cada tarjeta apila hora, glifo, temp, prob. lluvia y precipitación. */
+        #midu-dtw .midu-wc-hours { display: flex; flex-wrap: nowrap; justify-content: center; gap: 20px; }
+        #midu-dtw .midu-wc-h { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
+        #midu-dtw .midu-wc-ht { color: var(--gmuted); font-size: 0.97rem; }
         #midu-dtw .midu-wc-hg { font-family:"ShureTechMono Nerd Font","ProFont IIx Nerd Font",ui-monospace,monospace; font-size: 1.66rem; line-height: 1; }
-        #midu-dtw .midu-wc-hrain { color: var(--g-peach); font-size: .82rem; }
         #midu-dtw .midu-wc-htemp { font-weight: 700; font-size: 1.17rem; color: var(--gfg); }
-        #midu-dtw .midu-wc-htmin { color: var(--gmuted); font-size: 1rem; }
+        #midu-dtw .midu-wc-hrain { color: var(--g-peach); font-size: .82rem; }
+        #midu-dtw .midu-wc-hprecip { color: var(--gmuted); font-size: .78rem; white-space: nowrap; }
+        #midu-dtw .midu-wc-hprecip.midu-wc-p-green { color: var(--g-green); }
+        #midu-dtw .midu-wc-hprecip.midu-wc-p-yellow { color: var(--g-yellow); }
+        #midu-dtw .midu-wc-hprecip.midu-wc-p-red { color: var(--g-red); }
         @media (max-width: 640px) {
           /* móvil: título centrado en su fila; los íconos del sistema fluyen debajo (temp y RAID juntos).
              El row-gap de #widgets-wrap (18px) iguala el espacio título↔íconos con el espacio íconos↔buscador
@@ -741,13 +750,27 @@
           #information-widgets .midu-search { width: 100% !important; margin: 18px auto 0 !important; }
           /* Doble espacio arriba y abajo del bloque reloj + clima (widget principal): arriba, al gap de 18px
              del contenedor le sumamos 18px (= 36); abajo, como es el último hijo no hay gap, ponemos 36px. */
-          #midu-dtw { margin-top: 18px !important; margin-bottom: 36px !important; }
-          /* En móvil reducimos la fila de horas (si no, con el tamaño mayor desbordaría). */
-          #midu-dtw .midu-wc-hours { gap: 14px !important; }
-          #midu-dtw .midu-wc-h { min-width: 54px !important; }
-          #midu-dtw .midu-wc-ht { font-size: .95rem !important; }
-          #midu-dtw .midu-wc-hg { font-size: 1.65rem !important; }
-          #midu-dtw .midu-wc-htemp { font-size: 1.05rem !important; }
+          #midu-dtw { margin-top: 18px !important; margin-bottom: 36px !important; width: 100% !important; }
+          /* El bloque del clima mantiene la descripción en una sola línea: reducimos el glifo y las temperaturas
+             para que glifo + temperaturas + descripción quepan sin partir. */
+          #midu-dtw .midu-wc-weather { gap: 12px !important; }
+          #midu-dtw .midu-wc-cico { font-size: 3.4rem !important; }
+          #midu-dtw .midu-wc-tmax { font-size: 1.5rem !important; }
+          #midu-dtw .midu-wc-tmin { font-size: 1.1rem !important; }
+          /* Métricas y pronóstico: en móvil NO se envuelven; los elementos se reparten el ancho y encogen la
+             tipografía proporcionalmente para caber en una sola fila. */
+          #midu-dtw .midu-wc-stats { width: 100% !important; gap: 6px !important; }
+          #midu-dtw .midu-wc-stat { flex: 1 1 0 !important; }
+          #midu-dtw .midu-wc-stat-ico { font-size: 1.15rem !important; }
+          #midu-dtw .midu-wc-stat-val { font-size: .8rem !important; }
+          #midu-dtw .midu-wc-stat-lbl { font-size: .58rem !important; }
+          #midu-dtw .midu-wc-hours { width: 100% !important; gap: 4px !important; }
+          #midu-dtw .midu-wc-h { flex: 1 1 0 !important; }
+          #midu-dtw .midu-wc-ht { font-size: .72rem !important; }
+          #midu-dtw .midu-wc-hg { font-size: 1.3rem !important; }
+          #midu-dtw .midu-wc-htemp { font-size: .95rem !important; }
+          #midu-dtw .midu-wc-hrain { font-size: .66rem !important; }
+          #midu-dtw .midu-wc-hprecip { font-size: .58rem !important; }
         }
 
         /* En desktop, el doble de separación entre el bloque reloj + clima y las tarjetas de abajo (próximos
@@ -915,23 +938,54 @@
            bloque reloj + clima de la cabecera). */
         .midu-search .midu-wx-widget { display: flex; flex-direction: column; align-items: center; gap: 16px; }
         .midu-search .midu-wx-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 28px; }
-        .midu-search .midu-wx-cur { display: flex; align-items: center; gap: 20px; }
+        /* Clima actual: glifo + (tmáx / tmín) + (ubicación / descripción), los tres centrados verticalmente. */
+        .midu-search .midu-wx-cur { display: flex; align-items: center; gap: 16px; }
         .midu-search .midu-wx-glyph { font-size: 3.8rem !important; line-height: 1; color: var(--gfg); }
-        .midu-search .midu-wx-cur-meta { display: flex; flex-direction: column; min-width: 0; }
+        .midu-search .midu-wx-temps { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; }
         .midu-search .midu-wx-temp { font-size: 2.4rem; font-weight: 700; line-height: 1.05; color: var(--gfg); }
+        .midu-search .midu-wx-tmin { font-size: 1.5rem; color: var(--gmuted); line-height: 1.05; }
+        .midu-search .midu-wx-cur-meta { display: flex; flex-direction: column; min-width: 0; }
         .midu-search .midu-wx-place2 { font-weight: bold; }
-        .midu-search .midu-wx-desc { color: var(--gmuted); font-size: .9em; white-space: normal; max-width: 9em; line-height: 1.2; }
-        .midu-search .midu-wx-stats { display: flex; flex-wrap: wrap; gap: 18px; }
-        .midu-search .midu-wx-stat { display: flex; flex-direction: column; align-items: center; gap: 1px; }
+        /* La descripción NO se parte (una sola línea). */
+        .midu-search .midu-wx-desc { color: var(--gmuted); font-size: .9em; white-space: nowrap; line-height: 1.2; }
+        .midu-search .midu-wx-stats { display: flex; flex-wrap: nowrap; justify-content: center; gap: 18px; }
+        .midu-search .midu-wx-stat { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; }
         .midu-search .midu-wx-stat-ico { font-size: 1.5rem !important; line-height: 1; color: var(--gfg); }
-        .midu-search .midu-wx-stat-val { font-weight: 700; color: var(--gfg); }
-        .midu-search .midu-wx-stat-lbl { color: var(--gmuted); font-size: .78em; }
-        .midu-search .midu-wx-hours { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; }
-        .midu-search .midu-wx-h { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 56px; }
+        .midu-search .midu-wx-stat-val { font-weight: 700; color: var(--gfg); white-space: nowrap; }
+        .midu-search .midu-wx-stat-val.midu-wx-p-green { color: var(--g-green); }
+        .midu-search .midu-wx-stat-val.midu-wx-p-yellow { color: var(--g-yellow); }
+        .midu-search .midu-wx-stat-val.midu-wx-p-red { color: var(--g-red); }
+        .midu-search .midu-wx-stat-lbl { color: var(--gmuted); font-size: .78em; white-space: nowrap; }
+        .midu-search .midu-wx-hours { display: flex; flex-wrap: nowrap; justify-content: center; gap: 18px; }
+        .midu-search .midu-wx-h { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
         .midu-search .midu-wx-ht { color: var(--gmuted); font-size: .9rem; }
         .midu-search .midu-wx-hg { font-size: 1.7rem !important; line-height: 1; color: var(--gfg); }
         .midu-search .midu-wx-htemp { font-weight: 700; color: var(--gfg); }
         .midu-search .midu-wx-hrain { color: var(--g-peach); font-size: .8rem; }
+        .midu-search .midu-wx-hprecip { color: var(--gmuted); font-size: .72rem; white-space: nowrap; }
+        .midu-search .midu-wx-hprecip.midu-wx-p-green { color: var(--g-green); }
+        .midu-search .midu-wx-hprecip.midu-wx-p-yellow { color: var(--g-yellow); }
+        .midu-search .midu-wx-hprecip.midu-wx-p-red { color: var(--g-red); }
+        /* En móvil: métricas y pronóstico caben en UNA fila (sin envolver), encogiendo proporcionalmente. */
+        @media (max-width: 640px) {
+          .midu-search .midu-wx-top { gap: 14px !important; }
+          .midu-search .midu-wx-cur { gap: 10px !important; }
+          .midu-search .midu-wx-glyph { font-size: 2.9rem !important; }
+          .midu-search .midu-wx-temp { font-size: 1.8rem !important; }
+          .midu-search .midu-wx-tmin { font-size: 1.2rem !important; }
+          .midu-search .midu-wx-stats { width: 100% !important; gap: 6px !important; }
+          .midu-search .midu-wx-stat { flex: 1 1 0 !important; }
+          .midu-search .midu-wx-stat-ico { font-size: 1.15rem !important; }
+          .midu-search .midu-wx-stat-val { font-size: .8rem !important; }
+          .midu-search .midu-wx-stat-lbl { font-size: .58rem !important; }
+          .midu-search .midu-wx-hours { width: 100% !important; gap: 4px !important; }
+          .midu-search .midu-wx-h { flex: 1 1 0 !important; }
+          .midu-search .midu-wx-ht { font-size: .72rem !important; }
+          .midu-search .midu-wx-hg { font-size: 1.3rem !important; }
+          .midu-search .midu-wx-htemp { font-size: .95rem !important; }
+          .midu-search .midu-wx-hrain { font-size: .66rem !important; }
+          .midu-search .midu-wx-hprecip { font-size: .58rem !important; }
+        }
         @media (max-width: 900px) { .midu-search .midu-sresult { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
         @media (max-width: 560px) { .midu-search .midu-sresult { grid-template-columns: 1fr; } }
         /* Encabezados de sección como TARJETAS (caja de glifo + barra de título), al estilo de las tarjetas
@@ -1794,30 +1848,28 @@
               dia   = new Intl.DateTimeFormat("es", { weekday: "long" }).format(now);
               fecha = new Intl.DateTimeFormat("es", { day: "numeric", month: "long" }).format(now);
             }
-            var fc = cache.forecast || {}, a = fc.actual, dias = fc.dias || [];
+            var fc = cache.forecast || {}, a = fc.actual, dias = fc.dias || [], horas = fc.horas || [];
             var hoy = dias[0] || {};
             // Temperaturas de HOY (máx/mín diarias); si no hay diario, cae a la temperatura actual.
             var tmaxV = (hoy.tmax != null) ? hoy.tmax : (a ? a.temp : null);
             var tminV = hoy.tmin;
-            // Una sola COLUMNA: reloj, día, día + mes, glifo, (tmáx + descripción), tmín (bajo la tmáx).
-            var col = "<div class='midu-wc-col'>"
-              + "<div class='midu-wc-now'><span class='midu-wc-time'>" + esc(hora) + "</span>"
-              + "<span class='midu-wc-day'>" + esc(dia) + "</span>"
-              + "<span class='midu-wc-date'>" + esc(fecha) + "</span></div>"
-              + (a ? ("<span class='midu-wc-cico'>" + esc(a.glyph) + "</span>"
-                + "<div class='midu-wc-temps'>"
-                + "<div class='midu-wc-tmaxrow'>"
-                + (tmaxV != null ? "<span class='midu-wc-tmax'>" + esc(tmaxV) + "°</span>" : "")
-                + "<span class='midu-wc-cdesc'>" + esc(a.desc) + "</span></div>"
-                + (tminV != null ? "<span class='midu-wc-tmin'>" + esc(tminV) + "°</span>" : "")
-                + "</div>") : "")
-              + "</div>";
             // Color del número de precipitación según la cantidad (mm): verde / amarillo / rojo (gruvbox).
             function precipClass(mm) {
               if (mm == null) return "";
               mm = +mm;
               return (mm < 1) ? "midu-wc-p-green" : (mm < 5) ? "midu-wc-p-yellow" : "midu-wc-p-red";
             }
+            // Bloque del clima ARRIBA de todo: glifo + (tmáx / tmín) + descripción (una línea), centrados.
+            var weather = a ? ("<div class='midu-wc-weather'>"
+              + "<span class='midu-wc-cico'>" + esc(a.glyph) + "</span>"
+              + "<div class='midu-wc-temps'>"
+              + (tmaxV != null ? "<span class='midu-wc-tmax'>" + esc(tmaxV) + "°</span>" : "")
+              + (tminV != null ? "<span class='midu-wc-tmin'>" + esc(tminV) + "°</span>" : "")
+              + "</div>"
+              + "<span class='midu-wc-cdesc'>" + esc(a.desc) + "</span></div>") : "";
+            var clock = "<div class='midu-wc-now'><span class='midu-wc-time'>" + esc(hora) + "</span>"
+              + "<span class='midu-wc-day'>" + esc(dia) + "</span>"
+              + "<span class='midu-wc-date'>" + esc(fecha) + "</span></div>";
             // Métricas (como el widget del buscador): prob. lluvia, precipitación, sensación, humedad, viento.
             function wstat(g, val, label, cls) {
               return (val == null) ? "" : "<div class='midu-wc-stat'><span class='midu-wc-stat-ico'>" + g + "</span>"
@@ -1830,16 +1882,15 @@
               + wstat("\u{F058E}", (a.humedad != null ? a.humedad + "%" : null), "humedad")
               + wstat("\u{F059D}", (a.viento != null ? a.viento + " km/h" : null), "viento")
               + "</div>") : "";
-            // Predicción DIARIA (desde mañana): fecha, glifo, prob. lluvia, tmáx, tmín.
-            var fdias = dias.slice(1, 7);
-            var hrs = fdias.length ? ("<div class='midu-wc-hours'>" + fdias.map(function (x) {
-              return "<div class='midu-wc-h'><span class='midu-wc-ht'>" + esc(x.fecha) + "</span>"
-                + "<span class='midu-wc-hg'>" + esc(x.glyph) + "</span>"
-                + (x.rain != null ? "<span class='midu-wc-hrain'>" + esc(x.rain) + "%</span>" : "")
-                + "<span class='midu-wc-htemp'>" + esc(x.tmax) + "°</span>"
-                + (x.tmin != null ? "<span class='midu-wc-htmin'>" + esc(x.tmin) + "°</span>" : "") + "</div>";
+            // Pronóstico de las PRÓXIMAS HORAS: hora, glifo, temp, prob. lluvia y precipitación (última fila).
+            var hrs = horas.length ? ("<div class='midu-wc-hours'>" + horas.map(function (h) {
+              return "<div class='midu-wc-h'><span class='midu-wc-ht'>" + esc(h.hora) + "</span>"
+                + "<span class='midu-wc-hg'>" + esc(h.glyph) + "</span>"
+                + "<span class='midu-wc-htemp'>" + esc(h.temp) + "°</span>"
+                + (h.rain != null ? "<span class='midu-wc-hrain'>" + esc(h.rain) + "%</span>" : "")
+                + (h.precip != null ? "<span class='midu-wc-hprecip " + precipClass(h.precip) + "'>" + esc(h.precip) + " mm</span>" : "") + "</div>";
             }).join("") + "</div>") : "";
-            var html = "<div class='midu-wc-top'>" + col + stats + "</div>" + hrs;
+            var html = weather + clock + stats + hrs;
             if (dtw.__html !== html) { dtw.__html = html; dtw.innerHTML = html; }
             dtw.querySelectorAll(".midu-wc-cico, .midu-wc-hg, .midu-wc-stat-ico").forEach(centerIco);   // centra los glifos por su tinta (siempre, idempotente)
           }
@@ -2370,41 +2421,54 @@
               showMsg("Cargando clima…");
               var url = "https://api.open-meteo.com/v1/forecast?latitude=" + lat + "&longitude=" + lon
                 + "&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m"
-                + "&hourly=temperature_2m,weather_code,precipitation_probability"
+                + "&hourly=temperature_2m,weather_code,precipitation_probability,precipitation"
+                + "&daily=temperature_2m_max,temperature_2m_min"
                 + "&timezone=auto&forecast_days=2";
               fetch(url)
                 .then(function (r) { return r.ok ? r.json() : null; })
                 .then(function (d) {
                   if (!d || !d.current) { showMsg("No se pudo cargar el clima"); return; }
-                  var cur = d.current, h = d.hourly || {}, times = h.time || [];
+                  var cur = d.current, h = d.hourly || {}, times = h.time || [], dl = d.daily || {};
                   var wd = wmoDesc(cur.weather_code);
+                  // Temperaturas de HOY (máx/mín diarias); si no hay diario, cae a la temperatura actual.
+                  var tmax = (dl.temperature_2m_max && dl.temperature_2m_max[0] != null) ? Math.round(dl.temperature_2m_max[0]) : Math.round(cur.temperature_2m);
+                  var tmin = (dl.temperature_2m_min && dl.temperature_2m_min[0] != null) ? Math.round(dl.temperature_2m_min[0]) : null;
+                  // Color del número de precipitación (mm): verde / amarillo / rojo (gruvbox).
+                  function precipClass(mm) {
+                    if (mm == null) return "";
+                    mm = +mm;
+                    return (mm < 1) ? "midu-wx-p-green" : (mm < 5) ? "midu-wx-p-yellow" : "midu-wx-p-red";
+                  }
                   // índice de la hora actual en el arreglo horario (hora local del lugar).
                   var ct = (cur.time || "").slice(0, 13), idx = 0;
                   for (var i = 0; i < times.length; i++) { if (times[i].slice(0, 13) === ct) { idx = i; break; } }
                   var rainNow = (h.precipitation_probability && h.precipitation_probability[idx] != null) ? h.precipitation_probability[idx] : 0;
-                  // próximas 6 horas (desde la siguiente a la actual).
+                  // próximas 6 horas (desde la siguiente a la actual): hora, glifo, temp, prob. lluvia, precipitación.
                   var hoursHTML = "";
                   for (var j = idx + 1; j <= idx + 6 && j < times.length; j++) {
                     var hw = wmoDesc(h.weather_code ? h.weather_code[j] : 0);
                     var hp = (h.precipitation_probability && h.precipitation_probability[j] != null) ? h.precipitation_probability[j] : null;
+                    var hpp = (h.precipitation && h.precipitation[j] != null) ? h.precipitation[j] : null;
                     hoursHTML += "<div class='midu-wx-h'><span class='midu-wx-ht'>" + esc(times[j].slice(11, 16)) + "</span>"
                       + "<span class='midu-wx-hg midu-glyph-ink'>" + hw[1] + "</span>"
                       + "<span class='midu-wx-htemp'>" + (h.temperature_2m ? Math.round(h.temperature_2m[j]) : "—") + "°</span>"
-                      + (hp != null ? "<span class='midu-wx-hrain'>" + hp + "%</span>" : "") + "</div>";
+                      + (hp != null ? "<span class='midu-wx-hrain'>" + hp + "%</span>" : "")
+                      + (hpp != null ? "<span class='midu-wx-hprecip " + precipClass(hpp) + "'>" + hpp + " mm</span>" : "") + "</div>";
                   }
-                  function stat(glyph, val, label) {
+                  function stat(glyph, val, label, cls) {
                     return "<div class='midu-wx-stat'><span class='midu-wx-stat-ico midu-glyph-ink'>" + glyph + "</span>"
-                      + "<span class='midu-wx-stat-val'>" + val + "</span><span class='midu-wx-stat-lbl'>" + label + "</span></div>";
+                      + "<span class='midu-wx-stat-val" + (cls ? " " + cls : "") + "'>" + val + "</span><span class='midu-wx-stat-lbl'>" + label + "</span></div>";
                   }
                   res.innerHTML = "<div class='midu-sr-full midu-wx-widget'>"
                     + "<div class='midu-wx-top'>"
                     +   "<div class='midu-wx-cur'><span class='midu-wx-glyph midu-glyph-ink'>" + wd[1] + "</span>"
-                    +     "<div class='midu-wx-cur-meta'><span class='midu-wx-temp'>" + Math.round(cur.temperature_2m) + "°</span>"
-                    +       "<span class='midu-wx-place2'>" + esc(name || "") + "</span>"
+                    +     "<div class='midu-wx-temps'><span class='midu-wx-temp'>" + tmax + "°</span>"
+                    +       (tmin != null ? "<span class='midu-wx-tmin'>" + tmin + "°</span>" : "") + "</div>"
+                    +     "<div class='midu-wx-cur-meta'><span class='midu-wx-place2'>" + esc(name || "") + "</span>"
                     +       "<span class='midu-wx-desc'>" + esc(wd[0]) + "</span></div></div>"
                     +   "<div class='midu-wx-stats'>"
                     +     stat("\u{F0597}", rainNow + "%", "prob. lluvia")
-                    +     stat("\u{F0596}", (cur.precipitation != null ? cur.precipitation : 0) + " mm", "precipitación")
+                    +     stat("\u{F0596}", (cur.precipitation != null ? cur.precipitation : 0) + " mm", "precipitación", precipClass(cur.precipitation))
                     +     stat("\u{F050F}", Math.round(cur.apparent_temperature) + "°", "sensación")
                     +     stat("\u{F058E}", Math.round(cur.relative_humidity_2m) + "%", "humedad")
                     +     stat("\u{F059D}", Math.round(cur.wind_speed_10m) + " km/h", "viento")
