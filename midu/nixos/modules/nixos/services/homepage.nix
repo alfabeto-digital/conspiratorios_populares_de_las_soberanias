@@ -658,6 +658,14 @@
         #information-widgets, #services, #layout-groups, #bookmarks, #tabs {
           margin-left: 3% !important; margin-right: 3% !important;
         }
+        /* En móvil reducimos un 25% las bandas laterales (colchón de #inner_wrapper + margen de las secciones)
+           para aprovechar más ancho: 1rem -> 0.75rem y 3% -> 2.25%. */
+        @media (max-width: 640px) {
+          #inner_wrapper { padding-inline: 0.75rem !important; }
+          #information-widgets, #services, #layout-groups, #bookmarks, #tabs {
+            margin-left: 2.25% !important; margin-right: 2.25% !important;
+          }
+        }
 
         /* El fondo del documento (html) al tono base y el pie transparente, para que el final de la
            página se funda con el fondo y con la barra del navegador/Android (sin franja clara/oscura).
