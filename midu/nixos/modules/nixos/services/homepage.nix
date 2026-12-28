@@ -709,10 +709,11 @@
         /* Las dos filas (clima+reloj arriba, horas abajo) van CENTRADAS dentro de un bloque ajustado al contenido
            y centrado en pantalla. La fila de horas se agranda (más abajo) para que sea la más ancha, así la parte
            de arriba queda centrada sobre ella y el glifo del clima no se corta. */
-        #midu-dtw { display: flex; flex-direction: column; align-items: center; align-self: center; width: fit-content; max-width: 100%; gap: 14px; font-size: 1.15rem; font-family: "ProFont IIx Nerd Font", ui-monospace, monospace; }
+        /* gap 28px = el doble de separación entre el bloque reloj+clima y la info adicional (métricas). */
+        #midu-dtw { display: flex; flex-direction: column; align-items: center; align-self: center; width: fit-content; max-width: 100%; gap: 28px; font-size: 1.15rem; font-family: "ProFont IIx Nerd Font", ui-monospace, monospace; }
         /* Fila superior: reloj + grupo del clima (glifo al lado de las temperaturas, descripción debajo),
-           alineados al BORDE INFERIOR. */
-        #midu-dtw .midu-wc-weather { display: flex; align-items: flex-end; justify-content: center; flex-wrap: wrap; gap: 32px; }
+           alineados al BORDE INFERIOR. gap 38px = 20% más de separación reloj↔clima. */
+        #midu-dtw .midu-wc-weather { display: flex; align-items: flex-end; justify-content: center; flex-wrap: wrap; gap: 38px; }
         /* Grupo del clima: (glifo + temperaturas) y debajo la descripción. */
         #midu-dtw .midu-wc-ctg { display: flex; flex-direction: column; align-items: center; gap: 6px; }
         #midu-dtw .midu-wc-cc { display: flex; align-items: center; justify-content: center; gap: 16px; }
@@ -752,11 +753,13 @@
           /* Doble espacio arriba y abajo del bloque reloj + clima (widget principal): arriba, al gap de 18px
              del contenedor le sumamos 18px (= 36); abajo, como es el último hijo no hay gap, ponemos 36px. */
           #midu-dtw { margin-top: 18px !important; margin-bottom: 36px !important; width: 100% !important; }
-          #midu-dtw .midu-wc-weather { gap: 16px !important; }
-          /* Las métricas siguen en 3 + 2 (regla de ≤1024); en móvil solo reducimos la tipografía. */
-          #midu-dtw .midu-wc-stat-ico { font-size: 1.3rem !important; }
-          #midu-dtw .midu-wc-stat-val { font-size: .95rem !important; }
-          #midu-dtw .midu-wc-stat-lbl { font-size: .7rem !important; }
+          #midu-dtw .midu-wc-weather { gap: 19px !important; }
+          /* En móvil FORZAMOS las 5 métricas en una sola fila (se reparten el ancho y encogen la tipografía). */
+          #midu-dtw .midu-wc-stats { flex-wrap: nowrap !important; gap: 6px !important; }
+          #midu-dtw .midu-wc-stat { flex: 1 1 0 !important; }
+          #midu-dtw .midu-wc-stat-ico { font-size: 1.15rem !important; }
+          #midu-dtw .midu-wc-stat-val { font-size: .8rem !important; }
+          #midu-dtw .midu-wc-stat-lbl { font-size: .58rem !important; }
         }
 
         /* En desktop, el doble de separación entre el bloque reloj + clima y las tarjetas de abajo (próximos
@@ -947,6 +950,16 @@
            3 por fila en tablet/móvil. Reutiliza .midu-forecast/.midu-fc. */
         .midu-search .midu-forecast { display: flex; width: 100%; }
         .midu-search .midu-wx-fc .midu-fc { flex: 1 1 calc(16.666% - 7px); }
+        /* En desktop/tablet la letra de las tarjetas del buscador es más grande que en el widget de la cabecera. */
+        @media (min-width: 768px) {
+          .midu-search .midu-wx-fc .midu-fc-day { font-size: .9rem; }
+          .midu-search .midu-wx-fc .midu-fc-glyph { font-size: 2.2rem; }
+          .midu-search .midu-wx-fc .midu-fc-max { font-size: 1.3rem; }
+          .midu-search .midu-wx-fc .midu-fc-min { font-size: 1.05rem; }
+          .midu-search .midu-wx-fc .midu-fc-rain { font-size: .9rem; }
+          .midu-search .midu-wx-fc .midu-fc-precip { font-size: .85rem; }
+          .midu-search .midu-wx-fc .midu-fc-sky { font-size: .85rem; }
+        }
         /* Tablet/móvil: la info adicional pasa a 3 por fila (3 + 2 centrados) y los pronósticos a 3 por fila. */
         @media (max-width: 1024px) {
           .midu-search .midu-wx-stats { flex-wrap: wrap !important; gap: 12px 10px !important; }
@@ -1408,7 +1421,9 @@
         #cal-mes .service-card.expanded > :not(.service-title):not(.service-tags),
         #cal-agenda .service-card.expanded > :not(.service-title):not(.service-tags),
         #clima-8d .service-card.expanded > :not(.service-title):not(.service-tags) {
-          max-height: 1000px !important;
+          /* Alto suficiente para 12 eventos revelados o el pronóstico con los 6 días abiertos, sin recortar ni
+             que el contenido se solape con el widget siguiente. */
+          max-height: 2600px !important;
         }
         /* El calendario es un panel único (la cuadrícula del mes): el vidrio hundido va en el CONTENEDOR y
            dentro se conserva la visualización nativa (puntos de color, celdas, eventos del día con su color
@@ -1420,28 +1435,16 @@
           box-shadow: inset 2px 2px 5px var(--glass-shadow), inset -2px -2px 5px var(--glass-hi) !important;
           padding: 8px !important;
         }
-        /* En desktop/tablet la Agenda es una REJILLA de 2 columnas: columna 1 = próximos eventos (fila 1,
-           estirada); columna 2 = pronóstico (fila 1) + calendario (fila 2). Así próximos eventos y pronóstico
-           comparten fila y, al estirarse (align-items:stretch), sus bordes inferiores quedan alineados; el
-           calendario cuelga debajo del pronóstico. La rejilla además evita que un widget corto "salte" a la otra
-           columna (lo que sí pasaba con multicolumna). En móvil (<768) se mantiene la pila de una columna. */
+        /* En desktop/tablet la Agenda usa multicolumna: col1 = próximos eventos; col2 = pronóstico + calendario
+           apilados sin hueco (break-before: column fuerza que la 2ª columna empiece en el calendario; el pronóstico
+           queda arriba en col1... según el orden de render). break-inside: avoid mantiene cada widget entero. En
+           móvil (<768) se mantiene la pila de una columna. */
         @media (min-width: 768px) {
           .services-list:has(#cal-mes) {
-            display: grid !important;
-            grid-template-columns: 1fr 1fr !important;
-            grid-template-rows: auto auto !important;
-            column-gap: 8px !important; row-gap: 8px !important;
-            align-items: start !important;
+            display: block !important; columns: 2 !important; column-gap: 8px !important;
           }
-          /* Próximos eventos (col 1) se ESTIRA a todo el alto de la fila 1 para que su borde inferior coincida con
-             el del pronóstico; el pronóstico y el calendario quedan pegados (align-self: start, el calendario
-             justo debajo del pronóstico). */
-          .services-list:has(#cal-mes) > #cal-agenda { grid-column: 1 !important; grid-row: 1 !important; align-self: stretch !important; }
-          .services-list:has(#cal-mes) > #clima-8d  { grid-column: 2 !important; grid-row: 1 !important; align-self: start !important; }
-          .services-list:has(#cal-mes) > #cal-mes   { grid-column: 2 !important; grid-row: 2 !important; align-self: start !important; }
-          /* La cadena de alturas (celda → tarjeta → lista) llega hasta la lista de eventos para que ocupe el alto. */
-          #cal-agenda .service-card.expanded,
-          #cal-agenda .midu-agenda { height: 100% !important; }
+          .services-list:has(#cal-mes) > * { break-inside: avoid; margin-bottom: 8px; }
+          #cal-mes { break-before: column !important; }
         }
         /* La agenda NO lleva el recuadro del widget desplegable (fondo de gethomepage + relieve hundido +
            padding): cada evento es su propia tarjeta de vidrio, sin contenedor que las agrupe. */
@@ -1805,7 +1808,7 @@
             var chev = el.querySelector(".midu-fc-chev");
             function applyFcOpen() {
               if (daysEl) daysEl.style.setProperty("display", fcDaysOpen ? "flex" : "none", "important");
-              if (chev) chev.style.transform = fcDaysOpen ? "rotate(180deg)" : "none";
+              if (chev) chev.textContent = fcDaysOpen ? "\u{F0143}" : "\u{F0140}";   // arriba cuando está abierto; sin rotar el contenedor
             }
             if (chev) chev.onclick = function () { fcDaysOpen = !fcDaysOpen; applyFcOpen(); };
             applyFcOpen();
@@ -1843,7 +1846,7 @@
             var chev = el.querySelector(".midu-agenda-chev");
             function applyAgendaOpen() {
               if (moreEl) moreEl.style.setProperty("display", agendaOpen ? "flex" : "none", "important");
-              if (chev) chev.style.transform = agendaOpen ? "rotate(180deg)" : "none";
+              if (chev) chev.textContent = agendaOpen ? "\u{F0143}" : "\u{F0140}";   // arriba cuando está abierto; sin rotar el contenedor
             }
             if (chev) chev.onclick = function () { agendaOpen = !agendaOpen; applyAgendaOpen(); };
             applyAgendaOpen();
@@ -2492,6 +2495,7 @@
                     +   "</div>"
                     +   "<div class='midu-wx-sep'></div>"
                     + (hoursHTML ? "<div class='midu-forecast midu-wx-fc'>" + hoursHTML + "</div>" : "")
+                    + ((hoursHTML && daysHTML) ? "<div class='midu-wx-sep'></div>" : "")
                     + (daysHTML ? "<div class='midu-forecast midu-wx-fc'>" + daysHTML + "</div>" : "")
                     + "</div>";
                   res.hidden = false;
