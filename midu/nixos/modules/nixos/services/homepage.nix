@@ -190,9 +190,9 @@
               add_sentinel(cal, i)
           write_cal(path, cal)
 
-      # eventos.json: ordenado por fecha/hora y recortado a los próximos 8.
+      # eventos.json: ordenado por fecha/hora y recortado a los próximos 12.
       agenda.sort(key=lambda e: e["ord"])
-      agenda = agenda[:8]
+      agenda = agenda[:12]
       for e in agenda:
           e.pop("ord", None)
       ev_tmp = os.path.join(out_dir, "eventos.json.tmp")
@@ -712,21 +712,20 @@
         #midu-dtw { display: flex; flex-direction: column; align-items: center; align-self: center; width: fit-content; max-width: 100%; gap: 14px; font-size: 1.15rem; font-family: "ProFont IIx Nerd Font", ui-monospace, monospace; }
         /* Fila superior: reloj + (glifo sobre temperaturas) + descripción, los tres centrados verticalmente. */
         #midu-dtw .midu-wc-weather { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 32px; }
-        /* Dos grupos apilados con separación vertical: (1) glifo AL LADO de las temperaturas, (2) descripción. */
-        #midu-dtw .midu-wc-ctg { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+        /* Clima: glifo AL LADO de las temperaturas; la descripción va a la derecha, centrada verticalmente. */
         #midu-dtw .midu-wc-cc { display: flex; align-items: center; justify-content: center; gap: 16px; }
         #midu-dtw .midu-wc-cico { font-family:"ShureTechMono Nerd Font","ProFont IIx Nerd Font",ui-monospace,monospace; font-size: 4.75rem; line-height: 1; }
         #midu-dtw .midu-wc-temps { display: flex; flex-direction: column; align-items: center; gap: 2px; }
         #midu-dtw .midu-wc-tmax { font-size: 1.9rem; font-weight: 700; line-height: 1.05; color: var(--gfg); }
         #midu-dtw .midu-wc-tmin { font-size: 1.3rem; color: var(--gmuted); }
-        /* La descripción vuelve a partirse en dos filas cuando es larga (p. ej. "Parcialmente nublado"). */
-        #midu-dtw .midu-wc-cdesc { color: var(--gmuted); white-space: normal; max-width: 8em; line-height: 1.15; text-align: center; }
+        /* La descripción se parte en dos filas cuando es larga (p. ej. "Parcialmente nublado"). */
+        #midu-dtw .midu-wc-cdesc { color: var(--gmuted); white-space: normal; max-width: 8em; line-height: 1.15; }
         /* Métricas del clima (como el widget del buscador): prob. lluvia, precipitación, sensación, humedad, viento. */
         #midu-dtw .midu-wc-stats { display: flex; flex-wrap: nowrap; align-items: flex-start; justify-content: center; gap: 16px; }
         #midu-dtw .midu-wc-stat { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; }
         #midu-dtw .midu-wc-stat-ico { font-family:"ShureTechMono Nerd Font","ProFont IIx Nerd Font",ui-monospace,monospace; font-size: 1.5rem; line-height: 1; color: var(--gfg); }
         #midu-dtw .midu-wc-stat-val { font-weight: 700; color: var(--gfg); white-space: nowrap; }
-        #midu-dtw .midu-wc-stat-lbl { color: var(--gmuted); font-size: .78em; white-space: nowrap; }
+        #midu-dtw .midu-wc-stat-lbl { color: var(--gmuted); font-size: .78em; white-space: normal; max-width: 7.5em; text-align: center; line-height: 1.1; }
         #midu-dtw .midu-wc-now { display: flex; flex-direction: column; align-items: center; }
         #midu-dtw .midu-wc-time { font-size: 3rem; font-weight: 700; line-height: 1; color: var(--gfg); }
         #midu-dtw .midu-wc-day { font-weight: 700; }
@@ -927,15 +926,17 @@
         .midu-search .midu-wx-tmin { font-size: 1.5rem; color: var(--gmuted); line-height: 1.05; }
         .midu-search .midu-wx-cur-meta { display: flex; flex-direction: column; min-width: 0; }
         .midu-search .midu-wx-place2 { font-weight: bold; }
-        /* La descripción NO se parte (una sola línea). */
-        .midu-search .midu-wx-desc { color: var(--gmuted); font-size: .9em; white-space: nowrap; line-height: 1.2; }
-        .midu-search .midu-wx-stats { display: flex; flex-wrap: nowrap; justify-content: center; gap: 18px; }
+        /* La descripción se parte si es larga (evita que desborde a lo ancho). */
+        .midu-search .midu-wx-desc { color: var(--gmuted); font-size: .9em; white-space: normal; max-width: 10em; line-height: 1.2; }
+        .midu-search .midu-wx-stats { display: flex; flex-wrap: nowrap; align-items: flex-start; justify-content: center; gap: 18px; }
         .midu-search .midu-wx-stat { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; }
         .midu-search .midu-wx-stat-ico { font-size: 1.5rem !important; line-height: 1; color: var(--gfg); }
         .midu-search .midu-wx-stat-val { font-weight: 700; color: var(--gfg); white-space: nowrap; }
-        .midu-search .midu-wx-stat-lbl { color: var(--gmuted); font-size: .78em; white-space: nowrap; }
-        /* Dos pronósticos en filas propias: primero las horas, luego los días (separados por el gap del widget). */
-        .midu-search .midu-wx-hours, .midu-search .midu-wx-days { display: flex; flex-wrap: nowrap; justify-content: center; gap: 18px; }
+        /* Los títulos de la info adicional se parten en 2 filas (textos largos). */
+        .midu-search .midu-wx-stat-lbl { color: var(--gmuted); font-size: .78em; white-space: normal; max-width: 7.5em; text-align: center; line-height: 1.1; }
+        /* Dos pronósticos en rejilla de 6 columnas IGUALES: cada columna de horas queda centrada sobre la de
+           días y ambas tarjetas de una columna comparten ancho. */
+        .midu-search .midu-wx-hours, .midu-search .midu-wx-days { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; width: 100%; }
         .midu-search .midu-wx-h { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
         .midu-search .midu-wx-ht { color: var(--gmuted); font-size: .9rem; }
         .midu-search .midu-wx-hg { font-size: 1.7rem !important; line-height: 1; color: var(--gfg); }
@@ -1599,8 +1600,10 @@
         .midu-forecast .midu-fc-day { color: var(--gmuted); font-size: .665rem; text-transform: capitalize; }
         .midu-forecast .midu-fc-rain { color: var(--g-peach); font-size: .72rem; }
         .midu-forecast .midu-fc-precip { color: var(--gmuted); font-size: .7rem; }
-        /* Separador de ancho completo entre las 6 horas y los 6 días (fuerza salto de fila + algo de espacio). */
-        .midu-forecast .midu-fc-break { flex: 0 0 100% !important; height: 6px; padding: 0 !important; background: none !important; border: none !important; box-shadow: none !important; backdrop-filter: none !important; }
+        /* El chevron que revela los días ocupa toda la fila (como el carrete de la agenda); los días son una
+           fila de ancho completo que se envuelve en tarjetas (se muestra/oculta con el chevron). */
+        .midu-forecast .midu-agenda-bar { flex: 0 0 100% !important; margin-top: 2px; }
+        .midu-forecast .midu-fc-days { flex: 0 0 100%; flex-wrap: wrap; gap: 8px; }
 
       '';
 
@@ -1670,7 +1673,7 @@
             "midu-ev": "flex", "midu-ev-date": "flex", "midu-ev-meta": "flex",
             "midu-agenda-reel": "flex", "midu-agenda-bar": "flex", "midu-agenda-chev": "flex",
             "midu-links": "flex", "midu-link": "flex",
-            "midu-fc": "flex", "midu-fc-info": "flex", "midu-fc-temps": "flex"
+            "midu-fc": "flex", "midu-fc-info": "flex", "midu-fc-temps": "flex", "midu-fc-days": "flex"
           };
           function setHTML(el, html) {
             if (el.__html === html) return;
@@ -1737,6 +1740,7 @@
           }
           var TZ = "${cfg.timezone}";   // zona horaria de la midu para el reloj grande
           var cache = { forecast: null, agenda: null };
+          var fcDaysOpen = false;   // pronóstico: ¿están revelados los 6 días? (lo alterna el chevron; persiste en la sesión)
           // Semáforo de la precipitación (mm): verde / amarillo / rojo (gruvbox). Clases globales reutilizadas por
           // los tres widgets (principal, buscador y pronóstico).
           function precipClass(mm) {
@@ -1750,8 +1754,8 @@
             var horas = fc.horas || [];
             var dias = (fc.dias || []).slice(1, 7);   // 6 días, desde mañana (índice 0 = hoy)
             if (!horas.length && !dias.length) { setHTML(el, '<div class="midu-empty">sin datos</div>'); return; }
-            // Primero 6 tarjetas de las próximas horas: hora, glifo, temp, prob. lluvia y precipitación.
-            var html = horas.map(function (h) {
+            // 6 tarjetas de las próximas horas: hora, glifo, temp, prob. lluvia y precipitación.
+            var hoursHTML = horas.map(function (h) {
               return '<div class="midu-fc">'
                 + '<span class="midu-fc-day">' + esc(h.hora) + '</span>'
                 + '<span class="midu-fc-glyph">' + esc(h.glyph) + '</span>'
@@ -1760,26 +1764,35 @@
                 + (h.precip != null ? '<span class="midu-fc-precip ' + precipClass(h.precip) + '">' + esc(h.precip) + ' mm</span>' : "")
                 + '</div>';
             }).join("");
-            // Un espacio y luego 6 tarjetas de los próximos días: glifo, tmáx, tmín, precipitación, descripción, fecha.
-            html += '<div class="midu-fc-break"></div>';
-            html += dias.map(function (x) {
+            // 6 tarjetas de los próximos días: fecha (al PRINCIPIO), glifo, tmáx, tmín, precipitación, descripción.
+            var daysHTML = dias.map(function (x) {
               return '<div class="midu-fc">'
+                + '<span class="midu-fc-day">' + esc(x.fecha) + '</span>'
                 + '<span class="midu-fc-glyph">' + esc(x.glyph) + '</span>'
                 + '<span class="midu-fc-max">' + esc(x.tmax) + '°</span>'
                 + '<span class="midu-fc-min">' + esc(x.tmin) + '°</span>'
                 + (x.precip != null ? '<span class="midu-fc-precip ' + precipClass(x.precip) + '">' + esc(x.precip) + ' mm</span>' : "")
                 + '<span class="midu-fc-sky">' + esc(x.desc) + '</span>'
-                + '<span class="midu-fc-day">' + esc(x.fecha) + '</span>'
                 + '</div>';
             }).join("");
-            setHTML(el, html);
+            // Los días arrancan ocultos; un chevron (como el de la agenda) los revela. El estado persiste entre refrescos.
+            var bar = daysHTML ? '<div class="midu-agenda-bar midu-fc-bar"><span class="midu-agenda-chev midu-fc-chev">\u{F0140}</span></div>' : "";
+            setHTML(el, hoursHTML + bar + '<div class="midu-fc-days">' + daysHTML + '</div>');
             el.querySelectorAll(".midu-fc-glyph").forEach(centerIco);   // centra el glifo por su tinta (no por el avance)
+            var daysEl = el.querySelector(".midu-fc-days");
+            var chev = el.querySelector(".midu-fc-chev");
+            function applyFcOpen() {
+              if (daysEl) daysEl.style.setProperty("display", fcDaysOpen ? "flex" : "none", "important");
+              if (chev) chev.style.transform = fcDaysOpen ? "rotate(180deg)" : "none";
+            }
+            if (chev) chev.onclick = function () { fcDaysOpen = !fcDaysOpen; applyFcOpen(); };
+            applyFcOpen();
           }
           function renderAgenda() {
             var el = box("#cal-agenda", "midu-agenda"); if (!el) return;
             var it = cache.agenda;
             if (!it || !it.length) { setHTML(el, '<div class="midu-empty">sin eventos próximos</div>'); return; }
-            var PAGE = 8, N = it.length, pages = Math.ceil(N / PAGE);
+            var PAGE = 9, N = it.length, pages = Math.ceil(N / PAGE);   // ventana de 9; el chevron revela el resto (hasta 12)
             var cards = it.map(function (x) {
               var c = hex(x.color);
               var hora = x.hora ? '<span class="midu-ev-time">' + esc(x.hora) + '</span>' : "";
@@ -1864,26 +1877,26 @@
             var clock = "<div class='midu-wc-now'><span class='midu-wc-time'>" + esc(hora) + "</span>"
               + "<span class='midu-wc-day'>" + esc(dia) + "</span>"
               + "<span class='midu-wc-date'>" + esc(fecha) + "</span></div>";
-            // Grupo 1: glifo AL LADO de las temperaturas. Grupo 2: descripción. Separación vertical entre ambos.
+            // Fila: reloj | (glifo al lado de las temperaturas) | descripción a la derecha (se parte si es larga),
+            // todo centrado verticalmente.
             var cc = a ? ("<div class='midu-wc-cc'><span class='midu-wc-cico'>" + esc(a.glyph) + "</span>"
               + "<div class='midu-wc-temps'>"
               + (tmaxV != null ? "<span class='midu-wc-tmax'>" + esc(tmaxV) + "°</span>" : "")
               + (tminV != null ? "<span class='midu-wc-tmin'>" + esc(tminV) + "°</span>" : "")
               + "</div></div>") : "";
-            var ctg = a ? ("<div class='midu-wc-ctg'>" + cc
-              + "<span class='midu-wc-cdesc'>" + esc(a.desc) + "</span></div>") : "";
-            var weather = "<div class='midu-wc-weather'>" + clock + ctg + "</div>";
+            var desc = a ? ("<span class='midu-wc-cdesc'>" + esc(a.desc) + "</span>") : "";
+            var weather = "<div class='midu-wc-weather'>" + clock + cc + desc + "</div>";
             // Métricas (como el widget del buscador): prob. lluvia, precipitación, sensación, humedad, viento.
             function wstat(g, val, label, cls) {
               return (val == null) ? "" : "<div class='midu-wc-stat'><span class='midu-wc-stat-ico'>" + g + "</span>"
                 + "<span class='midu-wc-stat-val" + (cls ? " " + cls : "") + "'>" + esc(val) + "</span><span class='midu-wc-stat-lbl'>" + label + "</span></div>";
             }
             var stats = a ? ("<div class='midu-wc-stats'>"
-              + wstat("\u{F0597}", (a.rain != null ? a.rain + "%" : null), "prob. lluvia")
-              + wstat("\u{F0596}", (a.precip != null ? a.precip + " mm" : null), "precipitación", precipClass(a.precip))
-              + wstat("\u{F050F}", (a.feels != null ? a.feels + "°" : null), "sensación")
-              + wstat("\u{F058E}", (a.humedad != null ? a.humedad + "%" : null), "humedad")
-              + wstat("\u{F059D}", (a.viento != null ? a.viento + " km/h" : null), "viento")
+              + wstat("\u{F0597}", (a.rain != null ? a.rain + "%" : null), "probabilidad de lluvia")
+              + wstat("\u{F0596}", (a.precip != null ? a.precip + " mm" : null), "precipitación esperada", precipClass(a.precip))
+              + wstat("\u{F050F}", (a.feels != null ? a.feels + "°" : null), "sensación térmica")
+              + wstat("\u{F058E}", (a.humedad != null ? a.humedad + "%" : null), "humedad relativa")
+              + wstat("\u{F059D}", (a.viento != null ? a.viento + " km/h" : null), "velocidad del viento")
               + "</div>") : "";
             var html = weather + stats;
             if (dtw.__html !== html) { dtw.__html = html; dtw.innerHTML = html; }
@@ -2471,11 +2484,11 @@
                     +     "<div class='midu-wx-cur-meta'><span class='midu-wx-place2'>" + esc(name || "") + "</span>"
                     +       "<span class='midu-wx-desc'>" + esc(wd[0]) + "</span></div></div>"
                     +   "<div class='midu-wx-stats'>"
-                    +     stat("\u{F0597}", rainNow + "%", "prob. lluvia")
-                    +     stat("\u{F0596}", (cur.precipitation != null ? cur.precipitation : 0) + " mm", "precipitación", precipClass(cur.precipitation))
-                    +     stat("\u{F050F}", Math.round(cur.apparent_temperature) + "°", "sensación")
-                    +     stat("\u{F058E}", Math.round(cur.relative_humidity_2m) + "%", "humedad")
-                    +     stat("\u{F059D}", Math.round(cur.wind_speed_10m) + " km/h", "viento")
+                    +     stat("\u{F0597}", rainNow + "%", "probabilidad de lluvia")
+                    +     stat("\u{F0596}", (cur.precipitation != null ? cur.precipitation : 0) + " mm", "precipitación esperada", precipClass(cur.precipitation))
+                    +     stat("\u{F050F}", Math.round(cur.apparent_temperature) + "°", "sensación térmica")
+                    +     stat("\u{F058E}", Math.round(cur.relative_humidity_2m) + "%", "humedad relativa")
+                    +     stat("\u{F059D}", Math.round(cur.wind_speed_10m) + " km/h", "velocidad del viento")
                     +   "</div>"
                     + "</div>"
                     + (hoursHTML ? "<div class='midu-wx-hours'>" + hoursHTML + "</div>" : "")
