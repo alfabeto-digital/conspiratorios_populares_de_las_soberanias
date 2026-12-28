@@ -959,15 +959,16 @@
            3 por fila en tablet/móvil. Reutiliza .midu-forecast/.midu-fc. */
         .midu-search .midu-forecast { display: flex; width: 100%; }
         .midu-search .midu-wx-fc .midu-fc { flex: 1 1 calc(16.666% - 7px); }
-        /* En desktop/tablet la letra de las tarjetas del buscador es más grande que en el widget de la cabecera. */
+        /* En desktop/tablet la letra de las tarjetas del buscador es más grande que en el widget de la cabecera
+           (ya incluye el +20% pedido para desktop). */
         @media (min-width: 768px) {
-          .midu-search .midu-wx-fc .midu-fc-day { font-size: .9rem; }
-          .midu-search .midu-wx-fc .midu-fc-glyph { font-size: 2.2rem; }
-          .midu-search .midu-wx-fc .midu-fc-max { font-size: 1.3rem; }
-          .midu-search .midu-wx-fc .midu-fc-min { font-size: 1.05rem; }
-          .midu-search .midu-wx-fc .midu-fc-rain { font-size: .9rem; }
-          .midu-search .midu-wx-fc .midu-fc-precip { font-size: .85rem; }
-          .midu-search .midu-wx-fc .midu-fc-sky { font-size: .85rem; }
+          .midu-search .midu-wx-fc .midu-fc-day { font-size: 1.08rem; }
+          .midu-search .midu-wx-fc .midu-fc-glyph { font-size: 2.64rem; }
+          .midu-search .midu-wx-fc .midu-fc-max { font-size: 1.56rem; }
+          .midu-search .midu-wx-fc .midu-fc-min { font-size: 1.26rem; }
+          .midu-search .midu-wx-fc .midu-fc-rain { font-size: 1.08rem; }
+          .midu-search .midu-wx-fc .midu-fc-precip { font-size: 1.02rem; }
+          .midu-search .midu-wx-fc .midu-fc-sky { font-size: 1.02rem; }
         }
         /* Tablet/móvil: la info adicional se mantiene en UNA fila de 5 (se reparten el ancho); los pronósticos
            pasan a 3 por fila. */
@@ -990,6 +991,11 @@
         }
         @media (max-width: 900px) { .midu-search .midu-sresult { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
         @media (max-width: 560px) { .midu-search .midu-sresult { grid-template-columns: 1fr; } }
+        /* En MÓVIL los resultados inline se adaptan por completo a su contenido (p. ej. las tarjetas del clima):
+           sin alto máximo ni scroll interno; si hace falta, hace scroll la página entera. */
+        @media (max-width: 640px) {
+          .midu-search .midu-sresult { max-height: none !important; overflow-y: visible !important; }
+        }
         /* Encabezados de sección como TARJETAS (caja de glifo + barra de título), al estilo de las tarjetas
            de la agenda. El glifo por sección lo inyecta el customJS (span.midu-group-glyph) por nombre,
            porque mezclan FA/MDI/PUA y el `icon` nativo de gethomepage solo acepta nombres. Niveles por
@@ -1617,28 +1623,19 @@
         }
         /* En pantallas reducidas las 6 no caben con holgura: pasan a 2 filas de 3 (base de 1/3 del ancho). */
         @media (max-width: 1200px) { .midu-forecast .midu-fc { flex: 1 1 calc(33.333% - 6px); } }
-        .midu-forecast .midu-fc-glyph { font-family: "ShureTechMono Nerd Font", "ProFont IIx Nerd Font", ui-monospace, monospace; font-size: 1.71rem; line-height: 1; }
-        .midu-forecast .midu-fc-max { color: var(--g-peach); font-weight: 700; font-size: 1.045rem; }
-        .midu-forecast .midu-fc-min { color: var(--gmuted); font-size: .855rem; }
-        .midu-forecast .midu-fc-sky { color: var(--gfg); font-size: .684rem; white-space: normal; overflow-wrap: anywhere; }
-        .midu-forecast .midu-fc-day { color: var(--gmuted); font-size: .665rem; text-transform: capitalize; }
-        .midu-forecast .midu-fc-rain { color: var(--g-peach); font-size: .72rem; }
-        .midu-forecast .midu-fc-precip { color: var(--gmuted); font-size: .7rem; }
+        /* Tamaños base de las tarjetas (agenda #clima-8d y, por defecto, el buscador): +20% respecto al tamaño
+           anterior. Coinciden con el +20% que ya tenía el móvil, así que móvil y desktop quedan igualados aquí. */
+        .midu-forecast .midu-fc-glyph { font-family: "ShureTechMono Nerd Font", "ProFont IIx Nerd Font", ui-monospace, monospace; font-size: 2.05rem; line-height: 1; }
+        .midu-forecast .midu-fc-max { color: var(--g-peach); font-weight: 700; font-size: 1.25rem; }
+        .midu-forecast .midu-fc-min { color: var(--gmuted); font-size: 1.03rem; }
+        .midu-forecast .midu-fc-sky { color: var(--gfg); font-size: .82rem; white-space: normal; overflow-wrap: anywhere; }
+        .midu-forecast .midu-fc-day { color: var(--gmuted); font-size: .8rem; text-transform: capitalize; }
+        .midu-forecast .midu-fc-rain { color: var(--g-peach); font-size: .86rem; }
+        .midu-forecast .midu-fc-precip { color: var(--gmuted); font-size: .84rem; }
         /* El chevron que revela los días ocupa toda la fila (como el carrete de la agenda); los días son una
            fila de ancho completo que se envuelve en tarjetas (se muestra/oculta con el chevron). */
         .midu-forecast .midu-agenda-bar { flex: 0 0 100% !important; margin-top: 2px; }
         .midu-forecast .midu-fc-days { flex: 0 0 100%; flex-wrap: wrap; gap: 8px; }
-        /* En MÓVIL agrandamos un 20% la letra de las tarjetas del pronóstico (aplica al widget de Agenda
-           #clima-8d y a las tarjetas del buscador, que comparten .midu-forecast/.midu-fc). */
-        @media (max-width: 640px) {
-          .midu-forecast .midu-fc-glyph { font-size: 2.05rem !important; }
-          .midu-forecast .midu-fc-max { font-size: 1.25rem !important; }
-          .midu-forecast .midu-fc-min { font-size: 1.03rem !important; }
-          .midu-forecast .midu-fc-sky { font-size: .82rem !important; }
-          .midu-forecast .midu-fc-day { font-size: .8rem !important; }
-          .midu-forecast .midu-fc-rain { font-size: .86rem !important; }
-          .midu-forecast .midu-fc-precip { font-size: .84rem !important; }
-        }
 
       '';
 
