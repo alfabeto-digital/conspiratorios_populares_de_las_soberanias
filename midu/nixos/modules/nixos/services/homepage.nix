@@ -1694,6 +1694,9 @@
           // Punto de quiebre estrecho (mismo que parte el pronóstico en 2 filas de 3): ahí el nombre
           // del calendario "alfabeto.digital" se abrevia a "a.d" en la agenda para no robar ancho.
           var MQ_ABBR = window.matchMedia ? window.matchMedia("(max-width: 1200px)") : { matches: false };
+          // Pantallas pequeñas: en Próximos eventos el día de la semana se abrevia a 3 letras ("miércoles" -> "mié",
+          // que el CSS capitaliza a "Mié") para no robar ancho en la tarjeta.
+          var MQ_DOW = window.matchMedia ? window.matchMedia("(max-width: 420px)") : { matches: false };
           // innerHTML solo si cambió (evita que el propio MutationObserver entre en bucle con nuestras
           // mutaciones); guardamos la firma en una propiedad JS, no en un atributo del DOM. Forzamos display
           // en línea en cada elemento como cinturón de seguridad extra (defensivo); el display correcto ya
@@ -1852,9 +1855,11 @@
               var hora = x.hora ? '<span class="midu-ev-time">' + esc(x.hora) + '</span>' : "";
               // En pantallas estrechas abreviamos "alfabeto.digital" a "a.d" (el único nombre largo).
               var cal = (x.calendario === "alfabeto.digital" && MQ_ABBR.matches) ? "a.d" : x.calendario;
+              // En pantallas pequeñas, el día de la semana abreviado a 3 letras.
+              var dow = MQ_DOW.matches ? (x.dow || "").slice(0, 3) : x.dow;
               return '<div class="midu-ev">'
                 + '<div class="midu-ev-date"><span class="midu-ev-day">' + esc(x.dia) + '</span><span class="midu-ev-mon">' + esc(x.mes) + '</span></div>'
-                + '<div class="midu-ev-meta"><span class="midu-ev-dow">' + esc(x.dow) + '</span>'
+                + '<div class="midu-ev-meta"><span class="midu-ev-dow">' + esc(dow) + '</span>'
                 + hora
                 + '<span class="midu-ev-cal" style="color:' + c + '">' + esc(cal) + '</span></div>'
                 + '<div class="midu-ev-name">' + esc(x.evento) + '</div>'
@@ -2960,6 +2965,8 @@
           // Al cruzar el punto de quiebre estrecho, redibuja la agenda para abreviar/expandir el nombre
           // del calendario (setHTML fuerza el display en línea, así que no sirve un swap solo con CSS).
           if (MQ_ABBR.addEventListener) MQ_ABBR.addEventListener("change", renderAgenda);
+          // Lo mismo al cruzar el punto de quiebre pequeño, para abreviar/expandir el día de la semana.
+          if (MQ_DOW.addEventListener) MQ_DOW.addEventListener("change", renderAgenda);
         })();
       '';
     };
