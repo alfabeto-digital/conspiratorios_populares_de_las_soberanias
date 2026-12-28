@@ -221,6 +221,11 @@
               root * /var/lib/homepage-ical
               file_server
             }
+            # Sonda de latencia para el widget de red del portal: Caddy (en la midu) responde 204 vacío sin
+            # Authelia ni backend, para medir el tiempo de ida y vuelta sin ruido (sin 404) ni sobrecarga.
+            handle /ping {
+              respond 204
+            }
             # Traducción soberana (LibreTranslate). Sirve UI y API bajo /traducir (url-prefix en el módulo),
             # por eso usamos `handle` (sin recortar el prefijo): el customJS hace POST a /traducir/translate y
             # la UI queda en /traducir/. Tras Authelia: el texto a traducir es privado y solo lo consulta

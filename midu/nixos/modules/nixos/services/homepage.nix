@@ -701,7 +701,7 @@
            El contenedor derecho quedó vacío (movimos fecha/clima) y se oculta para que no reste espacio. */
         #widgets-wrap {
           display: flex !important; flex-direction: row !important; flex-wrap: wrap !important;
-          align-items: center !important; justify-content: flex-end !important; gap: 10px 10px !important;
+          align-items: center !important; justify-content: flex-end !important; gap: 10px 20px !important;
         }
         #widgets-wrap > .information-widget-greeting { flex: 0 1 auto !important; min-width: 0; margin-right: auto !important; }
         #widgets-wrap > :not(.information-widget-greeting):not(#information-widgets-right):not(.midu-net),
@@ -711,6 +711,9 @@
            escala el widget completo (letra e ícono) sin depender del marcado interno de gethomepage. El widget
            de red (.midu-net) usa las MISMAS clases de gethomepage, así que hereda este zoom y el mismo aspecto. */
         #widgets-wrap .information-widget-resource { zoom: 1.25; }
+        /* Quitamos el margen derecho propio de cada widget (mr-3): así el último llega al mismo borde derecho que
+           el resto de secciones de la página; la separación entre widgets la da el gap del contenedor. */
+        #widgets-wrap .information-widget-resource { margin-right: 0 !important; }
         /* Fila 2: buscador centrado al 70% (100% en móvil), con el doble de separación vertical. */
         #information-widgets .midu-search { width: 70% !important; align-self: center !important; margin: 21.6px auto !important; }
         /* Fila 3: fecha/hora + clima (lo arma el customJS), centrada. */
@@ -2135,8 +2138,8 @@
             }
           }
           function renderAll() { renderForecast(); renderAgenda(); renderWeatherClock(); renderLinks(); tagCards(); injectGroupGlyphs(); setAgendaGlyphs(); setServiceGlyphs(); layoutServicios(); sizeCategories(); }
-          // Widget de red (latencia de ida y vuelta). Pedimos una ruta inexistente bajo /images (la sirve Caddy
-          // en la midu, SIN Authelia ni Next.js), con cache desactivada, y cronometramos con performance.now().
+          // Widget de red (latencia de ida y vuelta). Pedimos /ping (Caddy en la midu responde 204 vacío, SIN
+          // Authelia ni backend), con cache desactivada, y cronometramos con performance.now().
           // Usa las MISMAS clases que los widgets de recursos de gethomepage para verse idéntico (ícono + valor +
           // etiqueta + barra). NOTA: desde el navegador se mide el viaje COMPLETO (dispositivo -> computador
           // desechable -> midu -> vuelta); no se puede aislar solo el tramo midu <-> computador desechable.
@@ -2146,7 +2149,7 @@
             var v = el.querySelector(".resource-value");
             var bar = el.querySelector(".resource-usage > div");
             var t0 = performance.now();
-            fetch("/images/__midu_ping__?_=" + Date.now(), { cache: "no-store", credentials: "same-origin" })
+            fetch("/ping?_=" + Date.now(), { cache: "no-store", credentials: "same-origin" })
               .then(function () {
                 var ms = Math.round(performance.now() - t0);
                 if (v) v.textContent = ms + " ms";
@@ -2177,6 +2180,14 @@
               tick();
               netTimer = setInterval(tick, 15000);
             }
+          }
+          // Orden de los widgets del sistema: cpu, ram, temp, net, almacenamiento 1, almacenamiento 2. Los nativos
+          // salen en orden cpu, ram, temp, disco/, disco-almacenamiento; mandamos los dos discos al final con
+          // order:1 (los demás order:0) y, como la red queda de última en el DOM pero con order:0, cae tras temp.
+          // Cambiar `order` es un cambio de estilo (atributo), no de nodos: no dispara el MutationObserver.
+          function reorderSysWidgets() {
+            var rs = document.querySelectorAll("#widgets-wrap .information-widget-resource:not(.midu-net)");
+            rs.forEach(function (el, i) { el.style.setProperty("order", (i >= 3) ? "1" : "0"); });
           }
           function fetchJSON(url, key, render) {
             fetch(url, { cache: "no-store", credentials: "same-origin" })
@@ -2945,7 +2956,7 @@
             categoriesCollapsed = true;
             cats.forEach(function (b) { if (b.getAttribute("aria-expanded") === "true") b.click(); });
           }
-          function refresh() { tagWidgets(); openByDefault(); renderAll(); buildSearch(); layoutHeader(); buildNet(); collapseCategoriesOnce(); }
+          function refresh() { tagWidgets(); openByDefault(); renderAll(); buildSearch(); layoutHeader(); buildNet(); reorderSysWidgets(); collapseCategoriesOnce(); }
 
           document.addEventListener("click", function (e) {
             if (!e.target.closest) return;
