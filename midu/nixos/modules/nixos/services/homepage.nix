@@ -218,8 +218,8 @@
       query = urllib.parse.urlencode({
           "latitude": lat, "longitude": lon, "timezone": tz,
           "daily": "weathercode,temperature_2m_max,temperature_2m_min",
-          "current": "temperature_2m,weather_code",
-          "hourly": "temperature_2m,weather_code",
+          "current": "temperature_2m,weather_code,relative_humidity_2m,apparent_temperature,precipitation,wind_speed_10m",
+          "hourly": "temperature_2m,weather_code,precipitation_probability",
           "forecast_days": "8",
           "forecast_hours": "7",
       })
@@ -258,18 +258,28 @@
               "desc": WMO.get(code, ""),
           })
 
-      # Clima actual y próximas 6 horas (para el bloque reloj+clima bajo el buscador). Reutiliza WMO/GLYPH.
+      # Clima actual y próximas 6 horas (para el bloque reloj+clima). Reutiliza WMO/GLYPH e incluye métricas:
+      # probabilidad de lluvia (de la hora actual), precipitación (mm), sensación térmica, humedad y viento.
       cur = data.get("current", {})
       ccode = cur.get("weather_code")
-      actual = {
-          "temp": round(cur["temperature_2m"]) if cur.get("temperature_2m") is not None else None,
-          "glyph": GLYPH.get(ccode, ""),
-          "desc": WMO.get(ccode, ""),
-      }
       hourly = data.get("hourly", {})
       htime = hourly.get("time", [])
       cur_time = cur.get("time", "")
+      pp = hourly.get("precipitation_probability", [])
       start = next((i for i, t in enumerate(htime) if t > cur_time), 0)   # primera hora futura (ISO comparable)
+      cur_idx = max(0, start - 1)   # hora actual (la última <= ahora)
+      def rnd(x):
+          return round(x) if x is not None else None
+      actual = {
+          "temp": rnd(cur.get("temperature_2m")),
+          "glyph": GLYPH.get(ccode, ""),
+          "desc": WMO.get(ccode, ""),
+          "feels": rnd(cur.get("apparent_temperature")),
+          "humedad": rnd(cur.get("relative_humidity_2m")),
+          "viento": rnd(cur.get("wind_speed_10m")),
+          "precip": cur.get("precipitation"),
+          "rain": pp[cur_idx] if cur_idx < len(pp) else None,
+      }
       horas = []
       for i in range(start, min(start + 6, len(htime))):   # próximas 6 horas
           hcode = hourly["weather_code"][i]
@@ -277,6 +287,7 @@
               "hora": htime[i][11:16],
               "temp": round(hourly["temperature_2m"][i]),
               "glyph": GLYPH.get(hcode, ""),
+              "rain": pp[i] if i < len(pp) else None,
           })
       out = {"dias": items, "actual": actual, "horas": horas}
 
@@ -695,7 +706,14 @@
            sobre la temperatura; el margin-right lo separa (lo deja más a la izquierda respecto al número). */
         #midu-dtw .midu-wc-cico { font-family:"ShureTechMono Nerd Font","ProFont IIx Nerd Font",ui-monospace,monospace; font-size: 4.75rem; line-height: 1; margin-right: 1.4rem; }
         #midu-dtw .midu-wc-ctemp { font-size: 1.32rem; font-weight: 700; }
-        #midu-dtw .midu-wc-cdesc { color: var(--gmuted); }
+        /* La descripción se parte en dos filas cuando es larga (p. ej. "Parcialmente nublado"). */
+        #midu-dtw .midu-wc-cdesc { color: var(--gmuted); white-space: normal; max-width: 8em; line-height: 1.15; }
+        /* Métricas del clima (como el widget del buscador): prob. lluvia, precipitación, sensación, humedad, viento. */
+        #midu-dtw .midu-wc-stats { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px; }
+        #midu-dtw .midu-wc-stat { display: flex; flex-direction: column; align-items: center; gap: 1px; }
+        #midu-dtw .midu-wc-stat-ico { font-family:"ShureTechMono Nerd Font","ProFont IIx Nerd Font",ui-monospace,monospace; font-size: 1.5rem; line-height: 1; color: var(--gfg); }
+        #midu-dtw .midu-wc-stat-val { font-weight: 700; color: var(--gfg); }
+        #midu-dtw .midu-wc-stat-lbl { color: var(--gmuted); font-size: .78em; }
         #midu-dtw .midu-wc-now { display: flex; flex-direction: column; align-items: center; }
         #midu-dtw .midu-wc-time { font-size: 3rem; font-weight: 700; line-height: 1; color: var(--gfg); }
         #midu-dtw .midu-wc-day { font-weight: 700; }
@@ -707,6 +725,7 @@
         #midu-dtw .midu-wc-ht { color: var(--gmuted); font-size: 0.97rem; }
         #midu-dtw .midu-wc-hg { font-family:"ShureTechMono Nerd Font","ProFont IIx Nerd Font",ui-monospace,monospace; font-size: 1.66rem; line-height: 1; }
         #midu-dtw .midu-wc-htemp { font-weight: 700; font-size: 1.17rem; }
+        #midu-dtw .midu-wc-hrain { color: var(--g-peach); font-size: .82rem; }
         @media (max-width: 640px) {
           /* móvil: título centrado en su fila; los íconos del sistema fluyen debajo (temp y RAID juntos).
              El row-gap de #widgets-wrap (18px) iguala el espacio título↔íconos con el espacio íconos↔buscador
@@ -898,7 +917,7 @@
         .midu-search .midu-wx-cur-meta { display: flex; flex-direction: column; min-width: 0; }
         .midu-search .midu-wx-temp { font-size: 2.4rem; font-weight: 700; line-height: 1.05; color: var(--gfg); }
         .midu-search .midu-wx-place2 { font-weight: bold; }
-        .midu-search .midu-wx-desc { color: var(--gmuted); font-size: .9em; }
+        .midu-search .midu-wx-desc { color: var(--gmuted); font-size: .9em; white-space: normal; max-width: 9em; line-height: 1.2; }
         .midu-search .midu-wx-stats { display: flex; flex-wrap: wrap; gap: 18px; }
         .midu-search .midu-wx-stat { display: flex; flex-direction: column; align-items: center; gap: 1px; }
         .midu-search .midu-wx-stat-ico { font-size: 1.5rem !important; line-height: 1; color: var(--gfg); }
@@ -1773,21 +1792,35 @@
               fecha = new Intl.DateTimeFormat("es", { day: "numeric", month: "long" }).format(now);
             }
             var fc = cache.forecast || {}, a = fc.actual, horas = fc.horas || [];
+            // El reloj va AL FRENTE (primero) para que quepa toda la info a su lado.
+            var clock = "<div class='midu-wc-now'><span class='midu-wc-time'>" + esc(hora) + "</span>"
+              + "<span class='midu-wc-day'>" + esc(dia) + "</span>"
+              + "<span class='midu-wc-date'>" + esc(fecha) + "</span></div>";
             var cur = a ? ("<span class='midu-wc-cur'>"
               + "<span class='midu-wc-cico'>" + esc(a.glyph) + "</span>"
               + "<span class='midu-wc-ctemp'>" + esc(a.temp) + "°</span>"
               + "<span class='midu-wc-cdesc'>" + esc(a.desc) + "</span></span>") : "";
+            // Métricas (como el widget del buscador): prob. lluvia, precipitación, sensación, humedad, viento.
+            function wstat(g, val, label) {
+              return (val == null) ? "" : "<div class='midu-wc-stat'><span class='midu-wc-stat-ico'>" + g + "</span>"
+                + "<span class='midu-wc-stat-val'>" + esc(val) + "</span><span class='midu-wc-stat-lbl'>" + label + "</span></div>";
+            }
+            var stats = a ? ("<div class='midu-wc-stats'>"
+              + wstat("\u{F0597}", (a.rain != null ? a.rain + "%" : null), "prob. lluvia")
+              + wstat("\u{F0596}", (a.precip != null ? a.precip + " mm" : null), "precipitación")
+              + wstat("\u{F050F}", (a.feels != null ? a.feels + "°" : null), "sensación")
+              + wstat("\u{F058E}", (a.humedad != null ? a.humedad + "%" : null), "humedad")
+              + wstat("\u{F059D}", (a.viento != null ? a.viento + " km/h" : null), "viento")
+              + "</div>") : "";
             var hrs = horas.length ? ("<div class='midu-wc-hours'>" + horas.map(function (h) {
               return "<div class='midu-wc-h'><span class='midu-wc-ht'>" + esc(h.hora) + "</span>"
                 + "<span class='midu-wc-hg'>" + esc(h.glyph) + "</span>"
-                + "<span class='midu-wc-htemp'>" + esc(h.temp) + "°</span></div>";
+                + "<span class='midu-wc-htemp'>" + esc(h.temp) + "°</span>"
+                + (h.rain != null ? "<span class='midu-wc-hrain'>" + esc(h.rain) + "%</span>" : "") + "</div>";
             }).join("") + "</div>") : "";
-            var html = "<div class='midu-wc-top'>" + cur
-              + "<div class='midu-wc-now'><span class='midu-wc-time'>" + esc(hora) + "</span>"
-              + "<span class='midu-wc-day'>" + esc(dia) + "</span>"
-              + "<span class='midu-wc-date'>" + esc(fecha) + "</span></div></div>" + hrs;
+            var html = "<div class='midu-wc-top'>" + clock + cur + stats + "</div>" + hrs;
             if (dtw.__html !== html) { dtw.__html = html; dtw.innerHTML = html; }
-            dtw.querySelectorAll(".midu-wc-cico, .midu-wc-hg").forEach(centerIco);   // centra los glifos por su tinta (siempre, idempotente)
+            dtw.querySelectorAll(".midu-wc-cico, .midu-wc-hg, .midu-wc-stat-ico").forEach(centerIco);   // centra los glifos por su tinta (siempre, idempotente)
           }
           // Accesos rápidos (glifos) por servicio: se inyectan en una fila al pie de cada tarjeta. El mapa va
           // por el href principal de la tarjeta (único por servicio); los servicios que comparten href (los que
