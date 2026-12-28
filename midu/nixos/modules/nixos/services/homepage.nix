@@ -710,26 +710,35 @@
            y centrado en pantalla. La fila de horas se agranda (más abajo) para que sea la más ancha, así la parte
            de arriba queda centrada sobre ella y el glifo del clima no se corta. */
         #midu-dtw { display: flex; flex-direction: column; align-items: center; align-self: center; width: fit-content; max-width: 100%; gap: 14px; font-size: 1.15rem; font-family: "ProFont IIx Nerd Font", ui-monospace, monospace; }
-        /* Fila superior: reloj + (glifo sobre temperaturas) + descripción, los tres centrados verticalmente. */
-        #midu-dtw .midu-wc-weather { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 32px; }
-        /* Clima: glifo AL LADO de las temperaturas; la descripción va a la derecha, centrada verticalmente. */
+        /* Fila superior: reloj + grupo del clima (glifo al lado de las temperaturas, descripción debajo),
+           alineados al BORDE INFERIOR. */
+        #midu-dtw .midu-wc-weather { display: flex; align-items: flex-end; justify-content: center; flex-wrap: wrap; gap: 32px; }
+        /* Grupo del clima: (glifo + temperaturas) y debajo la descripción. */
+        #midu-dtw .midu-wc-ctg { display: flex; flex-direction: column; align-items: center; gap: 6px; }
         #midu-dtw .midu-wc-cc { display: flex; align-items: center; justify-content: center; gap: 16px; }
         #midu-dtw .midu-wc-cico { font-family:"ShureTechMono Nerd Font","ProFont IIx Nerd Font",ui-monospace,monospace; font-size: 4.75rem; line-height: 1; }
         #midu-dtw .midu-wc-temps { display: flex; flex-direction: column; align-items: center; gap: 2px; }
         #midu-dtw .midu-wc-tmax { font-size: 1.9rem; font-weight: 700; line-height: 1.05; color: var(--gfg); }
         #midu-dtw .midu-wc-tmin { font-size: 1.3rem; color: var(--gmuted); }
-        /* La descripción se parte en dos filas cuando es larga (p. ej. "Parcialmente nublado"). */
-        #midu-dtw .midu-wc-cdesc { color: var(--gmuted); white-space: normal; max-width: 8em; line-height: 1.15; }
-        /* Métricas del clima (como el widget del buscador): prob. lluvia, precipitación, sensación, humedad, viento. */
-        #midu-dtw .midu-wc-stats { display: flex; flex-wrap: nowrap; align-items: flex-start; justify-content: center; gap: 16px; }
+        /* La descripción se parte cuando es larga; su letra toma el tamaño que antes tenía el día + mes. */
+        #midu-dtw .midu-wc-cdesc { color: var(--gmuted); white-space: normal; max-width: 9em; line-height: 1.15; font-size: 1.03rem; text-align: center; }
+        /* Métricas del clima: prob. lluvia, precipitación, sensación, humedad, viento. 25% más de ancho por elemento. */
+        #midu-dtw .midu-wc-stats { display: flex; flex-wrap: nowrap; align-items: flex-start; justify-content: center; gap: 20px; }
         #midu-dtw .midu-wc-stat { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; }
         #midu-dtw .midu-wc-stat-ico { font-family:"ShureTechMono Nerd Font","ProFont IIx Nerd Font",ui-monospace,monospace; font-size: 1.5rem; line-height: 1; color: var(--gfg); }
         #midu-dtw .midu-wc-stat-val { font-weight: 700; color: var(--gfg); white-space: nowrap; }
-        #midu-dtw .midu-wc-stat-lbl { color: var(--gmuted); font-size: .78em; white-space: normal; max-width: 7.5em; text-align: center; line-height: 1.1; }
+        #midu-dtw .midu-wc-stat-lbl { color: var(--gmuted); font-size: .78em; white-space: normal; max-width: 9.4em; text-align: center; line-height: 1.1; }
         #midu-dtw .midu-wc-now { display: flex; flex-direction: column; align-items: center; }
         #midu-dtw .midu-wc-time { font-size: 3rem; font-weight: 700; line-height: 1; color: var(--gfg); }
         #midu-dtw .midu-wc-day { font-weight: 700; }
-        #midu-dtw .midu-wc-date { color: var(--gmuted); font-size: 1.03rem; }
+        /* El día + mes toma el tamaño que antes tenía la descripción. */
+        #midu-dtw .midu-wc-date { color: var(--gmuted); font-size: 1.15rem; }
+        /* Tablet/móvil: máximo 3 métricas por fila; las 2 restantes bajan a otra fila, centradas. */
+        @media (max-width: 1024px) {
+          #midu-dtw { width: 100% !important; }
+          #midu-dtw .midu-wc-stats { flex-wrap: wrap !important; width: 100% !important; gap: 12px 10px !important; }
+          #midu-dtw .midu-wc-stat { flex: 0 0 calc(33.333% - 7px) !important; }
+        }
         @media (max-width: 640px) {
           /* móvil: título centrado en su fila; los íconos del sistema fluyen debajo (temp y RAID juntos).
              El row-gap de #widgets-wrap (18px) iguala el espacio título↔íconos con el espacio íconos↔buscador
@@ -744,13 +753,10 @@
              del contenedor le sumamos 18px (= 36); abajo, como es el último hijo no hay gap, ponemos 36px. */
           #midu-dtw { margin-top: 18px !important; margin-bottom: 36px !important; width: 100% !important; }
           #midu-dtw .midu-wc-weather { gap: 16px !important; }
-          /* Métricas: en móvil NO se envuelven; los elementos se reparten el ancho y encogen la tipografía
-             proporcionalmente para caber en una sola fila. */
-          #midu-dtw .midu-wc-stats { width: 100% !important; gap: 6px !important; }
-          #midu-dtw .midu-wc-stat { flex: 1 1 0 !important; }
-          #midu-dtw .midu-wc-stat-ico { font-size: 1.15rem !important; }
-          #midu-dtw .midu-wc-stat-val { font-size: .8rem !important; }
-          #midu-dtw .midu-wc-stat-lbl { font-size: .58rem !important; }
+          /* Las métricas siguen en 3 + 2 (regla de ≤1024); en móvil solo reducimos la tipografía. */
+          #midu-dtw .midu-wc-stat-ico { font-size: 1.3rem !important; }
+          #midu-dtw .midu-wc-stat-val { font-size: .95rem !important; }
+          #midu-dtw .midu-wc-stat-lbl { font-size: .7rem !important; }
         }
 
         /* En desktop, el doble de separación entre el bloque reloj + clima y las tarjetas de abajo (próximos
@@ -916,10 +922,11 @@
         .midu-search .midu-wx-sub { color: var(--gmuted); font-size: .82em; }
         /* Widget del clima del lugar elegido: clima actual + lluvia/humedad/viento + próximas horas (estilo del
            bloque reloj + clima de la cabecera). */
+        /* Widget del clima del lugar: fila 1 = clima actual; fila 2 = info adicional; separador; luego los dos
+           pronósticos (horas y días) como tarjetas. Cada bloque va en su propia fila (columna del widget). */
         .midu-search .midu-wx-widget { display: flex; flex-direction: column; align-items: center; gap: 16px; }
-        .midu-search .midu-wx-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 28px; }
         /* Clima actual: glifo + (tmáx / tmín) + (ubicación / descripción), los tres centrados verticalmente. */
-        .midu-search .midu-wx-cur { display: flex; align-items: center; gap: 16px; }
+        .midu-search .midu-wx-cur { display: flex; align-items: center; justify-content: center; gap: 16px; }
         .midu-search .midu-wx-glyph { font-size: 3.8rem !important; line-height: 1; color: var(--gfg); }
         .midu-search .midu-wx-temps { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; }
         .midu-search .midu-wx-temp { font-size: 2.4rem; font-weight: 700; line-height: 1.05; color: var(--gfg); }
@@ -928,44 +935,29 @@
         .midu-search .midu-wx-place2 { font-weight: bold; }
         /* La descripción se parte si es larga (evita que desborde a lo ancho). */
         .midu-search .midu-wx-desc { color: var(--gmuted); font-size: .9em; white-space: normal; max-width: 10em; line-height: 1.2; }
-        .midu-search .midu-wx-stats { display: flex; flex-wrap: nowrap; align-items: flex-start; justify-content: center; gap: 18px; }
+        /* Info adicional en SU PROPIA fila: 5 elementos en desktop; en tablet/móvil máximo 3 (3 + 2 centrados). */
+        .midu-search .midu-wx-stats { display: flex; flex-wrap: nowrap; align-items: flex-start; justify-content: center; gap: 18px; width: 100%; }
         .midu-search .midu-wx-stat { display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; }
         .midu-search .midu-wx-stat-ico { font-size: 1.5rem !important; line-height: 1; color: var(--gfg); }
         .midu-search .midu-wx-stat-val { font-weight: 700; color: var(--gfg); white-space: nowrap; }
-        /* Los títulos de la info adicional se parten en 2 filas (textos largos). */
         .midu-search .midu-wx-stat-lbl { color: var(--gmuted); font-size: .78em; white-space: normal; max-width: 7.5em; text-align: center; line-height: 1.1; }
-        /* Dos pronósticos en rejilla de 6 columnas IGUALES: cada columna de horas queda centrada sobre la de
-           días y ambas tarjetas de una columna comparten ancho. */
-        .midu-search .midu-wx-hours, .midu-search .midu-wx-days { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; width: 100%; }
-        .midu-search .midu-wx-h { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; }
-        .midu-search .midu-wx-ht { color: var(--gmuted); font-size: .9rem; }
-        .midu-search .midu-wx-hg { font-size: 1.7rem !important; line-height: 1; color: var(--gfg); }
-        .midu-search .midu-wx-htemp { font-weight: 700; color: var(--gfg); }
-        .midu-search .midu-wx-hmin { color: var(--gmuted); font-size: .9rem; }
-        .midu-search .midu-wx-hrain { color: var(--g-peach); font-size: .8rem; }
-        .midu-search .midu-wx-hprecip { color: var(--gmuted); font-size: .72rem; white-space: nowrap; }
-        .midu-search .midu-wx-hsky { color: var(--gmuted); font-size: .7rem; white-space: normal; overflow-wrap: anywhere; line-height: 1.15; }
-        /* En móvil: métricas y pronósticos caben en UNA fila (sin envolver), encogiendo proporcionalmente. */
+        /* Separador entre la info adicional y los pronósticos. */
+        .midu-search .midu-wx-sep { width: 70%; height: 1px; background: linear-gradient(90deg, transparent, var(--glass-edge) 20%, var(--glass-edge) 80%, transparent); border: none; }
+        /* Pronósticos como tarjetas (mismo formato que el widget de Pronóstico del clima): 6 por fila en desktop,
+           3 por fila en tablet/móvil. Reutiliza .midu-forecast/.midu-fc. */
+        .midu-search .midu-forecast { display: flex; width: 100%; }
+        .midu-search .midu-wx-fc .midu-fc { flex: 1 1 calc(16.666% - 7px); }
+        /* Tablet/móvil: la info adicional pasa a 3 por fila (3 + 2 centrados) y los pronósticos a 3 por fila. */
+        @media (max-width: 1024px) {
+          .midu-search .midu-wx-stats { flex-wrap: wrap !important; gap: 12px 10px !important; }
+          .midu-search .midu-wx-stat { flex: 0 0 calc(33.333% - 7px) !important; }
+          .midu-search .midu-wx-fc .midu-fc { flex: 1 1 calc(33.333% - 6px); }
+        }
         @media (max-width: 640px) {
-          .midu-search .midu-wx-top { gap: 14px !important; }
           .midu-search .midu-wx-cur { gap: 10px !important; }
           .midu-search .midu-wx-glyph { font-size: 2.9rem !important; }
           .midu-search .midu-wx-temp { font-size: 1.8rem !important; }
           .midu-search .midu-wx-tmin { font-size: 1.2rem !important; }
-          .midu-search .midu-wx-stats { width: 100% !important; gap: 6px !important; }
-          .midu-search .midu-wx-stat { flex: 1 1 0 !important; }
-          .midu-search .midu-wx-stat-ico { font-size: 1.15rem !important; }
-          .midu-search .midu-wx-stat-val { font-size: .8rem !important; }
-          .midu-search .midu-wx-stat-lbl { font-size: .58rem !important; }
-          .midu-search .midu-wx-hours, .midu-search .midu-wx-days { width: 100% !important; gap: 4px !important; }
-          .midu-search .midu-wx-h { flex: 1 1 0 !important; }
-          .midu-search .midu-wx-ht { font-size: .72rem !important; }
-          .midu-search .midu-wx-hg { font-size: 1.3rem !important; }
-          .midu-search .midu-wx-htemp { font-size: .95rem !important; }
-          .midu-search .midu-wx-hmin { font-size: .72rem !important; }
-          .midu-search .midu-wx-hrain { font-size: .66rem !important; }
-          .midu-search .midu-wx-hprecip { font-size: .58rem !important; }
-          .midu-search .midu-wx-hsky { font-size: .56rem !important; }
         }
         @media (max-width: 900px) { .midu-search .midu-sresult { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
         @media (max-width: 560px) { .midu-search .midu-sresult { grid-template-columns: 1fr; } }
@@ -1428,17 +1420,28 @@
           box-shadow: inset 2px 2px 5px var(--glass-shadow), inset -2px -2px 5px var(--glass-hi) !important;
           padding: 8px !important;
         }
-        /* En desktop queremos el calendario JUSTO debajo del pronóstico. La grilla por filas deja un hueco
-           (el calendario espera a la fila 2, que empieza bajo el widget más alto de la fila 1). Lo resolvemos
-           con multicolumna: col1 = próximos eventos; col2 = pronóstico + calendario apilados sin hueco
-           (break-before: column fuerza que la 2ª columna empiece en el pronóstico). En móvil (1 columna) se
-           mantiene la grilla apilada. Scope a la agenda con :has(#cal-mes). */
+        /* En desktop/tablet la Agenda es una REJILLA de 2 columnas: columna 1 = próximos eventos (fila 1,
+           estirada); columna 2 = pronóstico (fila 1) + calendario (fila 2). Así próximos eventos y pronóstico
+           comparten fila y, al estirarse (align-items:stretch), sus bordes inferiores quedan alineados; el
+           calendario cuelga debajo del pronóstico. La rejilla además evita que un widget corto "salte" a la otra
+           columna (lo que sí pasaba con multicolumna). En móvil (<768) se mantiene la pila de una columna. */
         @media (min-width: 768px) {
           .services-list:has(#cal-mes) {
-            display: block !important; columns: 2 !important; column-gap: 8px !important;
+            display: grid !important;
+            grid-template-columns: 1fr 1fr !important;
+            grid-template-rows: auto auto !important;
+            column-gap: 8px !important; row-gap: 8px !important;
+            align-items: start !important;
           }
-          .services-list:has(#cal-mes) > * { break-inside: avoid; margin-bottom: 8px; }
-          #cal-mes { break-before: column !important; }
+          /* Próximos eventos (col 1) se ESTIRA a todo el alto de la fila 1 para que su borde inferior coincida con
+             el del pronóstico; el pronóstico y el calendario quedan pegados (align-self: start, el calendario
+             justo debajo del pronóstico). */
+          .services-list:has(#cal-mes) > #cal-agenda { grid-column: 1 !important; grid-row: 1 !important; align-self: stretch !important; }
+          .services-list:has(#cal-mes) > #clima-8d  { grid-column: 2 !important; grid-row: 1 !important; align-self: start !important; }
+          .services-list:has(#cal-mes) > #cal-mes   { grid-column: 2 !important; grid-row: 2 !important; align-self: start !important; }
+          /* La cadena de alturas (celda → tarjeta → lista) llega hasta la lista de eventos para que ocupe el alto. */
+          #cal-agenda .service-card.expanded,
+          #cal-agenda .midu-agenda { height: 100% !important; }
         }
         /* La agenda NO lleva el recuadro del widget desplegable (fondo de gethomepage + relieve hundido +
            padding): cada evento es su propia tarjeta de vidrio, sin contenedor que las agrupe. */
@@ -1564,21 +1567,21 @@
           font-size: 0.95em !important;
         }
 
-        /* Carrete de eventos: ventana de 8 tarjetas; el resto se alcanza con scroll (natural en móvil, rueda
-           en escritorio). position:relative para medir el alto de 8 tarjetas (offsetTop relativo al carrete);
-           ocultamos la barra de scroll nativa en favor del chevron de abajo. Las sombras de las tarjetas son
-           inset, así que overflow:auto no recorta nada. */
-        .midu-agenda-reel { flex-direction: column; gap: 8px; position: relative; scrollbar-width: none; overscroll-behavior: auto; }
-        .midu-agenda-reel::-webkit-scrollbar { display: none; }
-        /* Chevron de avance (hacia abajo): ocupa el ancho del widget y avanza una ventana; desaparece al final. */
+        /* Lista de eventos (9 visibles) y "más" (los 3 restantes, ocultos hasta pulsar el chevron). */
+        .midu-agenda-list, .midu-agenda-more { flex-direction: column; gap: 8px; }
+        /* Chevron (hacia abajo): ocupa el ancho del widget; revela/oculta la sección de abajo (como el pronóstico). */
         .midu-agenda-bar { align-items: center; justify-content: center; }
         .midu-agenda-chev {
           width: 100%; height: 18px; align-items: center; justify-content: center;
           color: var(--gmuted); cursor: pointer; border-radius: 4px; background: var(--glass-edge);
           font-family: "ShureTechMono Nerd Font", "ProFont IIx Nerd Font", ui-monospace, monospace;
-          font-size: 1rem; line-height: 1; transition: color .15s ease, background .15s ease;
+          font-size: 1rem; line-height: 1; transition: color .15s ease, background .15s ease, transform .15s ease;
         }
         .midu-agenda-chev:hover { color: var(--g-peach); background: var(--glass-hi); }
+        /* En móvil agrandamos el alto de los chevrones (agenda y pronóstico) para que sean fáciles de tocar. */
+        @media (max-width: 640px) {
+          .midu-agenda-chev, .midu-forecast .midu-agenda-chev { height: 40px !important; font-size: 1.2rem !important; }
+        }
 
         /* Pronóstico: 8 tarjetas VERTICALES (contenido apilado) en una fila de izquierda a derecha (se
            envuelven a otra fila si no caben). Prioridad visual dentro de cada tarjeta, de arriba abajo:
@@ -1671,7 +1674,7 @@
             "midu-fecha": "block", "midu-evento": "block", "midu-desc": "block", "midu-empty": "block",
             "midu-tmax": "block", "midu-tmin": "block", "midu-glyph": "block",
             "midu-ev": "flex", "midu-ev-date": "flex", "midu-ev-meta": "flex",
-            "midu-agenda-reel": "flex", "midu-agenda-bar": "flex", "midu-agenda-chev": "flex",
+            "midu-agenda-list": "flex", "midu-agenda-more": "flex", "midu-agenda-bar": "flex", "midu-agenda-chev": "flex",
             "midu-links": "flex", "midu-link": "flex",
             "midu-fc": "flex", "midu-fc-info": "flex", "midu-fc-temps": "flex", "midu-fc-days": "flex"
           };
@@ -1741,6 +1744,25 @@
           var TZ = "${cfg.timezone}";   // zona horaria de la midu para el reloj grande
           var cache = { forecast: null, agenda: null };
           var fcDaysOpen = false;   // pronóstico: ¿están revelados los 6 días? (lo alterna el chevron; persiste en la sesión)
+          var agendaOpen = false;   // próximos eventos: ¿están revelados los 3 restantes? (chevron; persiste en la sesión)
+          // Punto por defecto de las dos secciones plegables según el ancho, para alinear el borde inferior de las
+          // columnas (próximos eventos | pronóstico): en escritorio los días del pronóstico abiertos; en tablet
+          // ambos cerrados; en móvil (una sola columna) ambos abiertos.
+          var MQ_TABLET = window.matchMedia ? window.matchMedia("(min-width: 768px) and (max-width: 1024px)") : { matches: false };
+          var MQ_DESKTOP = window.matchMedia ? window.matchMedia("(min-width: 1025px)") : { matches: true };
+          function applyFcDefaults() {
+            if (MQ_DESKTOP.matches) { fcDaysOpen = true; agendaOpen = false; }
+            else if (MQ_TABLET.matches) { fcDaysOpen = false; agendaOpen = false; }
+            else { fcDaysOpen = true; agendaOpen = true; }
+          }
+          applyFcDefaults();
+          // Al cruzar un breakpoint, volvemos al estado por defecto de ese ancho y re-renderizamos (renderForecast
+          // y renderAgenda están declaradas como funciones, así que ya existen por hoisting).
+          function onBreakpointChange() { applyFcDefaults(); renderForecast(); renderAgenda(); }
+          if (MQ_TABLET.addEventListener) {
+            MQ_TABLET.addEventListener("change", onBreakpointChange);
+            MQ_DESKTOP.addEventListener("change", onBreakpointChange);
+          }
           // Semáforo de la precipitación (mm): verde / amarillo / rojo (gruvbox). Clases globales reutilizadas por
           // los tres widgets (principal, buscador y pronóstico).
           function precipClass(mm) {
@@ -1792,8 +1814,8 @@
             var el = box("#cal-agenda", "midu-agenda"); if (!el) return;
             var it = cache.agenda;
             if (!it || !it.length) { setHTML(el, '<div class="midu-empty">sin eventos próximos</div>'); return; }
-            var PAGE = 9, N = it.length, pages = Math.ceil(N / PAGE);   // ventana de 9; el chevron revela el resto (hasta 12)
-            var cards = it.map(function (x) {
+            var VIS = 9;   // se ven 9 eventos; el chevron revela los 3 restantes (hasta 12), ocultos por defecto.
+            function card(x) {
               var c = hex(x.color);
               var hora = x.hora ? '<span class="midu-ev-time">' + esc(x.hora) + '</span>' : "";
               // En pantallas estrechas abreviamos "alfabeto.digital" a "a.d" (el único nombre largo).
@@ -1805,51 +1827,26 @@
                 + '<span class="midu-ev-cal" style="color:' + c + '">' + esc(cal) + '</span></div>'
                 + '<div class="midu-ev-name">' + esc(x.evento) + '</div>'
                 + '</div>';
-            }).join("");
-            // Carrete: todas las tarjetas en un contenedor desplazable (scroll natural en móvil y con la rueda
-            // en escritorio) que mostramos como una VENTANA de 8. Si hay más de 8, un chevron (hacia abajo)
-            // debajo para avanzar a la siguiente ventana; al llegar al final de la lista desaparece. Con 8 o
-            // menos no hay chevron ni scroll.
-            var bar = N > PAGE ? '<div class="midu-agenda-bar"><span class="midu-agenda-chev">\u{F0140}</span></div>' : "";
-            setHTML(el, '<div class="midu-agenda-reel">' + cards + '</div>' + bar);
+            }
+            var first = it.slice(0, VIS).map(card).join("");
+            var rest = it.slice(VIS).map(card).join("");
+            // Los eventos restantes arrancan ocultos; un chevron (como el del pronóstico) los revela debajo.
+            var bar = rest ? '<div class="midu-agenda-bar"><span class="midu-agenda-chev">\u{F0140}</span></div>' : "";
+            setHTML(el, '<div class="midu-agenda-list">' + first + '</div>' + bar + '<div class="midu-agenda-more">' + rest + '</div>');
             // Igualar el ancho de la columna meta (día+hora+calendario) a la más ancha, para que la fecha y
-            // el nombre queden alineados entre tarjetas (cada tarjeta es su propia grilla; no comparten columnas
-            // por CSS). Cambiar width inline no dispara el MutationObserver (solo observa childList), sin bucle.
+            // el nombre queden alineados entre tarjetas. Cambiar width inline no dispara el MutationObserver.
             var metas = el.querySelectorAll(".midu-ev-meta"), mw = 0;
             metas.forEach(function (m) { m.style.width = "auto"; });
             metas.forEach(function (m) { if (m.offsetWidth > mw) mw = m.offsetWidth; });
             metas.forEach(function (m) { m.style.width = mw + "px"; });
-            // Fija la altura del carrete al alto EXACTO de las 5 primeras tarjetas (alturas variables, así que
-            // se mide; offsetTop es relativo al carrete por su position:relative). Se recalcula en cada render,
-            // después de igualar la meta (que puede cambiar el alto de las tarjetas).
-            var reel = el.querySelector(".midu-agenda-reel");
-            var evs = reel ? reel.querySelectorAll(".midu-ev") : [];
-            if (reel && evs.length > PAGE) {
-              var vh = evs[PAGE - 1].offsetTop + evs[PAGE - 1].offsetHeight - evs[0].offsetTop;
-              if (vh > 0) { reel.style.maxHeight = vh + "px"; reel.style.overflowY = "auto"; }
-              // Cablear una sola vez por carrete: al cambiar el innerHTML, reel es un elemento nuevo (sin __wired);
-              // si setHTML no tocó nada (mismo contenido), es el mismo y no re-cableamos (evita listeners duplicados).
-              if (!reel.__wired) {
-                reel.__wired = 1;
-                var chev = el.querySelector(".midu-agenda-chev");
-                var barEl = el.querySelector(".midu-agenda-bar");
-                var pageTop = function (i) { var c = evs[i * PAGE]; return c ? c.offsetTop : 0; };
-                var atBottom = function () { return reel.scrollTop + reel.clientHeight >= reel.scrollHeight - 4; };
-                // El chevron (siempre hacia abajo) solo se ve si queda lista por debajo; al llegar al final
-                // desaparece. display inline !important para ganarle al que setHTML fija en los descendientes.
-                var updBar = function () { if (barEl) barEl.style.setProperty("display", atBottom() ? "none" : "flex", "important"); };
-                var advance = function () {
-                  var st = reel.scrollTop + 4, cur = 0;
-                  for (var i = 0; i < pages; i++) { if (pageTop(i) <= st) cur = i; }
-                  reel.scrollTo({ top: pageTop(Math.min(cur + 1, pages - 1)), behavior: "smooth" });   // una ventana adelante
-                };
-                if (chev) chev.addEventListener("click", advance);
-                reel.addEventListener("scroll", updBar);
-                updBar();
-              }
-            } else if (reel) {
-              reel.style.maxHeight = "none"; reel.style.overflowY = "visible";
+            var moreEl = el.querySelector(".midu-agenda-more");
+            var chev = el.querySelector(".midu-agenda-chev");
+            function applyAgendaOpen() {
+              if (moreEl) moreEl.style.setProperty("display", agendaOpen ? "flex" : "none", "important");
+              if (chev) chev.style.transform = agendaOpen ? "rotate(180deg)" : "none";
             }
+            if (chev) chev.onclick = function () { agendaOpen = !agendaOpen; applyAgendaOpen(); };
+            applyAgendaOpen();
           }
           // Bloque reloj + clima bajo el buscador (#midu-dtw), estilo widget de clima: clima actual +
           // hora grande + fecha completa + próximas 6 horas. La hora/fecha salen del reloj local (TZ de la
@@ -1877,15 +1874,16 @@
             var clock = "<div class='midu-wc-now'><span class='midu-wc-time'>" + esc(hora) + "</span>"
               + "<span class='midu-wc-day'>" + esc(dia) + "</span>"
               + "<span class='midu-wc-date'>" + esc(fecha) + "</span></div>";
-            // Fila: reloj | (glifo al lado de las temperaturas) | descripción a la derecha (se parte si es larga),
-            // todo centrado verticalmente.
+            // Fila: reloj | grupo del clima (glifo al lado de las temperaturas, descripción debajo), alineados al
+            // borde inferior. La descripción se parte si es larga.
             var cc = a ? ("<div class='midu-wc-cc'><span class='midu-wc-cico'>" + esc(a.glyph) + "</span>"
               + "<div class='midu-wc-temps'>"
               + (tmaxV != null ? "<span class='midu-wc-tmax'>" + esc(tmaxV) + "°</span>" : "")
               + (tminV != null ? "<span class='midu-wc-tmin'>" + esc(tminV) + "°</span>" : "")
               + "</div></div>") : "";
-            var desc = a ? ("<span class='midu-wc-cdesc'>" + esc(a.desc) + "</span>") : "";
-            var weather = "<div class='midu-wc-weather'>" + clock + cc + desc + "</div>";
+            var ctg = a ? ("<div class='midu-wc-ctg'>" + cc
+              + "<span class='midu-wc-cdesc'>" + esc(a.desc) + "</span></div>") : "";
+            var weather = "<div class='midu-wc-weather'>" + clock + ctg + "</div>";
             // Métricas (como el widget del buscador): prob. lluvia, precipitación, sensación, humedad, viento.
             function wstat(g, val, label, cls) {
               return (val == null) ? "" : "<div class='midu-wc-stat'><span class='midu-wc-stat-ico'>" + g + "</span>"
@@ -2445,19 +2443,20 @@
                   var ct = (cur.time || "").slice(0, 13), idx = 0;
                   for (var i = 0; i < times.length; i++) { if (times[i].slice(0, 13) === ct) { idx = i; break; } }
                   var rainNow = (h.precipitation_probability && h.precipitation_probability[idx] != null) ? h.precipitation_probability[idx] : 0;
-                  // próximas 6 horas (desde la siguiente a la actual): hora, glifo, temp, prob. lluvia, precipitación.
+                  // próximas 6 horas (desde la siguiente a la actual) en formato TARJETA (igual que el widget de
+                  // Pronóstico del clima): hora, glifo, temp, prob. lluvia, precipitación.
                   var hoursHTML = "";
                   for (var j = idx + 1; j <= idx + 6 && j < times.length; j++) {
                     var hw = wmoDesc(h.weather_code ? h.weather_code[j] : 0);
                     var hp = (h.precipitation_probability && h.precipitation_probability[j] != null) ? h.precipitation_probability[j] : null;
                     var hpp = (h.precipitation && h.precipitation[j] != null) ? h.precipitation[j] : null;
-                    hoursHTML += "<div class='midu-wx-h'><span class='midu-wx-ht'>" + esc(times[j].slice(11, 16)) + "</span>"
-                      + "<span class='midu-wx-hg midu-glyph-ink'>" + hw[1] + "</span>"
-                      + "<span class='midu-wx-htemp'>" + (h.temperature_2m ? Math.round(h.temperature_2m[j]) : "—") + "°</span>"
-                      + (hp != null ? "<span class='midu-wx-hrain'>" + hp + "%</span>" : "")
-                      + (hpp != null ? "<span class='midu-wx-hprecip " + precipClass(hpp) + "'>" + hpp + " mm</span>" : "") + "</div>";
+                    hoursHTML += "<div class='midu-fc'><span class='midu-fc-day'>" + esc(times[j].slice(11, 16)) + "</span>"
+                      + "<span class='midu-fc-glyph'>" + hw[1] + "</span>"
+                      + "<span class='midu-fc-max'>" + (h.temperature_2m ? Math.round(h.temperature_2m[j]) : "—") + "°</span>"
+                      + (hp != null ? "<span class='midu-fc-rain'>" + hp + "%</span>" : "")
+                      + (hpp != null ? "<span class='midu-fc-precip " + precipClass(hpp) + "'>" + hpp + " mm</span>" : "") + "</div>";
                   }
-                  // próximos 6 días (desde mañana): día, glifo, tmáx, tmín, precipitación, descripción.
+                  // próximos 6 días (desde mañana) en formato TARJETA: fecha, glifo, tmáx, tmín, precipitación, descripción.
                   var daysHTML = "";
                   var dt = dl.time || [], dmax = dl.temperature_2m_max || [], dmin = dl.temperature_2m_min || [], dcode = dl.weather_code || [], dprec = dl.precipitation_sum || [];
                   for (var k = 1; k <= 6 && k < dt.length; k++) {
@@ -2465,19 +2464,20 @@
                     var dp = (dprec[k] != null) ? dprec[k] : null;
                     var dlbl = "";
                     try { dlbl = new Intl.DateTimeFormat("es", { weekday: "short", day: "numeric" }).format(new Date(dt[k] + "T00:00:00")); } catch (e) { dlbl = dt[k].slice(5); }
-                    daysHTML += "<div class='midu-wx-h'><span class='midu-wx-ht'>" + esc(dlbl) + "</span>"
-                      + "<span class='midu-wx-hg midu-glyph-ink'>" + dw[1] + "</span>"
-                      + "<span class='midu-wx-htemp'>" + (dmax[k] != null ? Math.round(dmax[k]) : "—") + "°</span>"
-                      + (dmin[k] != null ? "<span class='midu-wx-hmin'>" + Math.round(dmin[k]) + "°</span>" : "")
-                      + (dp != null ? "<span class='midu-wx-hprecip " + precipClass(dp) + "'>" + dp + " mm</span>" : "")
-                      + "<span class='midu-wx-hsky'>" + esc(dw[0]) + "</span></div>";
+                    daysHTML += "<div class='midu-fc'><span class='midu-fc-day'>" + esc(dlbl) + "</span>"
+                      + "<span class='midu-fc-glyph'>" + dw[1] + "</span>"
+                      + "<span class='midu-fc-max'>" + (dmax[k] != null ? Math.round(dmax[k]) : "—") + "°</span>"
+                      + (dmin[k] != null ? "<span class='midu-fc-min'>" + Math.round(dmin[k]) + "°</span>" : "")
+                      + (dp != null ? "<span class='midu-fc-precip " + precipClass(dp) + "'>" + dp + " mm</span>" : "")
+                      + "<span class='midu-fc-sky'>" + esc(dw[0]) + "</span></div>";
                   }
                   function stat(glyph, val, label, cls) {
                     return "<div class='midu-wx-stat'><span class='midu-wx-stat-ico midu-glyph-ink'>" + glyph + "</span>"
                       + "<span class='midu-wx-stat-val" + (cls ? " " + cls : "") + "'>" + val + "</span><span class='midu-wx-stat-lbl'>" + label + "</span></div>";
                   }
+                  // Fila 1: clima actual (glifo + ubicación + descripción). Fila 2 (propia): la info adicional.
+                  // Separador. Luego los dos pronósticos (horas y días) como TARJETAS.
                   res.innerHTML = "<div class='midu-sr-full midu-wx-widget'>"
-                    + "<div class='midu-wx-top'>"
                     +   "<div class='midu-wx-cur'><span class='midu-wx-glyph midu-glyph-ink'>" + wd[1] + "</span>"
                     +     "<div class='midu-wx-temps'><span class='midu-wx-temp'>" + tmax + "°</span>"
                     +       (tmin != null ? "<span class='midu-wx-tmin'>" + tmin + "°</span>" : "") + "</div>"
@@ -2490,12 +2490,12 @@
                     +     stat("\u{F058E}", Math.round(cur.relative_humidity_2m) + "%", "humedad relativa")
                     +     stat("\u{F059D}", Math.round(cur.wind_speed_10m) + " km/h", "velocidad del viento")
                     +   "</div>"
-                    + "</div>"
-                    + (hoursHTML ? "<div class='midu-wx-hours'>" + hoursHTML + "</div>" : "")
-                    + (daysHTML ? "<div class='midu-wx-days'>" + daysHTML + "</div>" : "")
+                    +   "<div class='midu-wx-sep'></div>"
+                    + (hoursHTML ? "<div class='midu-forecast midu-wx-fc'>" + hoursHTML + "</div>" : "")
+                    + (daysHTML ? "<div class='midu-forecast midu-wx-fc'>" + daysHTML + "</div>" : "")
                     + "</div>";
                   res.hidden = false;
-                  res.querySelectorAll(".midu-wx-widget .midu-glyph-ink").forEach(centerIco);
+                  res.querySelectorAll(".midu-wx-widget .midu-glyph-ink, .midu-wx-widget .midu-fc-glyph").forEach(centerIco);
                 })
                 .catch(function () { showMsg("Error al cargar el clima"); });
             }
