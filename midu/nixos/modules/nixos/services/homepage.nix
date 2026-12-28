@@ -734,8 +734,10 @@
         #midu-dtw .midu-wc-now { display: flex; flex-direction: column; align-items: center; }
         #midu-dtw .midu-wc-time { font-size: 3rem; font-weight: 700; line-height: 1; color: var(--gfg); }
         #midu-dtw .midu-wc-day { font-weight: 700; }
-        /* El día + mes toma el tamaño que antes tenía la descripción. */
-        #midu-dtw .midu-wc-date { color: var(--gmuted); font-size: 1.15rem; }
+        /* El día + mes toma el tamaño que antes tenía la descripción. line-height 1.15 igual que la descripción,
+           para que sus líneas base coincidan (si no, el interlineado "normal" ~1.5 deja la fecha más arriba y la
+           descripción se ve un poco por debajo). */
+        #midu-dtw .midu-wc-date { color: var(--gmuted); font-size: 1.15rem; line-height: 1.15; }
         /* Tablet/móvil: FORZAMOS las 5 métricas en una sola fila (se reparten el ancho; la tipografía encoge
            en móvil con la regla de ≤640). */
         @media (max-width: 1024px) {
