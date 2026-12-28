@@ -736,11 +736,12 @@
         #midu-dtw .midu-wc-day { font-weight: 700; }
         /* El día + mes toma el tamaño que antes tenía la descripción. */
         #midu-dtw .midu-wc-date { color: var(--gmuted); font-size: 1.15rem; }
-        /* Tablet/móvil: máximo 3 métricas por fila; las 2 restantes bajan a otra fila, centradas. */
+        /* Tablet/móvil: FORZAMOS las 5 métricas en una sola fila (se reparten el ancho; la tipografía encoge
+           en móvil con la regla de ≤640). */
         @media (max-width: 1024px) {
           #midu-dtw { width: 100% !important; }
-          #midu-dtw .midu-wc-stats { flex-wrap: wrap !important; width: 100% !important; gap: 12px 10px !important; }
-          #midu-dtw .midu-wc-stat { flex: 0 0 calc(33.333% - 7px) !important; }
+          #midu-dtw .midu-wc-stats { flex-wrap: nowrap !important; width: 100% !important; gap: 8px !important; }
+          #midu-dtw .midu-wc-stat { flex: 1 1 0 !important; }
         }
         @media (max-width: 640px) {
           /* móvil: título centrado en su fila; los íconos del sistema fluyen debajo (temp y RAID juntos).
@@ -2144,7 +2145,7 @@
               searx: "Buscar (SearXNG)",
               search: "Buscar (DuckDuckGo)",
               tr: "Traducir (ej: hello en es)",
-              weather: "Clima de un lugar (escribe y Enter)",
+              weather: "Clima de un lugar",
               cur: "Convertir (ej: 100 usd cop)",
               calc: "Calcular (ej: 2+2*3)",
               clock: "Reloj mundial (escribe un lugar y Enter)"
@@ -2798,7 +2799,9 @@
             // nítidos solo el buscador y sus respuestas inline (que viven dentro de .midu-search). Marcamos una
             // clase en el body y el CSS aplica el filtro de desenfoque a los contenedores; al perder el foco se
             // retira. (No usamos un velo superpuesto para no pelear con el apilamiento del buscador anidado.)
-            function dismissSearch() { document.body.classList.remove("midu-search-active"); if (mode === "apps" || mode === "kb") res.hidden = true; }
+            // Al cerrar (clic fuera o ESC): quitamos el desenfoque, ocultamos y BORRAMOS los resultados inline
+            // cargados; conservamos lo que ya estaba escrito en el campo (q.value no se toca).
+            function dismissSearch() { document.body.classList.remove("midu-search-active"); res.hidden = true; res.innerHTML = ""; }
             box.addEventListener("focusin", function () {
               document.body.classList.add("midu-search-active");
               // Solo (re)construimos los resultados cuando aún no están visibles: así, al mover el foco DENTRO del
