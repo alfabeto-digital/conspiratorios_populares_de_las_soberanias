@@ -658,12 +658,12 @@
         #information-widgets, #services, #layout-groups, #bookmarks, #tabs {
           margin-left: 3% !important; margin-right: 3% !important;
         }
-        /* En móvil reducimos un 25% las bandas laterales (colchón de #inner_wrapper + margen de las secciones)
-           para aprovechar más ancho: 1rem -> 0.75rem y 3% -> 2.25%. */
+        /* En móvil reducimos las bandas laterales (colchón de #inner_wrapper + margen de las secciones) para
+           aprovechar más ancho. Acumulado: 25% + otro 25% = 1rem -> 0.56rem y 3% -> 1.69%. */
         @media (max-width: 640px) {
-          #inner_wrapper { padding-inline: 0.75rem !important; }
+          #inner_wrapper { padding-inline: 0.56rem !important; }
           #information-widgets, #services, #layout-groups, #bookmarks, #tabs {
-            margin-left: 2.25% !important; margin-right: 2.25% !important;
+            margin-left: 1.69% !important; margin-right: 1.69% !important;
           }
         }
 
@@ -704,9 +704,18 @@
           align-items: center !important; justify-content: flex-end !important; gap: 10px 10px !important;
         }
         #widgets-wrap > .information-widget-greeting { flex: 0 1 auto !important; min-width: 0; margin-right: auto !important; }
-        #widgets-wrap > :not(.information-widget-greeting):not(#information-widgets-right),
-        #widgets-wrap > :not(.information-widget-greeting):not(#information-widgets-right) > div { display: contents !important; }
+        #widgets-wrap > :not(.information-widget-greeting):not(#information-widgets-right):not(.midu-net),
+        #widgets-wrap > :not(.information-widget-greeting):not(#information-widgets-right):not(.midu-net) > div { display: contents !important; }
         #widgets-wrap > #information-widgets-right:empty { display: none !important; }
+        /* Widgets del sistema (CPU, RAM, disco, temperatura, RAID) un 25% más grandes en todos los anchos. zoom
+           escala el widget completo (letra e ícono) sin depender del marcado interno de gethomepage. */
+        #widgets-wrap .information-widget-resource { zoom: 1.25; }
+        /* Widget propio de red (latencia de ida y vuelta). Mismo aumento del 25% y estilo afín a los del sistema. */
+        #widgets-wrap .midu-net { zoom: 1.25; display: flex; align-items: center; gap: 7px; color: var(--gfg); font-family: "ProFont IIx Nerd Font", ui-monospace, monospace; }
+        #widgets-wrap .midu-net-ico { font-family: "ShureTechMono Nerd Font", "ProFont IIx Nerd Font", ui-monospace, monospace; font-size: 1.6rem; line-height: 1; }
+        #widgets-wrap .midu-net-body { display: flex; flex-direction: column; line-height: 1.05; }
+        #widgets-wrap .midu-net-val { font-weight: 700; font-size: .82rem; white-space: nowrap; }
+        #widgets-wrap .midu-net-lbl { color: var(--gmuted); font-size: .62rem; }
         /* Fila 2: buscador centrado al 70% (100% en móvil), con el doble de separación vertical. */
         #information-widgets .midu-search { width: 70% !important; align-self: center !important; margin: 21.6px auto !important; }
         /* Fila 3: fecha/hora + clima (lo arma el customJS), centrada. */
@@ -2131,6 +2140,37 @@
             }
           }
           function renderAll() { renderForecast(); renderAgenda(); renderWeatherClock(); renderLinks(); tagCards(); injectGroupGlyphs(); setAgendaGlyphs(); setServiceGlyphs(); layoutServicios(); sizeCategories(); }
+          // Widget de velocidad de red: mide el tiempo de ida y vuelta de una petición pequeña hasta la midu.
+          // Pedimos una ruta inexistente bajo /images (la sirve Caddy en la midu, SIN Authelia ni Next.js), con
+          // cache desactivada, y cronometramos con performance.now(). NOTA: desde el navegador se mide el viaje
+          // COMPLETO (dispositivo -> computador desechable -> midu -> vuelta); no se puede aislar solo el tramo
+          // midu <-> computador desechable (eso requeriría medirlo en el servidor).
+          var netTimer = null;
+          function measureNet(valEl) {
+            if (!valEl) return;
+            var t0 = performance.now();
+            fetch("/images/__midu_ping__?_=" + Date.now(), { cache: "no-store", credentials: "same-origin" })
+              .then(function () { valEl.textContent = Math.round(performance.now() - t0) + " ms"; })
+              .catch(function () { valEl.textContent = "—"; });
+          }
+          function buildNet() {
+            var wrap = document.querySelector("#widgets-wrap"); if (!wrap) return;
+            var el = wrap.querySelector(".midu-net");
+            if (!el) {
+              el = document.createElement("div");
+              el.className = "midu-net";
+              el.innerHTML = "<span class='midu-net-ico'>\u{F04C5}</span>"
+                + "<span class='midu-net-body'><span class='midu-net-val'>…</span>"
+                + "<span class='midu-net-lbl'>red</span></span>";
+              wrap.appendChild(el);
+              el.querySelectorAll(".midu-net-ico").forEach(centerIco);
+            }
+            if (!netTimer) {
+              var tick = function () { measureNet(document.querySelector(".midu-net .midu-net-val")); };
+              tick();
+              netTimer = setInterval(tick, 15000);
+            }
+          }
           function fetchJSON(url, key, render) {
             fetch(url, { cache: "no-store", credentials: "same-origin" })
               .then(function (r) { return r.ok ? r.json() : null; })
@@ -2837,10 +2877,17 @@
             // cargados; conservamos lo que ya estaba escrito en el campo (q.value no se toca).
             function dismissSearch() { document.body.classList.remove("midu-search-active"); res.hidden = true; res.innerHTML = ""; }
             box.addEventListener("focusin", function () {
+              var wasActive = document.body.classList.contains("midu-search-active");
               document.body.classList.add("midu-search-active");
               // Solo (re)construimos los resultados cuando aún no están visibles: así, al mover el foco DENTRO del
               // buscador (p. ej. al pulsar una cabecera o un resultado), no se rearma la lista y el acordeón abre.
               if (res.hidden) { if (mode === "apps") showApps(q.value); else if (mode === "kb") showKB(q.value); }
+              // En MÓVIL, al abrir el buscador (primer foco), subimos la página para dejarlo al principio de la
+              // pantalla; así el encabezado queda arriba, fuera de vista. Solo la primera vez (no al mover el foco
+              // dentro del propio buscador).
+              if (!wasActive && window.matchMedia && window.matchMedia("(max-width: 640px)").matches) {
+                try { box.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) {}
+              }
             });
             // Cerrar al hacer clic FUERA del buscador (robusto: no depende del foco, que en algunos navegadores no
             // pasa al botón al hacer clic). Dentro del buscador (cabeceras, enlaces de los clones) no cierra.
@@ -2891,7 +2938,7 @@
             categoriesCollapsed = true;
             cats.forEach(function (b) { if (b.getAttribute("aria-expanded") === "true") b.click(); });
           }
-          function refresh() { tagWidgets(); openByDefault(); renderAll(); buildSearch(); layoutHeader(); collapseCategoriesOnce(); }
+          function refresh() { tagWidgets(); openByDefault(); renderAll(); buildSearch(); layoutHeader(); buildNet(); collapseCategoriesOnce(); }
 
           document.addEventListener("click", function (e) {
             if (!e.target.closest) return;
