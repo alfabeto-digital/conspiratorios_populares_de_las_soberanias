@@ -1581,6 +1581,8 @@
           font-size: 1rem; line-height: 1; transition: color .15s ease, background .15s ease, transform .15s ease;
         }
         .midu-agenda-chev:hover { color: var(--g-peach); background: var(--glass-hi); }
+        /* El glifo interno del chevron: solo ESTE rota (no el contenedor), por estilo (sin tocar el DOM). */
+        .midu-chev-ico { line-height: 1; transition: transform .15s ease; }
         /* En móvil agrandamos el alto de los chevrones (agenda y pronóstico) para que sean fáciles de tocar. */
         @media (max-width: 640px) {
           .midu-agenda-chev, .midu-forecast .midu-agenda-chev { height: 40px !important; font-size: 1.2rem !important; }
@@ -1677,7 +1679,7 @@
             "midu-fecha": "block", "midu-evento": "block", "midu-desc": "block", "midu-empty": "block",
             "midu-tmax": "block", "midu-tmin": "block", "midu-glyph": "block",
             "midu-ev": "flex", "midu-ev-date": "flex", "midu-ev-meta": "flex",
-            "midu-agenda-list": "flex", "midu-agenda-more": "flex", "midu-agenda-bar": "flex", "midu-agenda-chev": "flex",
+            "midu-agenda-list": "flex", "midu-agenda-more": "flex", "midu-agenda-bar": "flex", "midu-agenda-chev": "flex", "midu-chev-ico": "inline-block",
             "midu-links": "flex", "midu-link": "flex",
             "midu-fc": "flex", "midu-fc-info": "flex", "midu-fc-temps": "flex", "midu-fc-days": "flex"
           };
@@ -1801,14 +1803,17 @@
                 + '</div>';
             }).join("");
             // Los días arrancan ocultos; un chevron (como el de la agenda) los revela. El estado persiste entre refrescos.
-            var bar = daysHTML ? '<div class="midu-agenda-bar midu-fc-bar"><span class="midu-agenda-chev midu-fc-chev">\u{F0140}</span></div>' : "";
+            // El glifo va en un span interno que SOLO rotamos por estilo (no tocamos su texto): cambiar textContent
+            // dispararía el MutationObserver y entraría en bucle con el re-render.
+            var bar = daysHTML ? '<div class="midu-agenda-bar midu-fc-bar"><span class="midu-agenda-chev midu-fc-chev"><span class="midu-chev-ico">\u{F0140}</span></span></div>' : "";
             setHTML(el, hoursHTML + bar + '<div class="midu-fc-days">' + daysHTML + '</div>');
             el.querySelectorAll(".midu-fc-glyph").forEach(centerIco);   // centra el glifo por su tinta (no por el avance)
             var daysEl = el.querySelector(".midu-fc-days");
             var chev = el.querySelector(".midu-fc-chev");
+            var chevIco = el.querySelector(".midu-fc-chev .midu-chev-ico");
             function applyFcOpen() {
               if (daysEl) daysEl.style.setProperty("display", fcDaysOpen ? "flex" : "none", "important");
-              if (chev) chev.textContent = fcDaysOpen ? "\u{F0143}" : "\u{F0140}";   // arriba cuando está abierto; sin rotar el contenedor
+              if (chevIco) chevIco.style.transform = fcDaysOpen ? "rotate(180deg)" : "none";   // arriba cuando está abierto
             }
             if (chev) chev.onclick = function () { fcDaysOpen = !fcDaysOpen; applyFcOpen(); };
             applyFcOpen();
@@ -1833,8 +1838,9 @@
             }
             var first = it.slice(0, VIS).map(card).join("");
             var rest = it.slice(VIS).map(card).join("");
-            // Los eventos restantes arrancan ocultos; un chevron (como el del pronóstico) los revela debajo.
-            var bar = rest ? '<div class="midu-agenda-bar"><span class="midu-agenda-chev">\u{F0140}</span></div>' : "";
+            // Los eventos restantes arrancan ocultos; un chevron (como el del pronóstico) los revela debajo. El glifo
+            // va en un span interno que solo rotamos por estilo (cambiar textContent dispararía el MutationObserver).
+            var bar = rest ? '<div class="midu-agenda-bar"><span class="midu-agenda-chev"><span class="midu-chev-ico">\u{F0140}</span></span></div>' : "";
             setHTML(el, '<div class="midu-agenda-list">' + first + '</div>' + bar + '<div class="midu-agenda-more">' + rest + '</div>');
             // Igualar el ancho de la columna meta (día+hora+calendario) a la más ancha, para que la fecha y
             // el nombre queden alineados entre tarjetas. Cambiar width inline no dispara el MutationObserver.
@@ -1844,9 +1850,10 @@
             metas.forEach(function (m) { m.style.width = mw + "px"; });
             var moreEl = el.querySelector(".midu-agenda-more");
             var chev = el.querySelector(".midu-agenda-chev");
+            var chevIco = el.querySelector(".midu-agenda-chev .midu-chev-ico");
             function applyAgendaOpen() {
               if (moreEl) moreEl.style.setProperty("display", agendaOpen ? "flex" : "none", "important");
-              if (chev) chev.textContent = agendaOpen ? "\u{F0143}" : "\u{F0140}";   // arriba cuando está abierto; sin rotar el contenedor
+              if (chevIco) chevIco.style.transform = agendaOpen ? "rotate(180deg)" : "none";   // arriba cuando está abierto
             }
             if (chev) chev.onclick = function () { agendaOpen = !agendaOpen; applyAgendaOpen(); };
             applyAgendaOpen();
