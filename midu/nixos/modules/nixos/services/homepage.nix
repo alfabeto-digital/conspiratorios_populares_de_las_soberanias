@@ -708,14 +708,9 @@
         #widgets-wrap > :not(.information-widget-greeting):not(#information-widgets-right):not(.midu-net) > div { display: contents !important; }
         #widgets-wrap > #information-widgets-right:empty { display: none !important; }
         /* Widgets del sistema (CPU, RAM, disco, temperatura, RAID) un 25% más grandes en todos los anchos. zoom
-           escala el widget completo (letra e ícono) sin depender del marcado interno de gethomepage. */
+           escala el widget completo (letra e ícono) sin depender del marcado interno de gethomepage. El widget
+           de red (.midu-net) usa las MISMAS clases de gethomepage, así que hereda este zoom y el mismo aspecto. */
         #widgets-wrap .information-widget-resource { zoom: 1.25; }
-        /* Widget propio de red (latencia de ida y vuelta). Mismo aumento del 25% y estilo afín a los del sistema. */
-        #widgets-wrap .midu-net { zoom: 1.25; display: flex; align-items: center; gap: 7px; color: var(--gfg); font-family: "ProFont IIx Nerd Font", ui-monospace, monospace; }
-        #widgets-wrap .midu-net-ico { font-family: "ShureTechMono Nerd Font", "ProFont IIx Nerd Font", ui-monospace, monospace; font-size: 1.6rem; line-height: 1; }
-        #widgets-wrap .midu-net-body { display: flex; flex-direction: column; line-height: 1.05; }
-        #widgets-wrap .midu-net-val { font-weight: 700; font-size: .82rem; white-space: nowrap; }
-        #widgets-wrap .midu-net-lbl { color: var(--gmuted); font-size: .62rem; }
         /* Fila 2: buscador centrado al 70% (100% en móvil), con el doble de separación vertical. */
         #information-widgets .midu-search { width: 70% !important; align-self: center !important; margin: 21.6px auto !important; }
         /* Fila 3: fecha/hora + clima (lo arma el customJS), centrada. */
@@ -2140,33 +2135,45 @@
             }
           }
           function renderAll() { renderForecast(); renderAgenda(); renderWeatherClock(); renderLinks(); tagCards(); injectGroupGlyphs(); setAgendaGlyphs(); setServiceGlyphs(); layoutServicios(); sizeCategories(); }
-          // Widget de velocidad de red: mide el tiempo de ida y vuelta de una petición pequeña hasta la midu.
-          // Pedimos una ruta inexistente bajo /images (la sirve Caddy en la midu, SIN Authelia ni Next.js), con
-          // cache desactivada, y cronometramos con performance.now(). NOTA: desde el navegador se mide el viaje
-          // COMPLETO (dispositivo -> computador desechable -> midu -> vuelta); no se puede aislar solo el tramo
-          // midu <-> computador desechable (eso requeriría medirlo en el servidor).
+          // Widget de red (latencia de ida y vuelta). Pedimos una ruta inexistente bajo /images (la sirve Caddy
+          // en la midu, SIN Authelia ni Next.js), con cache desactivada, y cronometramos con performance.now().
+          // Usa las MISMAS clases que los widgets de recursos de gethomepage para verse idéntico (ícono + valor +
+          // etiqueta + barra). NOTA: desde el navegador se mide el viaje COMPLETO (dispositivo -> computador
+          // desechable -> midu -> vuelta); no se puede aislar solo el tramo midu <-> computador desechable.
           var netTimer = null;
-          function measureNet(valEl) {
-            if (!valEl) return;
+          function measureNet(el) {
+            if (!el) return;
+            var v = el.querySelector(".resource-value");
+            var bar = el.querySelector(".resource-usage > div");
             var t0 = performance.now();
             fetch("/images/__midu_ping__?_=" + Date.now(), { cache: "no-store", credentials: "same-origin" })
-              .then(function () { valEl.textContent = Math.round(performance.now() - t0) + " ms"; })
-              .catch(function () { valEl.textContent = "—"; });
+              .then(function () {
+                var ms = Math.round(performance.now() - t0);
+                if (v) v.textContent = ms + " ms";
+                if (bar) bar.style.width = Math.min(100, Math.round(ms / 2)) + "%";   // 200 ms = barra llena
+              })
+              .catch(function () { if (v) v.textContent = "—"; if (bar) bar.style.width = "0%"; });
           }
           function buildNet() {
             var wrap = document.querySelector("#widgets-wrap"); if (!wrap) return;
             var el = wrap.querySelector(".midu-net");
             if (!el) {
               el = document.createElement("div");
-              el.className = "midu-net";
-              el.innerHTML = "<span class='midu-net-ico'>\u{F04C5}</span>"
-                + "<span class='midu-net-body'><span class='midu-net-val'>…</span>"
-                + "<span class='midu-net-lbl'>red</span></span>";
+              // Mismas clases que un .information-widget-resource de gethomepage + .midu-net para localizarlo.
+              el.className = "flex-none flex flex-row items-center mr-3 py-1.5 information-widget-resource midu-net";
+              el.innerHTML =
+                "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' height='1em' width='1em' class='text-theme-800 dark:text-theme-200 w-5 h-5 resource-icon'>"
+                + "<polyline points='22 12 18 12 15 21 9 3 6 12 2 12'></polyline></svg>"
+                + "<div class='flex flex-col ml-3 text-left min-w-[85px]'>"
+                + "<div class='text-theme-800 dark:text-theme-200 text-xs flex flex-row justify-between gap-2'>"
+                + "<div class='pl-0.5 resource-value'>…</div><div class='pr-1'>red</div></div>"
+                + "<div class='mt-0.5 w-full bg-theme-800/30 rounded-full h-1 dark:bg-theme-200/20 resource-usage'>"
+                + "<div class='bg-theme-800/70 h-1 rounded-full dark:bg-theme-200/50 transition-all duration-1000' style='width: 0%'></div>"
+                + "</div></div>";
               wrap.appendChild(el);
-              el.querySelectorAll(".midu-net-ico").forEach(centerIco);
             }
             if (!netTimer) {
-              var tick = function () { measureNet(document.querySelector(".midu-net .midu-net-val")); };
+              var tick = function () { measureNet(document.querySelector(".midu-net")); };
               tick();
               netTimer = setInterval(tick, 15000);
             }
