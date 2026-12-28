@@ -757,12 +757,13 @@
              del contenedor le sumamos 18px (= 36); abajo, como es el último hijo no hay gap, ponemos 36px. */
           #midu-dtw { margin-top: 18px !important; margin-bottom: 36px !important; width: 100% !important; }
           #midu-dtw .midu-wc-weather { gap: 19px !important; }
-          /* En móvil FORZAMOS las 5 métricas en una sola fila (se reparten el ancho y encogen la tipografía). */
-          #midu-dtw .midu-wc-stats { flex-wrap: nowrap !important; gap: 6px !important; }
-          #midu-dtw .midu-wc-stat { flex: 1 1 0 !important; }
-          #midu-dtw .midu-wc-stat-ico { font-size: 1.15rem !important; }
-          #midu-dtw .midu-wc-stat-val { font-size: .8rem !important; }
-          #midu-dtw .midu-wc-stat-lbl { font-size: .58rem !important; }
+          /* En MÓVIL las métricas pasan a 3 + 2 (centradas) con letra/elementos más grandes (en tablet/desktop
+             se quedan en 5, por la regla de ≤1024). */
+          #midu-dtw .midu-wc-stats { flex-wrap: wrap !important; justify-content: center !important; gap: 14px 10px !important; }
+          #midu-dtw .midu-wc-stat { flex: 0 0 calc(33.333% - 7px) !important; }
+          #midu-dtw .midu-wc-stat-ico { font-size: 1.8rem !important; }
+          #midu-dtw .midu-wc-stat-val { font-size: 1.15rem !important; }
+          #midu-dtw .midu-wc-stat-lbl { font-size: .8rem !important; }
         }
 
         /* En desktop, el doble de separación entre el bloque reloj + clima y las tarjetas de abajo (próximos
@@ -978,10 +979,12 @@
           .midu-search .midu-wx-glyph { font-size: 2.9rem !important; }
           .midu-search .midu-wx-temp { font-size: 1.8rem !important; }
           .midu-search .midu-wx-tmin { font-size: 1.2rem !important; }
-          /* En móvil las 5 métricas encogen la tipografía para caber en una fila. */
-          .midu-search .midu-wx-stat-ico { font-size: 1.15rem !important; }
-          .midu-search .midu-wx-stat-val { font-size: .8rem !important; }
-          .midu-search .midu-wx-stat-lbl { font-size: .58rem !important; }
+          /* En MÓVIL la info adicional pasa a 3 + 2 (centradas) con letra/elementos más grandes. */
+          .midu-search .midu-wx-stats { flex-wrap: wrap !important; justify-content: center !important; gap: 14px 10px !important; }
+          .midu-search .midu-wx-stat { flex: 0 0 calc(33.333% - 7px) !important; }
+          .midu-search .midu-wx-stat-ico { font-size: 1.8rem !important; }
+          .midu-search .midu-wx-stat-val { font-size: 1.15rem !important; }
+          .midu-search .midu-wx-stat-lbl { font-size: .8rem !important; }
         }
         @media (max-width: 900px) { .midu-search .midu-sresult { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
         @media (max-width: 560px) { .midu-search .midu-sresult { grid-template-columns: 1fr; } }
@@ -1623,6 +1626,17 @@
            fila de ancho completo que se envuelve en tarjetas (se muestra/oculta con el chevron). */
         .midu-forecast .midu-agenda-bar { flex: 0 0 100% !important; margin-top: 2px; }
         .midu-forecast .midu-fc-days { flex: 0 0 100%; flex-wrap: wrap; gap: 8px; }
+        /* En MÓVIL agrandamos un 20% la letra de las tarjetas del pronóstico (aplica al widget de Agenda
+           #clima-8d y a las tarjetas del buscador, que comparten .midu-forecast/.midu-fc). */
+        @media (max-width: 640px) {
+          .midu-forecast .midu-fc-glyph { font-size: 2.05rem !important; }
+          .midu-forecast .midu-fc-max { font-size: 1.25rem !important; }
+          .midu-forecast .midu-fc-min { font-size: 1.03rem !important; }
+          .midu-forecast .midu-fc-sky { font-size: .82rem !important; }
+          .midu-forecast .midu-fc-day { font-size: .8rem !important; }
+          .midu-forecast .midu-fc-rain { font-size: .86rem !important; }
+          .midu-forecast .midu-fc-precip { font-size: .84rem !important; }
+        }
 
       '';
 
