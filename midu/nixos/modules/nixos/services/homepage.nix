@@ -711,15 +711,15 @@
            de arriba queda centrada sobre ella y el glifo del clima no se corta. */
         /* gap 28px = el doble de separación entre el bloque reloj+clima y la info adicional (métricas). */
         #midu-dtw { display: flex; flex-direction: column; align-items: center; align-self: center; width: fit-content; max-width: 100%; gap: 28px; font-size: 1.15rem; font-family: "ProFont IIx Nerd Font", ui-monospace, monospace; }
-        /* Fila superior: reloj + grupo del clima (glifo al lado de las temperaturas, descripción debajo),
-           alineados al BORDE INFERIOR (el día + mes y la descripción terminan al mismo nivel). El glifo se ajusta
-           para que el grupo del clima quede igual de alto que el reloj (sin cortarse). gap 38px = 20% más de
-           separación reloj↔clima. */
-        #midu-dtw .midu-wc-weather { display: flex; align-items: flex-end; justify-content: center; flex-wrap: wrap; gap: 38px; }
-        /* Grupo del clima: (glifo + temperaturas) y debajo la descripción. */
-        #midu-dtw .midu-wc-ctg { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+        /* Fila superior: reloj + grupo del clima. Los dos bloques se ESTIRAN a la MISMA ALTURA (align-items:
+           stretch). El reloj (más alto, por "15:03") manda la altura; el clima la rellena repartiendo glifo
+           ARRIBA y descripción ABAJO (justify-content: space-between), de modo que el glifo queda al nivel de
+           "15:03" y la descripción al nivel de "28 de diciembre". gap 38px = 20% más de separación reloj↔clima. */
+        #midu-dtw .midu-wc-weather { display: flex; align-items: stretch; justify-content: center; flex-wrap: wrap; gap: 38px; }
+        /* Grupo del clima: (glifo + temperaturas) arriba y la descripción abajo, repartidos a toda la altura. */
+        #midu-dtw .midu-wc-ctg { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 6px; }
         #midu-dtw .midu-wc-cc { display: flex; align-items: center; justify-content: center; gap: 16px; }
-        #midu-dtw .midu-wc-cico { font-family:"ShureTechMono Nerd Font","ProFont IIx Nerd Font",ui-monospace,monospace; font-size: 3.7rem; line-height: 1; }
+        #midu-dtw .midu-wc-cico { font-family:"ShureTechMono Nerd Font","ProFont IIx Nerd Font",ui-monospace,monospace; font-size: 3.9rem; line-height: 1; }
         #midu-dtw .midu-wc-temps { display: flex; flex-direction: column; align-items: center; gap: 2px; }
         #midu-dtw .midu-wc-tmax { font-size: 1.9rem; font-weight: 700; line-height: 1.05; color: var(--gfg); }
         #midu-dtw .midu-wc-tmin { font-size: 1.3rem; color: var(--gmuted); }
