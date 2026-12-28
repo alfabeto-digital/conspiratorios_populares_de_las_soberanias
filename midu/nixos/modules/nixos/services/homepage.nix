@@ -711,15 +711,15 @@
            de arriba queda centrada sobre ella y el glifo del clima no se corta. */
         /* gap 28px = el doble de separación entre el bloque reloj+clima y la info adicional (métricas). */
         #midu-dtw { display: flex; flex-direction: column; align-items: center; align-self: center; width: fit-content; max-width: 100%; gap: 28px; font-size: 1.15rem; font-family: "ProFont IIx Nerd Font", ui-monospace, monospace; }
-        /* Fila superior: reloj + grupo del clima (glifo al lado de las temperaturas, descripción debajo). Ambos
-           bloques se ESTIRAN a la misma altura (align-items: stretch) y su contenido se ancla ABAJO
-           (justify-content: flex-end), para que el día + mes y la descripción terminen al mismo nivel.
-           gap 38px = 20% más de separación reloj↔clima. */
-        #midu-dtw .midu-wc-weather { display: flex; align-items: stretch; justify-content: center; flex-wrap: wrap; gap: 38px; }
-        /* Grupo del clima: (glifo + temperaturas) y debajo la descripción, anclado al fondo. */
-        #midu-dtw .midu-wc-ctg { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; }
+        /* Fila superior: reloj + grupo del clima (glifo al lado de las temperaturas, descripción debajo),
+           alineados al BORDE INFERIOR (el día + mes y la descripción terminan al mismo nivel). El glifo se ajusta
+           para que el grupo del clima quede igual de alto que el reloj (sin cortarse). gap 38px = 20% más de
+           separación reloj↔clima. */
+        #midu-dtw .midu-wc-weather { display: flex; align-items: flex-end; justify-content: center; flex-wrap: wrap; gap: 38px; }
+        /* Grupo del clima: (glifo + temperaturas) y debajo la descripción. */
+        #midu-dtw .midu-wc-ctg { display: flex; flex-direction: column; align-items: center; gap: 6px; }
         #midu-dtw .midu-wc-cc { display: flex; align-items: center; justify-content: center; gap: 16px; }
-        #midu-dtw .midu-wc-cico { font-family:"ShureTechMono Nerd Font","ProFont IIx Nerd Font",ui-monospace,monospace; font-size: 4.75rem; line-height: 1; }
+        #midu-dtw .midu-wc-cico { font-family:"ShureTechMono Nerd Font","ProFont IIx Nerd Font",ui-monospace,monospace; font-size: 3.7rem; line-height: 1; }
         #midu-dtw .midu-wc-temps { display: flex; flex-direction: column; align-items: center; gap: 2px; }
         #midu-dtw .midu-wc-tmax { font-size: 1.9rem; font-weight: 700; line-height: 1.05; color: var(--gfg); }
         #midu-dtw .midu-wc-tmin { font-size: 1.3rem; color: var(--gmuted); }
@@ -731,7 +731,7 @@
         #midu-dtw .midu-wc-stat-ico { font-family:"ShureTechMono Nerd Font","ProFont IIx Nerd Font",ui-monospace,monospace; font-size: 1.5rem; line-height: 1; color: var(--gfg); }
         #midu-dtw .midu-wc-stat-val { font-weight: 700; color: var(--gfg); white-space: nowrap; }
         #midu-dtw .midu-wc-stat-lbl { color: var(--gmuted); font-size: .78em; white-space: normal; max-width: 9.4em; text-align: center; line-height: 1.1; }
-        #midu-dtw .midu-wc-now { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; }
+        #midu-dtw .midu-wc-now { display: flex; flex-direction: column; align-items: center; }
         #midu-dtw .midu-wc-time { font-size: 3rem; font-weight: 700; line-height: 1; color: var(--gfg); }
         #midu-dtw .midu-wc-day { font-weight: 700; }
         /* El día + mes toma el tamaño que antes tenía la descripción. */
@@ -840,7 +840,10 @@
           background-image: linear-gradient(to right, transparent 15%, var(--glass-edge) 15%, var(--glass-edge) 85%, transparent 85%);
           background-repeat: no-repeat; background-size: 100% 1px; background-position: top center;
           display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 16px;
-          max-height: 60vh; overflow-y: auto;
+          /* Se extiende usando casi todo el alto de la pantalla (así el pronóstico del clima cabe sin barra de
+             scroll cuando hay espacio), dejando un margen para no tocar el borde inferior. Si aun así no cabe
+             (pantallas bajas), aparece el scroll interno. */
+          max-height: calc(100vh - 140px); overflow-y: auto;
         }
         .midu-search .midu-sresult[hidden] { display: none; }
         .midu-search .midu-sr-item { min-width: 0; }
