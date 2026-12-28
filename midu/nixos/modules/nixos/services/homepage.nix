@@ -963,10 +963,11 @@
           .midu-search .midu-wx-fc .midu-fc-precip { font-size: .85rem; }
           .midu-search .midu-wx-fc .midu-fc-sky { font-size: .85rem; }
         }
-        /* Tablet/móvil: la info adicional pasa a 3 por fila (3 + 2 centrados) y los pronósticos a 3 por fila. */
+        /* Tablet/móvil: la info adicional se mantiene en UNA fila de 5 (se reparten el ancho); los pronósticos
+           pasan a 3 por fila. */
         @media (max-width: 1024px) {
-          .midu-search .midu-wx-stats { flex-wrap: wrap !important; gap: 12px 10px !important; }
-          .midu-search .midu-wx-stat { flex: 0 0 calc(33.333% - 7px) !important; }
+          .midu-search .midu-wx-stats { flex-wrap: nowrap !important; gap: 8px !important; }
+          .midu-search .midu-wx-stat { flex: 1 1 0 !important; }
           .midu-search .midu-wx-fc .midu-fc { flex: 1 1 calc(33.333% - 6px); }
         }
         @media (max-width: 640px) {
@@ -974,6 +975,10 @@
           .midu-search .midu-wx-glyph { font-size: 2.9rem !important; }
           .midu-search .midu-wx-temp { font-size: 1.8rem !important; }
           .midu-search .midu-wx-tmin { font-size: 1.2rem !important; }
+          /* En móvil las 5 métricas encogen la tipografía para caber en una fila. */
+          .midu-search .midu-wx-stat-ico { font-size: 1.15rem !important; }
+          .midu-search .midu-wx-stat-val { font-size: .8rem !important; }
+          .midu-search .midu-wx-stat-lbl { font-size: .58rem !important; }
         }
         @media (max-width: 900px) { .midu-search .midu-sresult { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
         @media (max-width: 560px) { .midu-search .midu-sresult { grid-template-columns: 1fr; } }
