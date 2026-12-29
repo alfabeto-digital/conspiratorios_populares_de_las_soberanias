@@ -1,6 +1,6 @@
 { ... }: {
   # Immich: fotos y videos soberanos (biblioteca con app móvil). Capa de navegación. Las fotos (las
-  # memorias, irreemplazables) viven en el raid1 (storagePath/immich), con redundancia por espejo; la
+  # memorias, irreemplazables) viven en el raid1 (storagePath/services/immich), con redundancia por espejo; la
   # base de datos y la caché van en PostgreSQL (disco `data`) y Redis. Corre en loopback; Caddy lo expone
   # en photos.<dominio> SIN Authelia (igual que Forgejo): Immich trae su propia autenticación y la app
   # móvil no puede pasar por el forward-auth de Authelia. Aprendizaje automático apagado por ahora (sin
@@ -16,7 +16,7 @@
       port   = cfg.immich_port;
 
       # Fotos en el raid1 (espejo redundante). El módulo crea y fija el directorio (0700 immich:immich).
-      mediaLocation = "${storagePath}/immich";
+      mediaLocation = "${storagePath}/services/immich";
 
       # Sin aprendizaje automático por ahora. El servidor sigue apuntando a la URL del ML, pero al no
       # existir el servicio esas funciones (semántica, rostros) quedan inactivas sin romper el arranque.
