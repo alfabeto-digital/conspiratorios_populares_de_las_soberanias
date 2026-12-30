@@ -1017,8 +1017,6 @@
           .midu-search .midu-sresult { max-height: none !important; overflow-y: visible !important; }
           /* Los nombres de los resultados se leen completos (varias líneas) en vez de recortarse con "…". */
           .midu-search .midu-app-nm { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
-          /* Aire entre el buscador y el borde de la pantalla (o la barra de URL) cuando sube al abrirse. */
-          .midu-search { scroll-margin-top: 20px; }
         }
         /* Encabezados de sección como TARJETAS (caja de glifo + barra de título), al estilo de las tarjetas
            de la agenda. El glifo por sección lo inyecta el customJS (span.midu-group-glyph) por nombre,
@@ -2930,20 +2928,62 @@
             // retira. (No usamos un velo superpuesto para no pelear con el apilamiento del buscador anidado.)
             // Al cerrar (clic fuera o ESC): quitamos el desenfoque, ocultamos y BORRAMOS los resultados inline
             // cargados; conservamos lo que ya estaba escrito en el campo (q.value no se toca).
-            function dismissSearch() { document.body.classList.remove("midu-search-active"); res.hidden = true; res.innerHTML = ""; }
-            box.addEventListener("focusin", function () {
-              var wasActive = document.body.classList.contains("midu-search-active");
+            function dismissSearch() {
+              document.body.classList.remove("midu-search-active"); res.hidden = true; res.innerHTML = "";
+              // El espacio extra se retira un momento después, para no mover la página en medio del toque que cierra.
+              clearTimeout(liftTimer);
+              liftTimer = setTimeout(function () { if (liftEl) { liftEl.style.removeProperty("padding-bottom"); liftEl = null; } }, 400);
+            }
+            // En MÓVIL, al abrir el buscador subimos la página hasta dejarlo arriba, con LIFT_GAP px de aire, y el
+            // encabezado queda fuera de vista. Si debajo no hay contenido suficiente para subir tanto (categorías
+            // recogidas), agregamos al contenedor el espacio que falte mientras el buscador esté abierto.
+            var LIFT_GAP = 20, liftEl = null, liftTimer = 0, liftUntil = 0;
+            var MQ_LIFT = window.matchMedia ? window.matchMedia("(max-width: 640px)") : { matches: false };
+            function scrollerOf(el) {
+              for (var p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+                if (/auto|scroll/.test(getComputedStyle(p).overflowY) && p.clientHeight <= window.innerHeight + 1) return p;
+              }
+              return document.scrollingElement || document.documentElement;
+            }
+            function liftSearch() {
+              if (!MQ_LIFT.matches || !document.body.classList.contains("midu-search-active")) return;
+              var sc = scrollerOf(box), root = sc === document.scrollingElement;
+              var padEl = root ? document.body : sc;
+              var vv = window.visualViewport, seen = vv ? vv.offsetTop : 0;   // lo que el teclado desplaza la vista
+              var delta = box.getBoundingClientRect().top - seen - LIFT_GAP;
+              var target = Math.max(0, sc.scrollTop + delta);
+              // Espacio que falta, sin contar los resultados: así no baja cuando la lista se acorta o se borra.
+              var pad = parseFloat(getComputedStyle(padEl).paddingBottom) || 0;
+              var room = sc.scrollHeight - pad - (res.hidden ? 0 : res.offsetHeight + 8) - sc.clientHeight;
+              var need = Math.max(0, Math.ceil(target - room));
+              if (need > 0 || liftEl) { liftEl = padEl; padEl.style.setProperty("padding-bottom", need + "px", "important"); }
+              if (Math.abs(delta) > 1) sc.scrollTo({ top: target, behavior: "smooth" });
+            }
+            function openSearch() {
+              clearTimeout(liftTimer);
               document.body.classList.add("midu-search-active");
               // Solo (re)construimos los resultados cuando aún no están visibles: así, al mover el foco DENTRO del
               // buscador (p. ej. al pulsar una cabecera o un resultado), no se rearma la lista y el acordeón abre.
               if (res.hidden) { if (mode === "apps") showApps(q.value); else if (mode === "kb") showKB(q.value); else if (mode === "weather") showSuggested(); }
-              // En MÓVIL, al abrir el buscador (primer foco), subimos la página para dejarlo al principio de la
-              // pantalla; así el encabezado queda arriba, fuera de vista. Solo la primera vez (no al mover el foco
-              // dentro del propio buscador). El aire de arriba lo da scroll-margin-top en el CSS.
-              if (!wasActive && window.matchMedia && window.matchMedia("(max-width: 640px)").matches) {
-                try { box.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) {}
-              }
+            }
+            // El teclado del teléfono aparece DESPUÉS del toque y puede frenar o correr el movimiento: durante un
+            // momento volvemos a ajustar. Si la persona desliza la página, dejamos de hacerlo.
+            function startLift() {
+              liftUntil = Date.now() + 1500;
+              liftSearch();
+              setTimeout(reLift, 450); setTimeout(reLift, 900);
+            }
+            function reLift() { if (Date.now() < liftUntil) liftSearch(); }
+            document.addEventListener("touchmove", function () { liftUntil = 0; }, { passive: true, capture: true });
+            if (window.visualViewport) window.visualViewport.addEventListener("resize", reLift);
+            box.addEventListener("focusin", function () {
+              var wasActive = document.body.classList.contains("midu-search-active");
+              openSearch();
+              if (!wasActive) startLift();   // no al mover el foco dentro del propio buscador
             });
+            // Al cerrar el teclado con "atrás" el campo conserva el foco y un nuevo toque no dispara focusin: por
+            // eso el toque en el campo también lo abre y lo sube.
+            q.addEventListener("click", function () { openSearch(); startLift(); });
             // Cerrar al hacer clic FUERA del buscador (robusto: no depende del foco, que en algunos navegadores no
             // pasa al botón al hacer clic). Dentro del buscador (cabeceras, enlaces de los clones) no cierra.
             document.addEventListener("mousedown", function (e) {
