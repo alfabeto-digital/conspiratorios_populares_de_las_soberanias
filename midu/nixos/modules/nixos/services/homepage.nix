@@ -624,6 +624,11 @@
           color: var(--gfg);
         }
 
+        /* Nada se selecciona como texto (widgets, tarjetas, encabezados, buscador y sus resultados), tampoco lo que
+           se agregue después. La excepción son los campos de escritura, que necesitan cursor, corregir y pegar. */
+        body, body *:not(input):not(textarea) { -webkit-user-select: none !important; user-select: none !important; }
+        input, textarea { -webkit-user-select: text !important; user-select: text !important; }
+
         /* El canvas inyectado por customJS va detrás; el contenido de la app, delante. */
         #life-bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
         #life-canvas { display: block; width: 100%; height: 100%; }
