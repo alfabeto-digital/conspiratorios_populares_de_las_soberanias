@@ -822,6 +822,9 @@
         .midu-search .midu-q:focus, .midu-search .midu-q:focus-visible { outline: none !important; box-shadow: none !important; }
         .midu-search:focus-within { box-shadow: 4px 4px 8px var(--glass-shadow), -4px -4px 8px var(--glass-hi), 0 0 0 2px var(--g-peach); }
         .midu-search .midu-q::placeholder { color: var(--gmuted); }
+        /* Espejo invisible con el que autoGrow mide cuántas líneas ocupa el texto de ayuda. */
+        .midu-search { position: relative; }
+        .midu-search .midu-q-mirror { position: absolute; top: 0; left: 0; height: 0; visibility: hidden; pointer-events: none; }
         .midu-search .midu-sbtns { display: flex; gap: 6px; flex: 0 0 auto; flex-wrap: wrap; }
         /* Botones = íconos (glifos Nerd Font). Cuadrados, sin texto. */
         .midu-search .midu-sbtns button {
@@ -943,6 +946,8 @@
           background: var(--ev-bg); border: 1px solid var(--glass-edge);
           box-shadow: inset 2px 2px 5px var(--glass-shadow), inset -2px -2px 5px var(--glass-hi);
         }
+        /* Lugares sugeridos: tantas tarjetas iguales por fila como quepan (2 o más en móvil). */
+        .midu-search .midu-wx-sugg { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
         .midu-search .midu-wx-place:hover { color: var(--g-peach); }
         .midu-search .midu-wx-place:focus-visible { outline: none; box-shadow: inset 2px 2px 5px var(--glass-shadow), inset -2px -2px 5px var(--glass-hi), 0 0 0 2px var(--g-peach); }
         .midu-search .midu-wx-name { font-weight: bold; }
@@ -1010,6 +1015,10 @@
            sin alto máximo ni scroll interno; si hace falta, hace scroll la página entera. */
         @media (max-width: 640px) {
           .midu-search .midu-sresult { max-height: none !important; overflow-y: visible !important; }
+          /* Los nombres de los resultados se leen completos (varias líneas) en vez de recortarse con "…". */
+          .midu-search .midu-app-nm { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+          /* Aire entre el buscador y el borde de la pantalla (o la barra de URL) cuando sube al abrirse. */
+          .midu-search { scroll-margin-top: 20px; }
         }
         /* Encabezados de sección como TARJETAS (caja de glifo + barra de título), al estilo de las tarjetas
            de la agenda. El glifo por sección lo inyecta el customJS (span.midu-group-glyph) por nombre,
@@ -2216,15 +2225,24 @@
               +   '<button type="button" data-t="tr" aria-label="Traducir"><span class="midu-ico"></span></button>'
               +   '<button type="button" data-t="cur" aria-label="Convertir moneda"><span class="midu-ico"></span></button>'
               + '</div>'
-              + '<div class="midu-sresult" hidden></div>';
+              + '<div class="midu-sresult" hidden></div>'
+              + '<textarea class="midu-q midu-q-mirror" rows="1" tabindex="-1" aria-hidden="true" readonly></textarea>';
             host.appendChild(box);
             var q = box.querySelector(".midu-q");
             var res = box.querySelector(".midu-sresult");
             function open2(u) { window.open(u, "_blank", "noopener"); }
             // El campo es un textarea que CRECE por filas: cuando el texto llega al borde (antes de los botones)
             // ajusta su alto al contenido, sumando filas según haga falta. Reseteamos a 'auto' para que también
-            // encoja al borrar.
-            function autoGrow() { q.style.height = "auto"; q.style.height = q.scrollHeight + "px"; }
+            // encoja al borrar. Con el campo vacío medimos el texto de ayuda (placeholder), que en móvil puede ocupar
+            // varias líneas: scrollHeight no lo cuenta en todos los navegadores, así que lo medimos como texto normal
+            // en un campo espejo invisible del mismo ancho (sin tocar el campo real ni su historial de deshacer).
+            var mirror = box.querySelector(".midu-q-mirror");
+            function autoGrow() {
+              var h;
+              if (q.value) { q.style.height = "auto"; h = q.scrollHeight; }
+              else { mirror.style.width = q.offsetWidth + "px"; mirror.value = q.placeholder; h = mirror.scrollHeight; }
+              if (h) q.style.height = h + "px";
+            }
             // Modo activo del buscador: "searx" (SearXNG, por defecto) y "search" (DuckDuckGo), ambos los
             // representa el botón de búsqueda (alterna entre ellos y cambia su glifo lupa/pato); "tr"
             // (traducir) o "cur" (convertir). El botón del modo activo se marca con midu-active (acento
@@ -2237,10 +2255,10 @@
               searx: "Buscar (SearXNG)",
               search: "Buscar (DuckDuckGo)",
               tr: "Traducir (ej: hello en es)",
-              weather: "Clima de un lugar",
+              weather: "Clima",
               cur: "Convertir (ej: 100 usd cop)",
               calc: "Calcular (ej: 2+2*3)",
-              clock: "Reloj mundial (escribe un lugar y Enter)"
+              clock: "Reloj mundial"
             };
             // Catálogos (moneda/idioma + su diminutivo) que se muestran al abrir convertir/traducir.
             var CUR = ["USD dólar", "EUR euro", "COP peso colombiano", "MXN peso mexicano", "BRL real brasileño", "GBP libra", "ARS peso argentino", "CLP peso chileno", "PEN sol peruano", "CAD dólar canadiense", "JPY yen", "CNY yuan", "ILS séquel israelí"];
@@ -2460,12 +2478,13 @@
               // El prefijo "ctrl + k:" solo en escritorio (en móvil no hay atajo de teclado).
               var kbPrefix = (window.matchMedia && window.matchMedia("(max-width: 899px)").matches) ? "" : "ctrl + k: ";
               q.placeholder = kbPrefix + LABEL[m]; q.setAttribute("aria-label", LABEL[m]);
+              autoGrow();   // el texto de ayuda cambia con el modo y puede ocupar otra cantidad de líneas
               if (m === "cur") showRates();          // convertir: precios + catálogo de monedas
               else if (m === "tr") showLangs();        // traducir: catálogo de idiomas
               else if (m === "clock") showClock();     // reloj: horas de los lugares
               else if (m === "apps") { if (document.activeElement === q) showApps(q.value); else res.hidden = true; } // servicios: catálogo al enfocar
               else if (m === "kb") { if (document.activeElement === q) showKB(q.value); else res.hidden = true; }   // base de conocimientos
-              else if (m === "weather") res.hidden = true;   // clima: la lista aparece al buscar (Enter)
+              else if (m === "weather") showSuggested();   // clima: lugares sugeridos (al buscar con Enter, los que coincidan)
               else res.hidden = true;
             }
             // Separador de sección (línea + título a todo el ancho) y helper de celdas.
@@ -2505,8 +2524,35 @@
               if (c >= 95) return ["Tormenta", "\u{F0593}"];
               return ["—", "\u{F0590}"];
             }
+            // Lugares sugeridos: coordenadas fijas (GeoNames, las mismas del geocoding) porque hay homónimos, p. ej.
+            // Mosquera en Nariño.
+            var SUGGESTED = [
+              { name: "Bogotá", latitude: 4.60971, longitude: -74.08175 },
+              { name: "Chía", latitude: 4.85876, longitude: -74.05866 },
+              { name: "Soacha", latitude: 4.57937, longitude: -74.21682 },
+              { name: "Mosquera", latitude: 4.70592, longitude: -74.23021 },
+              { name: "Cota", latitude: 4.80938, longitude: -74.098 },
+              { name: "La Calera", latitude: 4.72069, longitude: -73.96926 },
+              { name: "Haifa", latitude: 32.81303, longitude: 34.99928 }
+            ];
+            // Tarjeta de un lugar (sugerido o encontrado); al pulsarla se carga su clima.
+            function placeHTML(p) {
+              var sub = [p.admin1, p.country].filter(Boolean).join(", ");
+              return '<button type="button" class="midu-wx-place" data-lat="' + p.latitude + '" data-lon="' + p.longitude + '" data-name="' + esc(p.name) + '">'
+                + '<span class="midu-wx-name">' + esc(p.name) + '</span>'
+                + (sub ? '<span class="midu-wx-sub">' + esc(sub) + '</span>' : "")
+                + '</button>';
+            }
+            function showPlaces(html) {
+              res.innerHTML = html;
+              res.hidden = false;
+              res.querySelectorAll(".midu-wx-place").forEach(function (b) {
+                b.addEventListener("click", function () { showWeatherFor(b.dataset.lat, b.dataset.lon, b.dataset.name); });
+              });
+            }
+            function showSuggested() { showPlaces(headSep("Lugares sugeridos") + '<div class="midu-wx-sugg">' + SUGGESTED.map(placeHTML).join("") + '</div>'); }
             function showWeatherSearch(v) {
-              var qn = (v || "").trim(); if (!qn) { res.hidden = true; return; }
+              var qn = (v || "").trim(); if (!qn) { showSuggested(); return; }
               showMsg("Buscando lugares…");
               fetch("https://geocoding-api.open-meteo.com/v1/search?name=" + encodeURIComponent(qn) + "&count=8&language=es&format=json")
                 .then(function (r) { return r.ok ? r.json() : null; })
@@ -2514,17 +2560,7 @@
                   if (mode !== "weather") return;
                   var list = (d && d.results) || [];
                   if (!list.length) { showMsg("Sin lugares para « " + esc(qn) + " »"); return; }
-                  res.innerHTML = list.map(function (p) {
-                    var sub = [p.admin1, p.country].filter(Boolean).join(", ");
-                    return '<button type="button" class="midu-wx-place" data-lat="' + p.latitude + '" data-lon="' + p.longitude + '" data-name="' + esc(p.name) + '">'
-                      + '<span class="midu-wx-name">' + esc(p.name) + '</span>'
-                      + (sub ? '<span class="midu-wx-sub">' + esc(sub) + '</span>' : "")
-                      + '</button>';
-                  }).join("");
-                  res.hidden = false;
-                  res.querySelectorAll(".midu-wx-place").forEach(function (b) {
-                    b.addEventListener("click", function () { showWeatherFor(b.dataset.lat, b.dataset.lon, b.dataset.name); });
-                  });
+                  showPlaces(list.map(placeHTML).join(""));
                 })
                 .catch(function () { if (mode === "weather") showMsg("Error al buscar lugares"); });
             }
@@ -2538,6 +2574,7 @@
               fetch(url)
                 .then(function (r) { return r.ok ? r.json() : null; })
                 .then(function (d) {
+                  if (mode !== "weather") return;   // cambió de modo mientras cargaba
                   if (!d || !d.current) { showMsg("No se pudo cargar el clima"); return; }
                   var cur = d.current, h = d.hourly || {}, times = h.time || [], dl = d.daily || {};
                   var wd = wmoDesc(cur.weather_code);
@@ -2603,7 +2640,7 @@
                   res.hidden = false;
                   res.querySelectorAll(".midu-wx-widget .midu-glyph-ink, .midu-wx-widget .midu-fc-glyph").forEach(centerIco);
                 })
-                .catch(function () { showMsg("Error al cargar el clima"); });
+                .catch(function () { if (mode === "weather") showMsg("Error al cargar el clima"); });
             }
             // Reloj mundial: hora actual en varios lugares (como la imagen de referencia). Se refresca solo.
             var ZONES = [
@@ -2899,10 +2936,10 @@
               document.body.classList.add("midu-search-active");
               // Solo (re)construimos los resultados cuando aún no están visibles: así, al mover el foco DENTRO del
               // buscador (p. ej. al pulsar una cabecera o un resultado), no se rearma la lista y el acordeón abre.
-              if (res.hidden) { if (mode === "apps") showApps(q.value); else if (mode === "kb") showKB(q.value); }
+              if (res.hidden) { if (mode === "apps") showApps(q.value); else if (mode === "kb") showKB(q.value); else if (mode === "weather") showSuggested(); }
               // En MÓVIL, al abrir el buscador (primer foco), subimos la página para dejarlo al principio de la
               // pantalla; así el encabezado queda arriba, fuera de vista. Solo la primera vez (no al mover el foco
-              // dentro del propio buscador).
+              // dentro del propio buscador). El aire de arriba lo da scroll-margin-top en el CSS.
               if (!wasActive && window.matchMedia && window.matchMedia("(max-width: 640px)").matches) {
                 try { box.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (e) {}
               }
@@ -2917,7 +2954,9 @@
             recenter();
             if (document.fonts && document.fonts.ready) document.fonts.ready.then(recenter);
             setTimeout(recenter, 600);
-            autoGrow();
+            // El ancho del campo y la fuente cambian cuántas líneas ocupa el texto: volvemos a medir.
+            window.addEventListener("resize", autoGrow);
+            if (document.fonts && document.fonts.ready) document.fonts.ready.then(autoGrow);
             setMode("searx");   // modo inicial (SearXNG por defecto); al final para que centerIco/cvx ya existan al ajustar el glifo
           }
           // Reordena el encabezado a 3 filas: (1) #widgets-wrap = título + íconos del sistema,
